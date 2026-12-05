@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Click to craft: left-click the reminder to craft. If the profession window is closed, the first click opens it to the recipe and the second crafts, then the window closes again.
-- Right-click menu to choose which recipe each cooldown crafts (for example Arcanite or Earth to Water), with result item icons. Your choice is remembered per character.
+- Shift-right-click menu to choose which recipe each cooldown crafts (for example Arcanite or Earth to Water), with result item icons. Your choice is remembered per character.
 - The reminder turns green and shows the result item when a click will craft, or red with the missing reagents.
-- Snooze moved to the right-click menu and Shift-right-click. Middle-click or Ctrl-click dismisses.
+- Right-click snoozes, now for 20 minutes by default. The menu also has Snooze, Dismiss and Open profession. Middle-click or Ctrl-click dismisses.
+- Hovering over the reminder lists what each click does.
+- Right-click the minimap button or AddOn Compartment entry to list your timers in chat. Preview the reminder from the options with Show reminder.
 - New option to turn click-to-craft off and keep the old open-the-recipe behavior.
+- Dismissing a reminder now dismisses it on every character, not just the one you're on.
+- The alert sound plays once per cooldown. It no longer plays again after a /reload or on another character.
+- Salt Shaker cooldowns are tracked while the Salt Shaker is in your bags.
+- New TransmuteReminder icon in the addon list, minimap button and AddOn Compartment. It and a flask-with-sparkle icon are also choices for the reminder icon.
+- A short welcome message on first install explains how to start.
+- Recipe scanning has a backup way to list recipes, in case the game's usual one is missing.
 
 ## 0.1.0
 

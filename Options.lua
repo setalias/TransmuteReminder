@@ -263,14 +263,10 @@ function ns.Options_Create()
     text_block("GameFontHighlight",
         "Shows a reminder when a transmute or other profession cooldown is ready. No countdown bars. "
         .. "Recipes that share a cooldown are grouped into one entry. "
-        .. "Cooldowns are shared across your characters, so any character can remind you when an alchemist alt is ready. "
-        .. "Left-click the reminder to craft, right-click to choose which recipe to craft, drag to move it.")
-
-    header("Status")
-    local status = text_block("GameFontNormal", "")
-    status.refresh = function()
-        status.fs:SetText(table.concat(ns.StatusLines(), "\n"))
-    end
+        .. "Item cooldowns like the Salt Shaker are tracked while the item is in your bags. "
+        .. "Cooldowns are shared across your characters, so any character can remind you when an alchemist alt is ready, "
+        .. "and dismissing a reminder dismisses it on every character. "
+        .. "Left-click the reminder to craft, right-click to snooze, Shift-right-click to choose which recipe to craft. Drag to move it.")
 
     -- Cooldown checklist (rows are built from whatever has been recorded)
     header("Cooldowns to remind about")
@@ -439,7 +435,7 @@ function ns.Options_Create()
         function() return s.repeatMinutes end,
         function(v) s.repeatMinutes = v end,
         "%d")
-    slider("Snooze length (minutes, 0 = dismiss). Snooze from the right-click menu or with Shift-right-click", 0, 60, 5,
+    slider("Snooze length when you right-click the reminder (minutes, 0 = dismiss)", 0, 60, 5,
         function() return s.snoozeMinutes end,
         function(v) s.snoozeMinutes = v end,
         "%d")
@@ -496,6 +492,14 @@ function ns.Options_Create()
         .. "/tmr alts    List cooldowns recorded on other characters\n"
         .. "/tmr forget <name>    Remove a character you no longer play\n"
         .. "/tmr debug [on|off]    Print diagnostic info; on also shows recipe IDs and raw values")
+
+
+    -- Status goes last, after the settings.
+    header("Status")
+    local status = text_block("GameFontNormal", "")
+    status.refresh = function()
+        status.fs:SetText(table.concat(ns.StatusLines(), "\n"))
+    end
 
     panel.refresh = refresh_all
     panel:SetScript("OnShow", refresh_all)

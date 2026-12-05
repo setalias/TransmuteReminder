@@ -13,4 +13,7 @@ ignore:
   - .editorconfig
   - .gitattributes
   - tests
-  - media
+  - tools
+  - THIRD_PARTY_NOTICES.md
+  - media/logo.png
+  - media/logo.svg

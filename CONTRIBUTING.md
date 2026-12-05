@@ -6,17 +6,21 @@ Notes for working on TransmuteReminder. Bug reports and pull requests are welcom
 
 ```
 TransmuteReminder.toc   addon metadata and load order
-Core.lua                cooldown tracking, grouping, events, slash commands
+Core.lua                cooldown tracking, grouping, item cooldowns, events, slash commands
 Craft.lua               click-to-craft, recipe picks, reagent checks, right-click menu
 Popup.lua               reminder window, tooltip, minimap button
 Options.lua             settings panel
+media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 32-bit TGA
+media/ready.tga         optional reminder icon (flask with sparkle)
 tests/                  WoW API mock and test suite
+tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PARTY_NOTICES.md)
 ```
 
 - **Run the tests:** `lua5.1 tests/run.lua` from the repo root. It loads the addon against a mock of the WoW API.
 - **Lint:** `luacheck Core.lua Craft.lua Popup.lua Options.lua` (config in `.luacheckrc`).
-- **CI:** GitHub Actions runs both on every push and pull request.
-- **Local testing in game:** copy the TOC and the three `.lua` files into `World of Warcraft\_forever_\Interface\AddOns\TransmuteReminder\`, then `/reload`.
+- **Forever API check:** `node tools/forever-api/api-lint.js .` checks every `C_X.Function` and event name against Forever's API. Functions Forever has but leaves out of its docs go in `tools/forever-api/extra-api.json` with the reason.
+- **CI:** GitHub Actions runs all three on every push and pull request.
+- **Local testing in game:** copy the TOC, the `.lua` files and `media/icon.tga` into `World of Warcraft\_forever_\Interface\AddOns\TransmuteReminder\`, then `/reload`.
 
 ## Releasing
 
@@ -30,6 +34,7 @@ One-time setup:
 Each release:
 
 1. Add a section for the new version at the top of `CHANGELOG.md`.
-2. Tag and push, for example `git tag v0.1.1 && git push origin v0.1.1`.
+2. On GitHub, draft a new release with a new tag such as `v0.2.0`, titled `TransmuteReminder v0.2.0`, and publish it. Creating the tag starts the workflow. Pushing a tag from the command line works too.
+3. Check the Release run's log for the CurseForge upload.
 
 # i'm helping
