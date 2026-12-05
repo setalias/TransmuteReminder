@@ -10,7 +10,7 @@
 - Dismissing a reminder now dismisses it on every character, not just the one you're on.
 - The alert sound plays once per cooldown. It no longer plays again after a /reload or on another character.
 - Salt Shaker cooldowns are tracked while the Salt Shaker is in your bags.
-- The addon list, minimap button and AddOn Compartment use the TransmuteReminder logo. The logo is also a choice for the reminder icon.
+- New TransmuteReminder icon in the addon list, minimap button and AddOn Compartment. It and a flask-with-sparkle icon are also choices for the reminder icon.
 - A short welcome message on first install explains how to start.
 - Shorter tooltips: one line of click hints instead of five.
 - Recipe scanning has a backup way to list recipes, in case the game's usual one is missing.

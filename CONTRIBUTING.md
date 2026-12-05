@@ -11,6 +11,7 @@ Craft.lua               click-to-craft, recipe picks, reagent checks, right-clic
 Popup.lua               reminder window, tooltip, minimap button
 Options.lua             settings panel
 media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 32-bit TGA
+media/ready.tga         optional reminder icon (flask with sparkle)
 tests/                  WoW API mock and test suite
 tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PARTY_NOTICES.md)
 ```

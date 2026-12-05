@@ -8,7 +8,8 @@ local ADDON_NAME, ns = ...
 
 ns.ICON_CHOICES = {
     { key = "recipe", name = "Recipe icon (automatic)" },
-    { key = "logo", name = "TransmuteReminder logo", texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
+    { key = "ready", name = "Flask with sparkle", texture = "Interface\\AddOns\\TransmuteReminder\\media\\ready" },
+    { key = "logo", name = "TransmuteReminder icon", texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
     { key = "alchemy", name = "Alchemy", texture = "Interface\\Icons\\Trade_Alchemy" },
     { key = "potion", name = "Potion", texture = "Interface\\Icons\\INV_Potion_54" },
     { key = "gem", name = "Diamond", texture = "Interface\\Icons\\INV_Misc_Gem_Diamond_01" },
