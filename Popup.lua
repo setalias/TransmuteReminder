@@ -129,10 +129,10 @@ function ns.FillTooltip(tt, mode)
         tt:AddLine("Shift-right-click: choose a recipe, dismiss, more", 0.6, 0.8, 1)
     elseif mode == "minimap" then
         tt:AddLine("Left-click: options", 0.6, 0.8, 1)
-        tt:AddLine("Right-click: list your timers in chat", 0.6, 0.8, 1)
+        tt:AddLine("Right-click: timers", 0.6, 0.8, 1)
     else
         tt:AddLine("Left-click: options", 0.6, 0.8, 1)
-        tt:AddLine("Right-click: list your timers in chat", 0.6, 0.8, 1)
+        tt:AddLine("Right-click: timers", 0.6, 0.8, 1)
     end
 end
 
