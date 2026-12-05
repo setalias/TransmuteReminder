@@ -8,6 +8,7 @@ local ADDON_NAME, ns = ...
 
 ns.ICON_CHOICES = {
     { key = "recipe", name = "Recipe icon (automatic)" },
+    { key = "logo", name = "TransmuteReminder logo", texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
     { key = "alchemy", name = "Alchemy", texture = "Interface\\Icons\\Trade_Alchemy" },
     { key = "potion", name = "Potion", texture = "Interface\\Icons\\INV_Potion_54" },
     { key = "gem", name = "Diamond", texture = "Interface\\Icons\\INV_Misc_Gem_Diamond_01" },
@@ -32,6 +33,7 @@ ns.ANIM_CHOICES = {
 }
 
 local FALLBACK_ICON = "Interface\\Icons\\Trade_Alchemy"
+local LOGO_ICON = "Interface\\AddOns\\TransmuteReminder\\media\\icon"
 local PAD, ICON_SIZE, GAP = 12, 28, 8
 local SUB_WIDTH = 300
 
@@ -108,28 +110,17 @@ function ns.FillTooltip(tt, mode)
         tt:AddLine("Transmutes you know: " .. table.concat(shown, ", ") .. more, 0.7, 0.7, 0.7, true)
     end
     tt:AddLine(" ")
+    -- One line of hints. The reminder itself already says what a left-click does.
     local s = ns.s
     if mode == "popup" then
-        if s.clickCrafts then
-            tt:AddLine("Left-click: craft the chosen recipe", 0.6, 0.8, 1)
-        elseif s.clickOpens then
-            tt:AddLine("Left-click: open the recipe and dismiss", 0.6, 0.8, 1)
-        else
-            tt:AddLine("Left-click: dismiss", 0.6, 0.8, 1)
-        end
-        tt:AddLine("Right-click: choose a recipe, snooze or dismiss", 0.6, 0.8, 1)
-        if s.snoozeMinutes > 0 then
-            tt:AddLine(string.format("Shift-right-click: snooze %d minutes", s.snoozeMinutes), 0.6, 0.8, 1)
-        end
-        tt:AddLine("Middle-click or Ctrl-click: dismiss", 0.6, 0.8, 1)
-        if not s.locked then
-            tt:AddLine("Drag: move", 0.6, 0.8, 1)
-        end
+        local hint = "Right-click: recipes, snooze, dismiss"
+        if not s.clickCrafts then hint = "Left-click: dismiss. Right-click: snooze, dismiss" end
+        if not s.locked then hint = hint .. ". Drag to move" end
+        tt:AddLine(hint, 0.6, 0.8, 1)
+    elseif mode == "minimap" then
+        tt:AddLine("Left-click: options. Right-click: preview", 0.6, 0.8, 1)
     else
-        tt:AddLine("Left-click: open options", 0.6, 0.8, 1)
-        if mode == "minimap" then
-            tt:AddLine("Right-click: show the reminder", 0.6, 0.8, 1)
-        end
+        tt:AddLine("Click: options", 0.6, 0.8, 1)
     end
 end
 
@@ -229,6 +220,11 @@ function ns.Popup_Create()
         else
             local state = ns.lastState
             local primary = state and state.own[1]
+            if primary and primary.itemID then
+                -- An item cooldown (Salt Shaker): there's no recipe to open.
+                ns.Dismiss()
+                return
+            end
             if ns.Craft(primary) then return end
             if ns.s.clickOpens then ns.OpenProfession() end
             ns.Dismiss()
@@ -421,7 +417,7 @@ function ns.Minimap_Create()
     border:SetPoint("TOPLEFT")
 
     local icon = b:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture(FALLBACK_ICON)
+    icon:SetTexture(LOGO_ICON)
     icon:SetSize(20, 20)
     icon:SetPoint("TOPLEFT", 7, -6)
 

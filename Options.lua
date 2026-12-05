@@ -263,7 +263,9 @@ function ns.Options_Create()
     text_block("GameFontHighlight",
         "Shows a reminder when a transmute or other profession cooldown is ready. No countdown bars. "
         .. "Recipes that share a cooldown are grouped into one entry. "
-        .. "Cooldowns are shared across your characters, so any character can remind you when an alchemist alt is ready. "
+        .. "Item cooldowns like the Salt Shaker are tracked while the item is in your bags. "
+        .. "Cooldowns are shared across your characters, so any character can remind you when an alchemist alt is ready, "
+        .. "and dismissing a reminder dismisses it on every character. "
         .. "Left-click the reminder to craft, right-click to choose which recipe to craft, drag to move it.")
 
     header("Status")

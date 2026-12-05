@@ -1,0 +1,8 @@
+{
+  "C_TradeSkillUI.IsTradeSkillLinked": "Called by Blizzard's own Forever profession window (Blizzard_ProfessionsFrame.lua)",
+  "C_TradeSkillUI.IsTradeSkillGuild": "Called by Blizzard's own Forever profession window (Blizzard_ProfessionsFrame.lua)",
+  "C_TradeSkillUI.GetRecipeCooldown": "Called by Blizzard's own Forever profession templates (Blizzard_Professions.lua)",
+  "C_TradeSkillUI.GetFilteredRecipeIDs": "Called by Blizzard's own Forever profession templates (Blizzard_Professions.lua)",
+  "C_TradeSkillUI.GetAllRecipeIDs": "Not in the docs; only called when it exists, with GetFilteredRecipeIDs as the backup",
+  "C_TradeSkillUI.IsTradeSkillGuildMember": "Not in the docs; only called when it exists (pcall)"
+}
