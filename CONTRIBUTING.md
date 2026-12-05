@@ -34,7 +34,7 @@ One-time setup:
 Each release:
 
 1. Add a section for the new version at the top of `CHANGELOG.md`.
-2. On GitHub, draft a new release with a new tag such as `v0.2.0`, titled `TransmuteReminder v0.2.0`, and publish it. Creating the tag starts the workflow. Pushing a tag from the command line works too.
+2. On GitHub, draft a new release with a new tag such as `v1.0.1`, titled `TransmuteReminder v1.0.1`, and publish it. Creating the tag starts the workflow. Pushing a tag from the command line works too.
 3. Check the Release run's log for the CurseForge upload.
 
 # i'm helping

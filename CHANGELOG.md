@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0
+## 1.0.1
 
 - Click to craft: left-click the reminder to craft. If the profession window is closed, the first click opens it to the recipe and the second crafts, then the window closes again.
 - Shift-right-click menu to choose which recipe each cooldown crafts (for example Arcanite or Earth to Water), with result item icons. Your choice is remembered per character.
