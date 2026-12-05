@@ -90,6 +90,15 @@ function M.install(opts)
         GetItemCount = function(id) return M.bags[id] or 0 end,
         GetItemIconByID = function(id) return 900000 + id end,
         GetItemNameByID = function(id) return "Item" .. id end,
+        GetItemSpell = function(id) if id == 15846 then return "Salt Shaker", 19566 end end,
+    }
+    M.itemCooldowns = {}    -- itemID -> {start, duration} in GetTime() terms
+    C_Container = {
+        GetItemCooldown = function(id)
+            local c = M.itemCooldowns[id]
+            if c then return c[1], c[2], 1 end
+            return 0, 0, 1
+        end,
     }
     M.menu = nil
     MenuUtil = {

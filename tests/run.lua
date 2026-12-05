@@ -184,7 +184,9 @@ M.fire(ns, "TRADE_SKILL_CLOSE")
 M.bags = { [12359] = 1, [12363] = 1, [7080] = 1 }
 
 -- right-click menu: pick Water to Air for the Arcanite group
-try("right click menu", function() onclick(popup(), "RightButton") end)
+M.shift = true
+try("shift right click menu", function() onclick(popup(), "RightButton") end)
+M.shift = false
 local radios, buttons = {}, {}
 for _, e in ipairs(M.menu and M.menu.entries or {}) do
     if e.kind == "radio" then radios[#radios + 1] = e end
@@ -192,7 +194,7 @@ for _, e in ipairs(M.menu and M.menu.entries or {}) do
 end
 check(#radios == 2, "menu lists both recipes in the Arcanite group: " .. #radios)
 check(radios[1].a() == true, "Arcanite is picked by default")
-check(buttons["Snooze 10 minutes"] and buttons["Dismiss"], "menu has snooze and dismiss")
+check(buttons["Snooze 20 minutes"] and buttons["Dismiss"], "menu has snooze and dismiss")
 try("pick water to air", function() radios[2].b() end)
 check(ns.GetPick("g:111") == 777 and ns.me.picks["g:111"] == 777, "pick saved")
 check(popup().sub.__text:find("Click to transmute: Item7082", 1, true), "box shows the new pick")
@@ -212,10 +214,10 @@ M.ticker()
 check(not popup().__shown, "stays dismissed")
 M.advance(600); M.runTimers()
 check(popup().__shown and ns.lastState.own[1].key == "g:222", "Iron to Gold shows after Arcanite was dismissed")
-M.shift = true
-try("shift right click", function() onclick(popup(), "RightButton") end)
-M.shift = false
-check(not popup().__shown and ns.snoozeUntil, "shift-right-click snoozes")
+try("right click", function() onclick(popup(), "RightButton") end)
+check(not popup().__shown and ns.snoozeUntil, "right-click snoozes")
+M.advance(10 * 60); M.runTimers()
+check(not popup().__shown, "still snoozed after 10 minutes")
 M.advance(10 * 60 + 5); M.runTimers()
 check(popup().__shown, "back after snooze")
 try("middle click", function() onclick(popup(), "MiddleButton") end)
@@ -348,6 +350,10 @@ try("minimap", function()
     mb.__scripts["OnClick"](mb, "LeftButton"); mb.__scripts["OnClick"](mb, "RightButton")
     mb.__scripts["OnEnter"](mb); mb.__scripts["OnLeave"](mb)
 end)
+M.printed = {}
+mb.__scripts["OnClick"](mb, "RightButton")
+check(#M.printed == #ns.StatusLines(), "minimap right-click lists timers in chat")
+try("compartment right click", function() TransmuteReminder_OnAddonCompartmentClick("TransmuteReminder", "RightButton") end)
 try("compartment", function()
     TransmuteReminder_OnAddonCompartmentClick()
     TransmuteReminder_OnAddonCompartmentEnter("x", mb)
@@ -356,6 +362,136 @@ end)
 M.tooltipLines = {}
 try("tooltip", function() ns.FillTooltip(GameTooltip, "popup") end)
 check(#M.tooltipLines > 3, "tooltip filled")
+
+-- ===== First-run welcome =====
+M.charName = nil
+M.install()
+TransmuteReminderAccountDB = nil
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+M.advance(6); M.runTimers()
+check(printed("thanks for installing"), "welcome on first run")
+M.printed = {}
+M.install({ keepTime = true })
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+M.advance(6); M.runTimers()
+check(not printed("thanks for installing"), "welcome only once")
+-- an upgrade with cooldowns already saved gets no welcome
+M.install()
+TransmuteReminderAccountDB = { version = 2, chars = { ["Ayla-Area 52"] = { cooldowns = { ["g:1"] = { name = "X", expiry = 1 } } } } }
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+M.advance(6); M.runTimers()
+check(not printed("thanks for installing"), "no welcome when upgrading")
+
+-- ===== Old per-character dismissals carry over =====
+M.install()
+TransmuteReminderAccountDB = { version = 2, chars = { ["Ayla-Area 52"] = {
+    cooldowns = { ["g:111"] = { name = "Transmute: Arcanite", expiry = M.now() - 10, transmute = true } },
+    recipes = { [111] = { name = "Transmute: Arcanite", group = "g:111", transmute = true } },
+    dismissed = { ["g:111"] = M.now() - 10 },
+} } }
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+check(not popup().__shown, "old dismissal still counts")
+check(ns.me.dismissed == nil and TransmuteReminderAccountDB.dismissed["Ayla-Area 52|g:111"], "dismissal moved to the account")
+
+-- ===== Dismiss once for every character; alert once per cooldown =====
+M.install()
+TransmuteReminderAccountDB = nil
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+ns.s.sound = "alarm"
+scan({ [222] = 30 })
+M.sounds = {}
+M.advance(40); M.runTimers()
+check(popup().__shown and #M.sounds == 1, "Ayla: ready, sound once")
+-- reload: same cooldown, no second sound
+M.install({ keepTime = true })
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+M.advance(1); M.runTimers()
+check(popup().__shown and #M.sounds == 0, "no sound again after a reload")
+-- Bob sees it as an alt, no sound, and dismisses it
+M.charName = "Bob"
+M.install({ keepTime = true })
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+M.advance(1); M.runTimers()
+check(popup().__shown and #M.sounds == 0, "alt sees it without another sound")
+ns.Dismiss()
+check(not popup().__shown, "Bob dismissed it")
+-- back on Ayla: still dismissed
+M.charName = nil
+M.install({ keepTime = true })
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+M.advance(1); M.runTimers()
+check(not popup().__shown, "dismissed on Bob counts on Ayla too")
+-- a new cooldown alerts again
+scan({ [222] = 30 })
+M.sounds = {}
+M.advance(40); M.runTimers()
+check(popup().__shown and #M.sounds == 1, "the next cooldown alerts and shows again")
+-- snooze makes it alert again when it comes back
+ns.s.snoozeMinutes = 10
+ns.Snooze()
+M.sounds = {}
+M.advance(601); M.runTimers()
+check(popup().__shown and #M.sounds == 1, "alert again after a snooze")
+ns.s.sound = "none"
+ns.Dismiss()
+
+-- ===== Salt Shaker =====
+M.bags = { [15846] = 1 }
+M.itemCooldowns[15846] = { GetTime(), 259200 }
+M.printed = {}
+M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 19566)
+M.advance(2); M.runTimers()
+local salt = ns.me.cooldowns["i:15846"]
+check(salt and math.abs(salt.expiry - (M.now() - 2 + 259200)) < 5, "Salt Shaker cooldown read from the item")
+check(printed("next Item15846 ready in 2d 23h"), "Salt Shaker cast announced")
+-- it survives a profession scan (not a recipe)
+scan({ [222] = 600 })
+check(ns.me.cooldowns["i:15846"] ~= nil, "item cooldown kept through a scan")
+-- the game gives no cooldown: the known 3 days is used
+M.itemCooldowns[15846] = nil
+ns.me.cooldowns["i:15846"] = nil
+M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 19566)
+M.advance(2); M.runTimers()
+salt = ns.me.cooldowns["i:15846"]
+check(salt and math.abs(salt.expiry - (M.now() - 2 + 72 * 3600)) < 5, "known item length when the game gives none")
+-- not owned: nothing tracked at login
+M.bags = {}
+ns.me.cooldowns["i:15846"] = nil
+ns.check_items()
+check(ns.me.cooldowns["i:15846"] == nil, "no item, no tracking")
+-- ready: shown by name, left-click dismisses without opening a profession
+M.bags = { [15846] = 1 }
+M.itemCooldowns[15846] = { GetTime(), 300 }
+ns.check_items()
+M.advance(400); M.runTimers()
+ns.Dismiss()   -- Iron to Gold from the scan above
+ns.me.cooldowns["g:222"] = nil
+ns.acct.alerted = {}
+M.itemCooldowns[15846] = { GetTime() - 1, 200 }
+ns.check_items()
+M.advance(300); M.runTimers()
+check(popup().__shown and popup().main.__text == "Check Item15846", "Salt Shaker reminder: " .. tostring(popup().main.__text))
+M.opened = nil
+popup().__scripts["OnClick"](popup(), "LeftButton")
+check(not popup().__shown and M.opened == nil, "left-click dismisses an item reminder")
+
+-- ===== Tooltip: what each click does =====
+ns.s.snoozeMinutes = nil   -- back to the default
+M.tooltipLines = {}
+ns.FillTooltip(GameTooltip, "popup")
+local hints = 0
+for _, l in ipairs(M.tooltipLines) do if l:find("click", 1, true) or l:find("Click", 1, true) then hints = hints + 1 end end
+check(hints == 3, "three click lines in the reminder tooltip: " .. hints)
+local tip = table.concat(M.tooltipLines, "\n")
+check(tip:find("Right-click: snooze 20 minutes", 1, true) and tip:find("Shift-right-click", 1, true), "tooltip names the clicks")
 
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

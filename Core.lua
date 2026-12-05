@@ -45,7 +45,7 @@ ns.DEFAULTS = {
     animation = "pulse",       -- pulse | glow | none
     sound = "none",
     repeatMinutes = 0,         -- 0 = do not repeat
-    snoozeMinutes = 10,        -- 0 = right-click dismisses
+    snoozeMinutes = 20,        -- 0 = right-click dismisses
     chat = false,
     hideCombat = true,
     hideInstance = false,
@@ -61,9 +61,9 @@ ns.DEFAULTS = {
 
 local s, me, mykey -- settings, this character's record, its key
 
--- Runtime state (not saved). alerted maps a cooldown key to the expiry that
--- already played its sound, so each cooldown alerts once.
-ns.alerted = {}
+-- Runtime state (not saved). Which cooldowns already alerted, and which were
+-- dismissed, is saved account-wide (acct.alerted, acct.dismissed) so a reload
+-- or another character doesn't alert or remind again.
 ns.snoozeUntil = nil
 ns.lastAlert = nil
 ns.previewUntil = nil
@@ -175,6 +175,8 @@ local function init_db()
     local acct = TransmuteReminderAccountDB
     acct.settings = acct.settings or {}
     acct.chars = acct.chars or {}
+    acct.dismissed = acct.dismissed or {}  -- ["Char-Realm|groupKey"] = expiry dismissed, for every character
+    acct.alerted = acct.alerted or {}      -- ["Char-Realm|groupKey"] = expiry that already alerted
 
     s = setmetatable(acct.settings, { __index = ns.DEFAULTS })
     if type(rawget(s, "disabled")) ~= "table" then s.disabled = {} end
@@ -196,13 +198,35 @@ local function init_db()
 
     me.cooldowns = me.cooldowns or {}     -- [groupKey] = { name, expiry, recipeID, icon, count, transmute, duration }
     me.recipes = me.recipes or {}         -- [recipeID] = { name, icon, transmute, group, duration }
-    me.dismissed = me.dismissed or {}     -- [groupKey] = expiry dismissed
-    me.altDismissed = me.altDismissed or {} -- ["Char-Realm|groupKey"] = expiry dismissed
+    -- Dismissals used to be saved per character; they now count for every character.
+    if type(me.dismissed) == "table" then
+        for key, expiry in pairs(me.dismissed) do acct.dismissed[mykey .. "|" .. key] = expiry end
+    end
+    if type(me.altDismissed) == "table" then
+        for k, expiry in pairs(me.altDismissed) do acct.dismissed[k] = expiry end
+    end
+    me.dismissed, me.altDismissed = nil, nil
     me.picks = me.picks or {}             -- [groupKey] = recipeID that left-click crafts
     me.class = select(2, UnitClass("player"))
 
     ns.acct, ns.s, ns.me, ns.mykey = acct, s, me, mykey
+    ns.prune_flags()
 end
+
+-- Dismissed and alerted entries only matter while they match a stored expiry.
+function ns.prune_flags()
+    local acct = ns.acct
+    for _, t in ipairs({ acct.dismissed, acct.alerted }) do
+        for k, expiry in pairs(t) do
+            local ckey, key = k:match("^(.-)|(.*)$")
+            local c = ckey and acct.chars[ckey]
+            local e = c and type(c.cooldowns) == "table" and c.cooldowns[key]
+            if not e or e.expiry ~= expiry then t[k] = nil end
+        end
+    end
+end
+
+local function flag_key(ckey, key) return ckey .. "|" .. key end
 
 ---------------------------------------------------------------------------
 -- Settings that need validation
@@ -263,9 +287,11 @@ function ns.own_items()
                 name = e.name or key,
                 expiry = e.expiry,
                 ready = e.expiry <= now,
-                dismissed = me.dismissed[key] == e.expiry,
+                charKey = mykey,
+                dismissed = ns.acct.dismissed[flag_key(mykey, key)] == e.expiry,
                 icon = e.icon,
                 recipeID = e.recipeID,
+                itemID = e.itemID,
                 transmute = e.transmute,
                 count = e.count,
             }
@@ -297,7 +323,7 @@ function ns.alt_items()
                         name = e.name or key,
                         expiry = e.expiry,
                         ready = e.expiry <= now,
-                        dismissed = me.altDismissed[ckey .. "|" .. key] == e.expiry,
+                        dismissed = ns.acct.dismissed[flag_key(ckey, key)] == e.expiry,
                         icon = e.icon,
                         transmute = e.transmute,
                     }
@@ -372,6 +398,11 @@ function ns.StatusLines()
     return lines
 end
 
+-- Every tracked timer in chat (minimap right-click and /tmr).
+function ns.PrintStatus()
+    for _, line in ipairs(ns.StatusLines()) do print_msg(line) end
+end
+
 function ns.KnownTransmutes()
     return me.transmutes or {}
 end
@@ -386,8 +417,8 @@ function ns.set_cooldown(key, name, expiry, source, extra, quiet)
         end
     end
     me.cooldowns[key] = e
-    me.dismissed[key] = nil
-    ns.alerted[key] = nil
+    ns.acct.dismissed[flag_key(mykey, key)] = nil
+    ns.acct.alerted[flag_key(mykey, key)] = nil
     ns.schedule(expiry)
     ns.Update()
     if quiet then
@@ -420,9 +451,8 @@ end
 function ns.ClearOwn()
     wipe(me.cooldowns)
     wipe(me.recipes)
-    wipe(me.dismissed)
-    wipe(ns.alerted)
     me.transmutes = nil
+    ns.prune_flags()
     ns.Update()
     if ns.Options_Refresh then ns.Options_Refresh() end
 end
@@ -477,9 +507,8 @@ local function prune_groups()
         if rec.group then used[rec.group] = true end
     end
     for key in pairs(me.cooldowns) do
-        if not used[key] then
+        if not used[key] and not key:find("^i:") then
             me.cooldowns[key] = nil
-            me.dismissed[key] = nil
         end
     end
 end
@@ -601,12 +630,89 @@ local function after_cast(spellID)
     })
 end
 
+---------------------------------------------------------------------------
+-- Item cooldowns
+-- Some profession cooldowns belong to an item, not a recipe, so the profession
+-- window never shows them. They are read from the item while it is in your bags.
+---------------------------------------------------------------------------
+
+local ITEM_COOLDOWNS = {
+    [15846] = { name = "Salt Shaker", hours = 72 },   -- Leatherworking: Salt to Refined Deeprock Salt
+}
+ns.ITEM_COOLDOWNS = ITEM_COOLDOWNS
+
+local function item_cooldown(itemID)
+    local fn = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+    if type(fn) ~= "function" then return nil end
+    local ok, start, duration = pcall(fn, itemID)
+    if not ok or type(start) ~= "number" or type(duration) ~= "number" then return nil end
+    if is_secret(start) or is_secret(duration) then return nil end
+    if duration < MIN_REAL_COOLDOWN or start <= 0 then return nil end
+    local remaining = (start + duration) - GetTime()
+    if remaining <= 0 then return nil end
+    return remaining, duration
+end
+
+local function has_item(itemID)
+    local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if type(fn) ~= "function" then return false end
+    local ok, n = pcall(fn, itemID)
+    return ok and type(n) == "number" and n > 0
+end
+
+-- The spell an item casts when used, so a cast can be matched to its item.
+local function item_spell(itemID)
+    local fn = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    if type(fn) ~= "function" then return nil end
+    local ok, _, spellID = pcall(fn, itemID)
+    if ok and type(spellID) == "number" then return spellID end
+    return nil
+end
+
+-- Reads each tracked item in your bags. Quiet unless announce is set (after use).
+function ns.check_items(announce)
+    if not s or InCombatLockdown() then return end
+    for itemID, info in pairs(ITEM_COOLDOWNS) do
+        if has_item(itemID) then
+            local key = "i:" .. itemID
+            local e = me.cooldowns[key]
+            local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)) or info.name
+            local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
+            local extra = { icon = icon, itemID = itemID, count = 1 }
+            local remaining, duration = item_cooldown(itemID)
+            if remaining then
+                local expiry = GetServerTime() + remaining
+                if not e or math.abs(e.expiry - expiry) > TOLERANCE then
+                    extra.duration = duration
+                    ns.set_cooldown(key, name, expiry, "read from the item", extra, not announce)
+                end
+            elseif announce then
+                -- Just used, but the game gave no cooldown: use the known length.
+                extra.estimated = true
+                ns.set_cooldown(key, name, GetServerTime() + info.hours * 3600,
+                    "known item cooldown, game gave none", extra)
+            end
+        end
+    end
+end
+
+local function is_item_spell(spellID)
+    for itemID in pairs(ITEM_COOLDOWNS) do
+        if item_spell(itemID) == spellID then return true end
+    end
+    return false
+end
+
 local function on_cast(spellID)
     local name = get_spell_name(spellID)
     if s.debug then
         print_msg(string.format("cast: %s (%s)", tostring(name), tostring(spellID)))
     end
     if ns.OnCraftCast then ns.OnCraftCast(spellID) end
+    if is_item_spell(spellID) then
+        C_Timer.After(1.5, function() ns.check_items(true) end)
+        return
+    end
     if me.recipes[spellID] or is_transmute(spellID, name) then
         -- Give the game a moment to apply the cooldown before reading it.
         C_Timer.After(1.5, function() after_cast(spellID) end)
@@ -637,50 +743,50 @@ local function viewing_someone_else()
     return flag(_G.IsTradeSkillLinked) or flag(_G.IsTradeSkillGuild)
 end
 
+-- Every recipe ID in the open profession window, or nil. GetAllRecipeIDs is
+-- missing from Forever's API docs, so the IDs the Blizzard window itself uses
+-- (GetFilteredRecipeIDs) are the backup.
+function ns.recipe_ids()
+    local ui = C_TradeSkillUI
+    if not ui then return nil end
+    for _, fn in ipairs({ ui.GetAllRecipeIDs, ui.GetFilteredRecipeIDs }) do
+        if type(fn) == "function" then
+            local ok, ids = pcall(fn)
+            if ok and type(ids) == "table" and #ids > 0 then return ids end
+        end
+    end
+    return nil
+end
+
 -- Readings for each transmute recipe and each recipe currently on cooldown.
 local function collect()
     local results = {}
 
-    if C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetRecipeInfo then
-        local ok, ids = pcall(C_TradeSkillUI.GetAllRecipeIDs)
-        if ok and type(ids) == "table" then
-            for _, id in ipairs(ids) do
-                local okInfo, info = pcall(C_TradeSkillUI.GetRecipeInfo, id)
-                if okInfo and type(info) == "table" and type(info.name) == "string" and not is_secret(info.name)
-                    and info.learned ~= false then
-                    local viaRecipe = recipe_cooldown_seconds(id)
-                    local viaSpell, duration
-                    local expiry, dur = read_expiry(id)
-                    if expiry then viaSpell, duration = expiry - GetServerTime(), dur end
-                    local remaining = viaRecipe
-                    if not remaining or remaining <= 0 then remaining = viaSpell end
-                    if not remaining or remaining <= 0 then remaining = nil end
-                    local transmute = is_transmute(id, info.name)
-                    if transmute or remaining then
-                        results[#results + 1] = {
-                            id = id, name = info.name, icon = info.icon, transmute = transmute,
-                            remaining = remaining, duration = duration,
-                            viaRecipe = viaRecipe, viaSpell = viaSpell,
-                        }
-                        local d = ns.recipe_details and ns.recipe_details(id)
-                        if d then
-                            local r = results[#results]
-                            r.output, r.outIcon, r.reagents = d.output, d.outIcon, d.reagents
-                        end
+    local ids = ns.recipe_ids()
+    if ids and C_TradeSkillUI.GetRecipeInfo then
+        for _, id in ipairs(ids) do
+            local okInfo, info = pcall(C_TradeSkillUI.GetRecipeInfo, id)
+            if okInfo and type(info) == "table" and type(info.name) == "string" and not is_secret(info.name)
+                and info.learned ~= false then
+                local viaRecipe = recipe_cooldown_seconds(id)
+                local viaSpell, duration
+                local expiry, dur = read_expiry(id)
+                if expiry then viaSpell, duration = expiry - GetServerTime(), dur end
+                local remaining = viaRecipe
+                if not remaining or remaining <= 0 then remaining = viaSpell end
+                if not remaining or remaining <= 0 then remaining = nil end
+                local transmute = is_transmute(id, info.name)
+                if transmute or remaining then
+                    results[#results + 1] = {
+                        id = id, name = info.name, icon = info.icon, transmute = transmute,
+                        remaining = remaining, duration = duration,
+                        viaRecipe = viaRecipe, viaSpell = viaSpell,
+                    }
+                    local d = ns.recipe_details and ns.recipe_details(id)
+                    if d then
+                        local r = results[#results]
+                        r.output, r.outIcon, r.reagents = d.output, d.outIcon, d.reagents
                     end
-                end
-            end
-        end
-    elseif GetNumTradeSkills and GetTradeSkillInfo then
-        -- Classic-style API (index-based, so recipes are keyed by name there)
-        for i = 1, GetNumTradeSkills() do
-            local name, kind = GetTradeSkillInfo(i)
-            if kind ~= "header" and type(name) == "string" then
-                local cd = GetTradeSkillCooldown and GetTradeSkillCooldown(i) or nil
-                if cd and cd <= 0 then cd = nil end
-                local transmute = is_transmute_name(name)
-                if transmute or cd then
-                    results[#results + 1] = { id = name, name = name, transmute = transmute, remaining = cd, viaRecipe = cd }
                 end
             end
         end
@@ -807,10 +913,10 @@ end
 
 function ns.Dismiss()
     for _, it in ipairs(ns.ready_own()) do
-        me.dismissed[it.key] = it.expiry
+        ns.acct.dismissed[flag_key(mykey, it.key)] = it.expiry
     end
     for _, it in ipairs(ns.ready_alts()) do
-        me.altDismissed[it.charKey .. "|" .. it.key] = it.expiry
+        ns.acct.dismissed[flag_key(it.charKey, it.key)] = it.expiry
     end
     ns.snoozeUntil = nil
     ns.previewUntil = nil
@@ -825,7 +931,9 @@ function ns.Snooze()
     end
     ns.snoozeUntil = GetServerTime() + minutes * 60
     ns.previewUntil = nil
-    wipe(ns.alerted)
+    -- After a snooze the ready cooldowns alert again.
+    for _, it in ipairs(ns.ready_own()) do ns.acct.alerted[flag_key(mykey, it.key)] = nil end
+    for _, it in ipairs(ns.ready_alts()) do ns.acct.alerted[flag_key(it.charKey, it.key)] = nil end
     ns.lastAlert = nil
     ns.Update()
     C_Timer.After(minutes * 60 + 1, ns.Update)
@@ -930,7 +1038,7 @@ function ns.Update()
 
     local now = GetServerTime()
     local own = ns.ready_own()
-    -- The group picked in the right-click menu goes first.
+    -- The group picked in the menu goes first.
     if ns.focusKey then
         for i, it in ipairs(own) do
             if it.key == ns.focusKey then
@@ -949,20 +1057,19 @@ function ns.Update()
         return
     end
 
+    -- Each cooldown alerts once, even across reloads and characters.
     local need = false
-    for _, it in ipairs(own) do
-        if ns.alerted[it.key] ~= it.expiry then
-            ns.alerted[it.key] = it.expiry
-            need = true
+    for _, list in ipairs({ own, alts }) do
+        for _, it in ipairs(list) do
+            local k = flag_key(it.charKey or mykey, it.key)
+            if ns.acct.alerted[k] ~= it.expiry then
+                ns.acct.alerted[k] = it.expiry
+                need = true
+            end
         end
     end
-    for _, it in ipairs(alts) do
-        local k = it.charKey .. "|" .. it.key
-        if ns.alerted[k] ~= it.expiry then
-            ns.alerted[k] = it.expiry
-            need = true
-        end
-    end
+    -- After a reload the repeat timer starts again from now.
+    if not need and not ns.lastAlert then ns.lastAlert = now end
     if s.repeatMinutes > 0 and ns.lastAlert and (now - ns.lastAlert) >= s.repeatMinutes * 60 then
         need = true
     end
@@ -1005,6 +1112,8 @@ events:SetScript("OnEvent", function(self, event, ...)
         end
         C_Timer.NewTicker(CHECK_INTERVAL, ns.Update)
         ns.Update()
+        ns.Welcome()
+        C_Timer.After(5, ns.check_items)
 
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         if InCombatLockdown() then return end
@@ -1028,6 +1137,25 @@ end)
 ---------------------------------------------------------------------------
 -- Slash commands
 ---------------------------------------------------------------------------
+
+-- First run: one short message saying how to start. Players upgrading from an
+-- earlier version already have cooldowns saved and see nothing.
+function ns.Welcome()
+    local acct = ns.acct
+    if acct.welcomed then return end
+    acct.welcomed = true
+    for _, c in pairs(acct.chars) do
+        if type(c.cooldowns) == "table" and next(c.cooldowns) then return end
+    end
+    C_Timer.After(5, function()
+        for _, c in pairs(acct.chars) do
+            if type(c.cooldowns) == "table" and next(c.cooldowns) then return end
+        end
+        print_msg("thanks for installing! Open your Alchemy window once on each alchemist so the addon can read your cooldowns. "
+            .. "A reminder then pops up when one is ready, on any of your characters.")
+        print_msg("/tmr shows your cooldowns, /tmr test previews the reminder, /tmr options opens the settings.")
+    end)
+end
 
 local function find_char(query)
     query = query:lower()
@@ -1121,10 +1249,8 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
             print_msg("that is this character. Use /tmr clear instead.")
         else
             ns.acct.chars[ckey] = nil
+            ns.prune_flags()
             ns.Update()
-            for k in pairs(me.altDismissed) do
-                if k:sub(1, #ckey + 1) == ckey .. "|" then me.altDismissed[k] = nil end
-            end
             print_msg(short_name(ckey) .. " forgotten.")
         end
     elseif cmd == "debug" then
@@ -1146,7 +1272,7 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
             print_msg("  tip: open your Alchemy window and run /tmr scan to see what the game reports.")
         end
     else
-        for _, line in ipairs(ns.StatusLines()) do print_msg(line) end
+        ns.PrintStatus()
         print_msg("commands: /tmr options, test, scan, whatsnext, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]")
     end
 end

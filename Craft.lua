@@ -1,4 +1,4 @@
--- TransmuteReminder: click-to-craft and the right-click menu.
+-- TransmuteReminder: click-to-craft and the Shift-right-click menu.
 --
 -- Blizzard only lets addons craft while that profession's window is open. So
 -- the first left-click opens the profession to the chosen recipe, and the next
@@ -6,7 +6,7 @@
 -- the craft goes through.
 --
 -- Each cooldown group remembers which of its recipes to craft (for the Arcanite
--- group: Arcanite, Earth to Water, and so on). The right-click menu changes it.
+-- group: Arcanite, Earth to Water, and so on). The Shift-right-click menu changes it.
 -- Nothing here runs in combat.
 
 local _, ns = ...
@@ -236,7 +236,7 @@ function ns.OnTradeSkillClosed()
 end
 
 ---------------------------------------------------------------------------
--- Right-click menu
+-- Shift-right-click menu
 ---------------------------------------------------------------------------
 
 local function icon_text(icon, text)
