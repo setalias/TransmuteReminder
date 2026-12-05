@@ -7,6 +7,7 @@
 - The reminder turns green and shows the result item when a click will craft, or red with the missing reagents.
 - Right-click snoozes, now for 20 minutes by default. The menu also has Snooze, Dismiss and Open profession. Middle-click or Ctrl-click dismisses.
 - Hovering over the reminder lists what each click does.
+- Right-click the minimap button or AddOn Compartment entry to list your timers in chat. Preview the reminder from the options with Show reminder.
 - New option to turn click-to-craft off and keep the old open-the-recipe behavior.
 - Dismissing a reminder now dismisses it on every character, not just the one you're on.
 - The alert sound plays once per cooldown. It no longer plays again after a /reload or on another character.

@@ -17,7 +17,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Alerts.** Optional sound, repeat reminder, snooze length and chat message. The sound plays once per cooldown, not again after a reload.
 - **Stays out of the way.** Never reads or shows anything in combat. Optional hiding in instances or groups.
 - **Choose what to track.** A checklist in the options to turn off any cooldown, for example Iron to Gold if you only care about Arcanite.
-- Minimap button and AddOn Compartment entry.
+- Minimap button and AddOn Compartment entry: left-click opens the options (with a button to preview the reminder), right-click lists your timers in chat.
 
 ## Getting started
 

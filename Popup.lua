@@ -128,9 +128,11 @@ function ns.FillTooltip(tt, mode)
         end
         tt:AddLine("Shift-right-click: choose a recipe, dismiss, more", 0.6, 0.8, 1)
     elseif mode == "minimap" then
-        tt:AddLine("Left-click: options. Right-click: preview", 0.6, 0.8, 1)
+        tt:AddLine("Left-click: options", 0.6, 0.8, 1)
+        tt:AddLine("Right-click: list your timers in chat", 0.6, 0.8, 1)
     else
-        tt:AddLine("Click: options", 0.6, 0.8, 1)
+        tt:AddLine("Left-click: options", 0.6, 0.8, 1)
+        tt:AddLine("Right-click: list your timers in chat", 0.6, 0.8, 1)
     end
 end
 
@@ -435,7 +437,7 @@ function ns.Minimap_Create()
 
     b:SetScript("OnClick", function(_, button)
         if button == "RightButton" then
-            ns.Preview()
+            ns.PrintStatus()
         elseif ns.OpenOptions then
             ns.OpenOptions()
         end
@@ -468,8 +470,12 @@ end
 -- AddOn Compartment (the globals are named in the TOC file)
 ---------------------------------------------------------------------------
 
-function TransmuteReminder_OnAddonCompartmentClick()
-    if ns.OpenOptions then ns.OpenOptions() end
+function TransmuteReminder_OnAddonCompartmentClick(_, button)
+    if button == "RightButton" then
+        ns.PrintStatus()
+    elseif ns.OpenOptions then
+        ns.OpenOptions()
+    end
 end
 
 function TransmuteReminder_OnAddonCompartmentEnter(_, menuButtonFrame)

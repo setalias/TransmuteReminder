@@ -398,6 +398,11 @@ function ns.StatusLines()
     return lines
 end
 
+-- Every tracked timer in chat (minimap right-click and /tmr).
+function ns.PrintStatus()
+    for _, line in ipairs(ns.StatusLines()) do print_msg(line) end
+end
+
 function ns.KnownTransmutes()
     return me.transmutes or {}
 end
@@ -1267,7 +1272,7 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
             print_msg("  tip: open your Alchemy window and run /tmr scan to see what the game reports.")
         end
     else
-        for _, line in ipairs(ns.StatusLines()) do print_msg(line) end
+        ns.PrintStatus()
         print_msg("commands: /tmr options, test, scan, whatsnext, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]")
     end
 end
