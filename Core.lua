@@ -45,7 +45,7 @@ ns.DEFAULTS = {
     animation = "pulse",       -- pulse | glow | none
     sound = "none",
     repeatMinutes = 0,         -- 0 = do not repeat
-    snoozeMinutes = 10,        -- 0 = right-click dismisses
+    snoozeMinutes = 20,        -- 0 = right-click dismisses
     chat = false,
     hideCombat = true,
     hideInstance = false,
@@ -1033,7 +1033,7 @@ function ns.Update()
 
     local now = GetServerTime()
     local own = ns.ready_own()
-    -- The group picked in the right-click menu goes first.
+    -- The group picked in the menu goes first.
     if ns.focusKey then
         for i, it in ipairs(own) do
             if it.key == ns.focusKey then

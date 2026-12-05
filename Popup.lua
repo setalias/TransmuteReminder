@@ -111,13 +111,22 @@ function ns.FillTooltip(tt, mode)
         tt:AddLine("Transmutes you know: " .. table.concat(shown, ", ") .. more, 0.7, 0.7, 0.7, true)
     end
     tt:AddLine(" ")
-    -- One line of hints. The reminder itself already says what a left-click does.
+    -- What each click does.
     local s = ns.s
     if mode == "popup" then
-        local hint = "Right-click: recipes, snooze, dismiss"
-        if not s.clickCrafts then hint = "Left-click: dismiss. Right-click: snooze, dismiss" end
-        if not s.locked then hint = hint .. ". Drag to move" end
-        tt:AddLine(hint, 0.6, 0.8, 1)
+        if s.clickCrafts then
+            tt:AddLine("Left-click: craft", 0.6, 0.8, 1)
+        elseif s.clickOpens then
+            tt:AddLine("Left-click: open the recipe and dismiss", 0.6, 0.8, 1)
+        else
+            tt:AddLine("Left-click: dismiss", 0.6, 0.8, 1)
+        end
+        if s.snoozeMinutes > 0 then
+            tt:AddLine(string.format("Right-click: snooze %d minutes", s.snoozeMinutes), 0.6, 0.8, 1)
+        else
+            tt:AddLine("Right-click: dismiss", 0.6, 0.8, 1)
+        end
+        tt:AddLine("Shift-right-click: choose a recipe, dismiss, more", 0.6, 0.8, 1)
     elseif mode == "minimap" then
         tt:AddLine("Left-click: options. Right-click: preview", 0.6, 0.8, 1)
     else
@@ -215,7 +224,7 @@ function ns.Popup_Create()
             return
         end
         if button == "RightButton" then
-            if IsShiftKeyDown() then ns.Snooze() else ns.OpenMenu(self) end
+            if IsShiftKeyDown() then ns.OpenMenu(self) else ns.Snooze() end
         elseif button == "MiddleButton" or IsControlKeyDown() then
             ns.Dismiss()
         else

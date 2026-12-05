@@ -184,7 +184,9 @@ M.fire(ns, "TRADE_SKILL_CLOSE")
 M.bags = { [12359] = 1, [12363] = 1, [7080] = 1 }
 
 -- right-click menu: pick Water to Air for the Arcanite group
-try("right click menu", function() onclick(popup(), "RightButton") end)
+M.shift = true
+try("shift right click menu", function() onclick(popup(), "RightButton") end)
+M.shift = false
 local radios, buttons = {}, {}
 for _, e in ipairs(M.menu and M.menu.entries or {}) do
     if e.kind == "radio" then radios[#radios + 1] = e end
@@ -192,7 +194,7 @@ for _, e in ipairs(M.menu and M.menu.entries or {}) do
 end
 check(#radios == 2, "menu lists both recipes in the Arcanite group: " .. #radios)
 check(radios[1].a() == true, "Arcanite is picked by default")
-check(buttons["Snooze 10 minutes"] and buttons["Dismiss"], "menu has snooze and dismiss")
+check(buttons["Snooze 20 minutes"] and buttons["Dismiss"], "menu has snooze and dismiss")
 try("pick water to air", function() radios[2].b() end)
 check(ns.GetPick("g:111") == 777 and ns.me.picks["g:111"] == 777, "pick saved")
 check(popup().sub.__text:find("Click to transmute: Item7082", 1, true), "box shows the new pick")
@@ -212,10 +214,10 @@ M.ticker()
 check(not popup().__shown, "stays dismissed")
 M.advance(600); M.runTimers()
 check(popup().__shown and ns.lastState.own[1].key == "g:222", "Iron to Gold shows after Arcanite was dismissed")
-M.shift = true
-try("shift right click", function() onclick(popup(), "RightButton") end)
-M.shift = false
-check(not popup().__shown and ns.snoozeUntil, "shift-right-click snoozes")
+try("right click", function() onclick(popup(), "RightButton") end)
+check(not popup().__shown and ns.snoozeUntil, "right-click snoozes")
+M.advance(10 * 60); M.runTimers()
+check(not popup().__shown, "still snoozed after 10 minutes")
 M.advance(10 * 60 + 5); M.runTimers()
 check(popup().__shown, "back after snooze")
 try("middle click", function() onclick(popup(), "MiddleButton") end)
@@ -477,12 +479,15 @@ M.opened = nil
 popup().__scripts["OnClick"](popup(), "LeftButton")
 check(not popup().__shown and M.opened == nil, "left-click dismisses an item reminder")
 
--- ===== Tooltip: one hint line =====
+-- ===== Tooltip: what each click does =====
+ns.s.snoozeMinutes = nil   -- back to the default
 M.tooltipLines = {}
 ns.FillTooltip(GameTooltip, "popup")
 local hints = 0
 for _, l in ipairs(M.tooltipLines) do if l:find("click", 1, true) or l:find("Click", 1, true) then hints = hints + 1 end end
-check(hints == 1, "one hint line in the reminder tooltip: " .. hints)
+check(hints == 3, "three click lines in the reminder tooltip: " .. hints)
+local tip = table.concat(M.tooltipLines, "\n")
+check(tip:find("Right-click: snooze 20 minutes", 1, true) and tip:find("Shift-right-click", 1, true), "tooltip names the clicks")
 
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

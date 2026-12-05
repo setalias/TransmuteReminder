@@ -266,7 +266,7 @@ function ns.Options_Create()
         .. "Item cooldowns like the Salt Shaker are tracked while the item is in your bags. "
         .. "Cooldowns are shared across your characters, so any character can remind you when an alchemist alt is ready, "
         .. "and dismissing a reminder dismisses it on every character. "
-        .. "Left-click the reminder to craft, right-click to choose which recipe to craft, drag to move it.")
+        .. "Left-click the reminder to craft, right-click to snooze, Shift-right-click to choose which recipe to craft. Drag to move it.")
 
     header("Status")
     local status = text_block("GameFontNormal", "")
@@ -441,7 +441,7 @@ function ns.Options_Create()
         function() return s.repeatMinutes end,
         function(v) s.repeatMinutes = v end,
         "%d")
-    slider("Snooze length (minutes, 0 = dismiss). Snooze from the right-click menu or with Shift-right-click", 0, 60, 5,
+    slider("Snooze length when you right-click the reminder (minutes, 0 = dismiss)", 0, 60, 5,
         function() return s.snoozeMinutes end,
         function(v) s.snoozeMinutes = v end,
         "%d")
