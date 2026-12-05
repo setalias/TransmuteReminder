@@ -268,12 +268,6 @@ function ns.Options_Create()
         .. "and dismissing a reminder dismisses it on every character. "
         .. "Left-click the reminder to craft, right-click to snooze, Shift-right-click to choose which recipe to craft. Drag to move it.")
 
-    header("Status")
-    local status = text_block("GameFontNormal", "")
-    status.refresh = function()
-        status.fs:SetText(table.concat(ns.StatusLines(), "\n"))
-    end
-
     -- Cooldown checklist (rows are built from whatever has been recorded)
     header("Cooldowns to remind about")
     local rows = {}
@@ -498,6 +492,14 @@ function ns.Options_Create()
         .. "/tmr alts    List cooldowns recorded on other characters\n"
         .. "/tmr forget <name>    Remove a character you no longer play\n"
         .. "/tmr debug [on|off]    Print diagnostic info; on also shows recipe IDs and raw values")
+
+
+    -- Status goes last, after the settings.
+    header("Status")
+    local status = text_block("GameFontNormal", "")
+    status.refresh = function()
+        status.fs:SetText(table.concat(ns.StatusLines(), "\n"))
+    end
 
     panel.refresh = refresh_all
     panel:SetScript("OnShow", refresh_all)
