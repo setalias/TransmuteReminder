@@ -268,9 +268,104 @@ for _, mode in ipairs({ "text", "icon", "both" }) do
     ns.s.display = mode
     try("display " .. mode, function() ns.Popup_Set(ns.lastState) end)
 end
-for _, anim in ipairs({ "glow", "none", "pulse" }) do
+for _, anim in ipairs({ "glow", "shine", "bounce", "none", "pulse" }) do
     ns.s.animation = anim
     try("anim " .. anim, function() ns.Popup_Set(ns.lastState) end)
+end
+
+-- ===== Look options =====
+do
+    local pf = popup()
+    local saved = {}
+    for _, k in ipairs({ "frame", "iconPos", "layout", "grow", "textOutline", "textShadow", "iconZoom",
+        "idleAlpha", "animStop", "snap", "display", "animation", "textSize", "iconSize" }) do
+        saved[k] = rawget(ns.s, k)
+    end
+    for _, pos in ipairs({ "left", "right", "top" }) do
+        for _, frame in ipairs({ "classic", "flat" }) do
+            ns.s.iconPos, ns.s.frame = pos, frame
+            try("icon " .. pos .. " " .. frame, function() ns.Popup_Set(ns.lastState) end)
+        end
+    end
+    ns.s.iconPos, ns.s.iconSize = "top", 40
+    ns.Popup_Set(ns.lastState)
+    check(pf.icon.__point and pf.icon.__point[1] == "TOP", "icon above the text")
+    check(pf.__size[2] >= 40 + 8 + 14 + 24, "box is tall enough for an icon above the text")
+    ns.s.iconPos, ns.s.iconSize = "left", 28
+
+    ns.s.textSize, ns.s.textOutline = 24, "thick"
+    try("text size", function() ns.Popup_Set(ns.lastState) end)
+    ns.s.textSize, ns.s.textOutline = 18, "outline"
+
+    -- compact: no sub line, details go to the tooltip
+    ns.Popup_Set({ own = { { key = "x", name = "Transmute: Arcanite", transmute = true },
+        { key = "y", name = "Transmute: Iron to Gold", transmute = true } }, alts = {} })
+    check(pf.sub.__shown, "stacked shows the details line")
+    ns.s.layout = "compact"
+    ns.Popup_Set(ns.lastState)
+    check(not pf.sub.__shown, "compact hides the details line")
+    M.tooltipLines = {}
+    local lines = {}
+    local tt = setmetatable({ AddLine = function(_, l) lines[#lines + 1] = l end }, { __index = function() return function() end end })
+    ns.FillTooltip(tt, "popup")
+    check(table.concat(lines, "\n"):find("Iron to Gold", 1, true), "compact puts the details in the tooltip")
+    ns.s.layout = "stacked"
+
+    -- grow up pins the bottom edge
+    ns.s.grow = "up"
+    ns.Popup_Repin()
+    check(pf.__point[1] == "BOTTOMLEFT" and pf.__point[5] == 379, "grow up pins the bottom edge")
+    ns.s.grow = "down"
+    ns.Popup_Repin()
+    check(pf.__point[1] == "TOPLEFT" and pf.__point[5] == 421, "grow down pins the top edge")
+    ns.s.snap = true
+    pf.__scripts["OnDragStop"](pf)
+    check(pf.__point[4] == 432 and pf.__point[5] == 424, "snap to an 8 pixel grid")
+    ns.s.snap = false
+    try("center", function() ns.Popup_Center() end)
+    check(pf.__point[1] == "TOPLEFT", "center keeps the top edge")
+
+    -- animation stops after the chosen time
+    ns.s.animation, ns.s.animStop = "pulse", 10
+    pf:Hide(); pf.__scripts["OnHide"](pf)
+    ns.Popup_Set(ns.lastState)
+    check(not pf.animDone, "animating at first")
+    M.advance(11); M.runTimers()
+    check(pf.animDone == true, "animation stops after 10 seconds")
+    ns.s.animStop = 0
+
+    -- dims when idle, wakes on mouse over
+    ns.s.idleAlpha = 0.5
+    pf:Hide(); pf.__scripts["OnHide"](pf)
+    ns.Popup_Set(ns.lastState)
+    M.advance(6); M.runTimers()
+    check(pf.dimmed == true and pf.__alpha == 0.5, "dims after 5 seconds")
+    pf.__scripts["OnEnter"](pf)
+    check(pf.dimmed == false and pf.__alpha == 1, "mouse over wakes it")
+    pf.__scripts["OnLeave"](pf)
+    ns.s.idleAlpha = 1
+
+    -- presets
+    for _, p in ipairs(ns.PRESETS) do
+        check(ns.ApplyPreset(p.key), "preset " .. p.key)
+        try("draw preset " .. p.key, function() ns.Popup_Set(ns.lastState) end)
+    end
+    check(ns.s.frame == "flat" and ns.s.idleAlpha == 0.6, "glass preset applied")
+    ns.ApplyPreset("arcane")
+    ns.s.bgColor[1] = 0.5
+    check(ns.PRESETS[1].values.bgColor[1] ~= 0.5, "presets copy their colors")
+    check(not ns.ApplyPreset("nope"), "unknown preset")
+
+    -- preview modes
+    local st = ns.preview_state("several")
+    check(#st.own == 3 and #st.alts == 0, "preview: several cooldowns")
+    st = ns.preview_state("alts")
+    check(#st.own == 1 and #st.alts == 2, "preview: with alts")
+    try("preview alts draw", function() ns.Popup_Set(st) end)
+    check(pf.sub.__text:find("Alts:", 1, true), "alt preview shows alts")
+
+    for k, v in pairs(saved) do ns.s[k] = v end
+    for _, k in ipairs({ "bgColor", "borderColor", "textColor" }) do ns.s[k] = nil end
 end
 ns.Dismiss()
 
@@ -355,7 +450,7 @@ for i = before + 1, #M.frames do
         end
     end
 end
-check(sliders >= 4 and boxes >= 6 and checks >= 10 and dropdowns == 5 and buttons >= 5,
+check(sliders >= 4 and boxes >= 6 and checks >= 13 and dropdowns >= 12 and buttons >= 10,
     string.format("controls: %d sliders, %d boxes, %d checks, %d dropdowns, %d buttons", sliders, boxes, checks, dropdowns, buttons))
 check(ns.s.animation == "none" and ns.s.font == "skurri", "dropdown picks saved")
 -- the close button and the header drag

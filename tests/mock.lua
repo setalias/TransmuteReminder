@@ -29,6 +29,12 @@ function M.method(self, k, ...)
     if k == "SetValue" then self.__value = a[1]; return end
     if k == "GetValue" then return self.__value end
     if k == "GetCenter" then return 500, 400 end
+    if k == "GetLeft" then return 433 end
+    if k == "GetTop" then return 421 end
+    if k == "GetBottom" then return 379 end
+    if k == "SetPoint" then self.__point = a; return end
+    if k == "SetAlpha" then self.__alpha = a[1]; return end
+    if k == "SetSize" then self.__size = a; return end
     if k == "GetEffectiveScale" then return 1 end
     if k == "GetWidth" then return 140 end
     if k == "GetHeight" then return 500 end
