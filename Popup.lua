@@ -37,6 +37,15 @@ local FALLBACK_ICON = "Interface\\Icons\\Trade_Alchemy"
 local LOGO_ICON = "Interface\\AddOns\\TransmuteReminder\\media\\icon"
 local PAD, ICON_SIZE, GAP = 12, 28, 8
 local SUB_WIDTH = 300
+local MAX_LISTED = 3   -- names shown on a line before "and N more"
+
+-- "A, B, C and 2 more" for long lists.
+function ns.short_list(list, max)
+    if #list <= max then return table.concat(list, ", ") end
+    local shown = {}
+    for i = 1, max do shown[i] = list[i] end
+    return table.concat(shown, ", ") .. string.format(" and %d more", #list - max)
+end
 
 local f
 
@@ -286,7 +295,7 @@ function ns.Popup_Set(state)
     end
     if #names > 0 then
         local also = (named or craft) and state.own[1] == primary
-        parts[#parts + 1] = ns.escape_pipes((also and "Also ready: " or "Ready: ") .. table.concat(names, ", "))
+        parts[#parts + 1] = ns.escape_pipes((also and "Also ready: " or "Ready: ") .. ns.short_list(names, MAX_LISTED))
     end
     if #state.alts > 0 then
         local order, byChar = {}, {}
@@ -297,11 +306,18 @@ function ns.Popup_Set(state)
             end
             table.insert(byChar[it.char], ns.short_label(it))
         end
+        -- One alt with one cooldown names it; otherwise a count per alt, so the
+        -- box stays small. The tooltip lists every cooldown.
         local chunks = {}
         for _, c in ipairs(order) do
-            chunks[#chunks + 1] = c .. " (" .. table.concat(byChar[c], ", ") .. ")"
+            local list = byChar[c]
+            if #order == 1 and #list == 1 then
+                chunks[#chunks + 1] = c .. " (" .. list[1] .. ")"
+            else
+                chunks[#chunks + 1] = c .. " (" .. #list .. ")"
+            end
         end
-        parts[#parts + 1] = ns.escape_pipes("Alts: " .. table.concat(chunks, ", "))
+        parts[#parts + 1] = ns.escape_pipes("Alts: " .. ns.short_list(chunks, MAX_LISTED))
     end
     local subText = table.concat(parts, "\n")
 

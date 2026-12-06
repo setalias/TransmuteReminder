@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The reminder tooltip no longer lists the transmutes you know.
+- The reminder stays compact with many alts or cooldowns: alts show a count each (for example "Rated (2)"), and long lists end with "and N more". Hover for the full list.
 
 ## 1.0.1
 
