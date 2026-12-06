@@ -418,6 +418,7 @@ end
 check(ns.s.settingsPage == "timers", "last page remembered")
 -- exercise every control
 local buttons, sliders, checks, boxes, dropdowns = 0, 0, 0, 0, 0
+local pictured = false
 for i = before + 1, #M.frames do
     local fr = M.frames[i]
     if fr.__kind == "Slider" and fr.__scripts["OnValueChanged"] then
@@ -439,7 +440,10 @@ for i = before + 1, #M.frames do
             if M.menu then
                 dropdowns = dropdowns + 1
                 local radios = {}
-                for _, e in ipairs(M.menu.entries) do if e.kind == "radio" then radios[#radios + 1] = e end end
+                for _, e in ipairs(M.menu.entries) do
+                    if e.kind == "radio" then radios[#radios + 1] = e end
+                    if type(e.text) == "string" and e.text:find("cd_transmute:18:18|t", 1, true) then pictured = true end
+                end
                 if #radios > 0 then
                     try("dropdown pick", function() radios[#radios].b() end)
                     check(radios[#radios].a() == true, "dropdown pick selected")
@@ -453,6 +457,29 @@ end
 check(sliders >= 4 and boxes >= 6 and checks >= 13 and dropdowns >= 12 and buttons >= 10,
     string.format("controls: %d sliders, %d boxes, %d checks, %d dropdowns, %d buttons", sliders, boxes, checks, dropdowns, buttons))
 check(ns.s.animation == "none" and ns.s.font == "skurri", "dropdown picks saved")
+check(pictured, "icon list shows each icon's picture next to its name")
+-- the < > buttons step through the icons
+do
+    local list = ns.ICON_CHOICES
+    ns.s.icon = list[1].key
+    local stepped = {}
+    for i = before + 1, #M.frames do
+        local fr = M.frames[i]
+        if fr.__kind == "Button" and fr.__scripts["OnClick"] and not rawget(fr, "isCheck") then
+            local was = ns.s.icon
+            M.menu = nil
+            fr.__scripts["OnClick"](fr, "LeftButton")
+            if not M.menu and ns.s.icon ~= was then stepped[#stepped + 1] = { was, ns.s.icon } end
+            ns.s.icon = was
+        end
+    end
+    local back, fwd = false, false
+    for _, p in ipairs(stepped) do
+        if p[1] == list[1].key and p[2] == list[#list].key then back = true end
+        if p[1] == list[1].key and p[2] == list[2].key then fwd = true end
+    end
+    check(back and fwd, "< wraps to the last icon and > moves to the next")
+end
 -- the close button and the header drag
 -- resize grip saves the size
 for i = before + 1, #M.frames do
