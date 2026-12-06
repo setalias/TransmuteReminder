@@ -1,4 +1,5 @@
--- TransmuteReminder: the always-on countdown panel (opt-in, panel setting).
+-- TransmuteReminder: the always-on countdown panel ("Show the countdown
+-- panel" on the Panel page, off by default).
 --
 -- A small list of every tracked cooldown and its time left, in the flat style
 -- of the settings window. Drag to move unless locked.

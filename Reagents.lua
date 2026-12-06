@@ -1,4 +1,5 @@
--- TransmuteReminder: reagents across characters (opt-in, reagentCheck).
+-- TransmuteReminder: reagents across characters ("Check reagents across
+-- characters" on the Characters page).
 --
 -- Each character remembers how many of every tracked recipe's reagents it has
 -- (bags and bank). Then the settings can say who is short of what, who has
@@ -135,7 +136,7 @@ function ns.MailReagent(need)
     end
     if MailFrameTab_OnClick then MailFrameTab_OnClick(nil, 2) end   -- the Send Mail tab
     if SendMailNameEditBox then SendMailNameEditBox:SetText(need.char) end
-    -- restricted-ok: runs only from the player's click on the Mail button
+    -- Runs only from the player's click on the Mail button.
     C_Container.UseContainerItem(bagSlot[1], bagSlot[2])
     ns.print(string.format("attached %s for %s. Check the mail and press Send.", need.name, need.char))
     return true

@@ -2,7 +2,7 @@
 -- AddOn Compartment entry.
 --
 -- Core.lua calls ns.Popup_Set(state) whenever the reminder should change; this
--- file only draws. The choice lists below are shared with Options.lua.
+-- file only draws. The choice lists below are used by the settings window (Settings.lua).
 
 local ADDON_NAME, ns = ...
 local L = ns.L

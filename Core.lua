@@ -15,8 +15,11 @@
 -- Combat comes first: nothing here reads cooldowns, scans, or does work beyond
 -- a cheap visibility check while you are in combat.
 --
--- Files: Core.lua (this), Popup.lua (window, tooltip, minimap button),
--- Options.lua (settings panel). Shared state lives on the addon namespace (ns).
+-- Files: Locale.lua (translations), Core.lua (this), Craft.lua (click to craft,
+-- menu), Popup.lua (reminder, tooltip, minimap button), Reagents.lua (reagents
+-- across characters), Panel.lua (countdown panel), Options.lua (Options >
+-- AddOns entry), Settings.lua (settings window). Shared state lives on the
+-- addon namespace (ns).
 
 local ADDON_NAME, ns = ...
 
@@ -425,7 +428,7 @@ function ns.ready_alts()
     return list
 end
 
--- Every cooldown name known on any character, for the checklist in the options.
+-- Every cooldown name known on any character.
 function ns.all_keys()
     local byKey = {}
     for _, c in pairs(ns.acct.chars) do
@@ -884,9 +887,9 @@ local function viewing_someone_else()
     return flag(_G.IsTradeSkillLinked) or flag(_G.IsTradeSkillGuild)
 end
 
--- Every recipe ID in the open profession window, or nil. GetAllRecipeIDs is
--- missing from Forever's API docs, so the IDs the Blizzard window itself uses
--- (GetFilteredRecipeIDs) are the backup.
+-- Every recipe ID in the open profession window, or nil. GetAllRecipeIDs comes
+-- first; GetFilteredRecipeIDs, which Blizzard's own profession window uses, is
+-- the backup.
 function ns.recipe_ids()
     local ui = C_TradeSkillUI
     if not ui then return nil end
@@ -1083,12 +1086,12 @@ function ns.Snooze(minutes)
     print_msg(string.format("snoozed for %s.", minutes == 60 and "1 hour" or (minutes .. " minutes")))
 end
 
--- Stops reminding about one cooldown group (the checklist in the options).
+-- Stops reminding about one cooldown group (from the Shift-right-click menu).
 function ns.StopReminding(key, name)
     s.disabled[key] = true
     ns.Update()
     if ns.Options_Refresh then ns.Options_Refresh() end
-    print_msg(string.format("no more reminders for %s. Turn it back on under Cooldowns in the options.", name))
+    print_msg(string.format("no more reminders for %s. Turn it back on with its checkbox on the Timers page of /tmr options.", name))
 end
 
 -- One line: what is ready now, or the next cooldown to finish.
@@ -1356,7 +1359,7 @@ events:SetScript("OnEvent", function(self, event, ...)
         ns.Popup_Create()
 
         local ok, err = pcall(ns.Options_Create)
-        if not ok then print_msg("options panel failed to load: " .. tostring(err)) end
+        if not ok then print_msg("the Options > AddOns entry failed to load: " .. tostring(err)) end
         ok, err = pcall(ns.Minimap_Create)
         if not ok then print_msg("minimap button failed to load: " .. tostring(err)) end
 

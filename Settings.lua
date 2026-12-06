@@ -1,7 +1,7 @@
 -- TransmuteReminder: the settings window.
 --
--- A standalone window (not Blizzard's settings panel) with a left nav and four
--- pages: Timers, Alerts, Look, Clicks and more. Opens from the minimap button,
+-- A standalone window (not Blizzard's settings panel) with a left nav and six
+-- pages: Timers, Alerts, Look, Panel, Characters, Clicks and more. Opens from the minimap button,
 -- /tmr options and the AddOn Compartment. Everything is drawn here with flat
 -- textures; media/ holds the check mark, chevron, close X, slider dot, fade and wordmark.
 --
