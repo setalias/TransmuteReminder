@@ -4,7 +4,9 @@
 
 - New settings window with its own look: Timers, Alerts, Look, and Clicks and more pages, clean checkboxes, sliders with value boxes and dropdowns. Drag it by the header (it fades into the game on the left) and resize it from the corner; it remembers where you left it. Escape closes it. New TransmuteReminder wordmark in the header.
 - The Timers page lists every cooldown on every character with time left, and a checkbox to turn each one's reminders on or off.
-- The Look page keeps the reminder on screen while you change it.
+- The Look page keeps the reminder on screen while you change it, and can preview several cooldowns or alts at once.
+- Style presets: Arcane, Classic Gold, Minimal and Glass, one click each.
+- New look options: text size, outline and shadow; flat or classic frame with background and border colors; icon size, position (left, right, above) and zoom; Shine sweep and Bounce animations, animation speed and "stop animating after"; dim when idle; compact layout with details on hover; grow up or down; snap to grid and a Center button.
 - Left-click the minimap button, use /tmr options or the AddOn Compartment to open it. Options > AddOns has a button that opens it too.
 - Shift-right-click menu: Snooze 1 hour, and "Stop reminding about" each cooldown that's showing.
 - The minimap button works with minimap button collectors and broker bars (Naowh, ElvUI, Titan Panel and others) when one is installed.

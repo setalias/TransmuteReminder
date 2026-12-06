@@ -30,12 +30,83 @@ ns.DISPLAY_CHOICES = {
 ns.ANIM_CHOICES = {
     { key = "pulse", name = "Pulse" },
     { key = "glow", name = "Glow" },
+    { key = "shine", name = "Shine sweep" },
+    { key = "bounce", name = "Bounce" },
     { key = "none", name = "None" },
 }
+ns.OUTLINE_CHOICES = {
+    { key = "none", name = "None", flags = "" },
+    { key = "outline", name = "Thin", flags = "OUTLINE" },
+    { key = "thick", name = "Thick", flags = "THICKOUTLINE" },
+}
+ns.FRAME_CHOICES = {
+    { key = "classic", name = "Classic tooltip" },
+    { key = "flat", name = "Flat (like this window)" },
+}
+ns.ICON_POS_CHOICES = {
+    { key = "left", name = "Left of the text" },
+    { key = "right", name = "Right of the text" },
+    { key = "top", name = "Above the text" },
+}
+ns.LAYOUT_CHOICES = {
+    { key = "stacked", name = "Stacked: details under the title" },
+    { key = "compact", name = "Compact: title only, details on hover" },
+}
+ns.GROW_CHOICES = {
+    { key = "down", name = "Down" },
+    { key = "up", name = "Up" },
+}
+ns.ANIM_STOP_CHOICES = {
+    { key = 0, name = "Never" },
+    { key = 10, name = "After 10 seconds" },
+    { key = 30, name = "After 30 seconds" },
+    { key = 60, name = "After 1 minute" },
+    { key = 300, name = "After 5 minutes" },
+}
+
+-- One-click looks. Each sets every listed setting; tweaks still work after.
+ns.PRESETS = {
+    { key = "arcane", name = "Arcane", values = {
+        frame = "flat", bgColor = { 0.067, 0.055, 0.094 }, bgAlpha = 0.92, border = true,
+        borderColor = { 0.55, 0.38, 0.85 }, textColor = { 1, 0.80, 0.30 }, textOutline = "outline",
+        textShadow = true, iconZoom = true, animation = "shine", display = "both", idleAlpha = 1 } },
+    { key = "classic", name = "Classic Gold", values = {
+        frame = "classic", bgColor = { 0, 0, 0 }, bgAlpha = 0.85, border = true,
+        borderColor = { 1, 1, 1 }, textColor = { 1, 0.82, 0 }, textOutline = "outline",
+        textShadow = false, iconZoom = false, animation = "pulse", display = "both", idleAlpha = 1 } },
+    { key = "minimal", name = "Minimal", values = {
+        frame = "flat", bgAlpha = 0, border = false, display = "icon", iconSize = 40,
+        iconZoom = true, animation = "glow", idleAlpha = 1 } },
+    { key = "glass", name = "Glass", values = {
+        frame = "flat", bgColor = { 0, 0, 0 }, bgAlpha = 0.45, border = true,
+        borderColor = { 0.6, 0.6, 0.7 }, textColor = { 0.95, 0.95, 1 }, textOutline = "none",
+        textShadow = true, iconZoom = true, animation = "none", display = "both", idleAlpha = 0.6 } },
+}
+
+function ns.ApplyPreset(key)
+    for _, p in ipairs(ns.PRESETS) do
+        if p.key == key then
+            for k, v in pairs(p.values) do
+                if type(v) == "table" then
+                    local copy = {}
+                    for i, x in ipairs(v) do copy[i] = x end
+                    v = copy
+                end
+                ns.s[k] = v
+            end
+            return true
+        end
+    end
+    return false
+end
 
 local FALLBACK_ICON = "Interface\\Icons\\Trade_Alchemy"
 local LOGO_ICON = "Interface\\AddOns\\TransmuteReminder\\media\\icon"
-local PAD, ICON_SIZE, GAP = 12, 28, 8
+local FLAT = "Interface\\Buttons\\WHITE8x8"
+local FADE = "Interface\\AddOns\\TransmuteReminder\\media\\fade"
+local PAD, GAP = 12, 8
+local SNAP = 8          -- grid size for snapping, in pixels
+local IDLE_DELAY = 5    -- seconds without the mouse before the reminder dims
 local SUB_WIDTH = 300
 local MAX_LISTED = 3   -- names shown on a line before "and N more"
 
@@ -73,7 +144,24 @@ end
 -- Position and size
 ---------------------------------------------------------------------------
 
-local function save_position()
+-- Pins the edge the reminder grows from: the top-left corner when it grows
+-- down, the bottom-left corner when it grows up. Then the saved spot stays put
+-- however tall the reminder gets.
+local function pin(snap)
+    local l, t, b = f:GetLeft(), f:GetTop(), f:GetBottom()
+    if not (l and t and b) then return end
+    local up = ns.s.grow == "up"
+    local y = up and b or t
+    if snap then
+        l = math.floor(l / SNAP + 0.5) * SNAP
+        y = math.floor(y / SNAP + 0.5) * SNAP
+    end
+    f:ClearAllPoints()
+    f:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT", UIParent, "BOTTOMLEFT", l, y)
+end
+
+local function save_position(snap)
+    pin(snap)
     local point, _, relPoint, x, y = f:GetPoint()
     ns.s.point = { point, relPoint, x, y }
 end
@@ -85,6 +173,23 @@ end
 
 function ns.Popup_ResetPosition()
     if f then default_position() end
+end
+
+-- Centers the reminder left to right, keeping its height on screen.
+function ns.Popup_Center()
+    if not f then return end
+    local t = f:GetTop()
+    local w = f:GetWidth() or 0
+    local screenW = UIParent:GetWidth() * UIParent:GetEffectiveScale() / f:GetEffectiveScale()
+    if not t then return end
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (screenW - w) / 2, t)
+    save_position()
+end
+
+-- Re-pins after the grow direction changes.
+function ns.Popup_Repin()
+    if f and f:GetLeft() then save_position() end
 end
 
 -- Changes the size of the reminder while keeping it centered where it was.
@@ -108,6 +213,10 @@ end
 
 function ns.FillTooltip(tt, mode)
     tt:AddLine("TransmuteReminder", 1, 0.82, 0)
+    if mode == "popup" and ns.s.layout == "compact" and f and f.details and f.details ~= "" then
+        for line in f.details:gmatch("[^\n]+") do tt:AddLine(line, 1, 1, 1, true) end
+        tt:AddLine(" ")
+    end
     for _, line in ipairs(ns.StatusLines()) do
         tt:AddLine(line, 1, 1, 1, true)
     end
@@ -141,19 +250,85 @@ end
 -- The reminder window
 ---------------------------------------------------------------------------
 
-local function set_animation(mode)
-    if f.animMode == mode then return end
-    f.animMode = mode
+local function stop_animations()
     f.pulse:Stop()
     f.glowAnim:Stop()
+    f.shineAnim:Stop()
+    f.bounce:Stop()
     f.glow:Hide()
+    f.shine:Hide()
     f.glow:SetAlpha(1)
-    f:SetAlpha(1)
+end
+
+local function play_animation(mode)
+    local speed = math.max(0.25, tonumber(ns.s.animSpeed) or 1)
     if mode == "pulse" then
+        f.pulseAlpha:SetDuration(0.9 / speed)
         f.pulse:Play()
     elseif mode == "glow" then
+        f.glowAlpha:SetDuration(1.1 / speed)
         f.glow:Show()
         f.glowAnim:Play()
+    elseif mode == "shine" then
+        local w = f:GetWidth() or 200
+        f.shineMove:SetOffset(w + 80, 0)
+        f.shineMove:SetDuration(0.9 / speed)
+        f.shineMove:SetStartDelay(1.6 / speed)
+        f.shine:Show()
+        f.shineAnim:Play()
+    elseif mode == "bounce" then
+        f.bounceMove:SetDuration(0.45 / speed)
+        f.bounce:Play()
+    end
+end
+
+local function is_idle()
+    return f.dimmed or f.animDone
+end
+
+-- Starts the chosen animation; it ends after the chosen time, and pauses while dimmed.
+local function set_animation(mode)
+    local key = mode .. "|" .. tostring(ns.s.animSpeed) .. "|" .. tostring(ns.s.animStop)
+    if f.animMode == key then return end
+    f.animMode = key
+    f.animDone = false
+    f.animToken = (f.animToken or 0) + 1
+    stop_animations()
+    f:SetAlpha(f.dimmed and ns.s.idleAlpha or 1)
+    if mode == "none" then return end
+    if not is_idle() then play_animation(mode) end
+    local stop = tonumber(ns.s.animStop) or 0
+    if stop > 0 and not ns.previewUntil then
+        local token = f.animToken
+        C_Timer.After(stop, function()
+            if f.animToken ~= token then return end
+            f.animDone = true
+            stop_animations()
+            f:SetAlpha(f.dimmed and ns.s.idleAlpha or 1)
+        end)
+    end
+end
+
+-- Dims the reminder after IDLE_DELAY seconds without the mouse over it.
+local function schedule_dim()
+    f.idleToken = (f.idleToken or 0) + 1
+    local alpha = tonumber(ns.s.idleAlpha) or 1
+    if alpha >= 1 or ns.previewUntil then return end
+    local token = f.idleToken
+    C_Timer.After(IDLE_DELAY, function()
+        if f.idleToken ~= token or f.hovered or not f:IsShown() or ns.previewUntil then return end
+        f.dimmed = true
+        stop_animations()
+        f:SetAlpha(alpha)
+    end)
+end
+
+local function wake()
+    f.idleToken = (f.idleToken or 0) + 1
+    if f.dimmed then
+        f.dimmed = false
+        f:SetAlpha(1)
+        if not f.animDone and ns.s.animation ~= "none" then play_animation(ns.s.animation) end
     end
 end
 
@@ -177,8 +352,19 @@ function ns.Popup_Create()
         default_position()
     end
 
+    -- Animation and idle state (fields set up front; see the timers below).
+    f.animToken, f.idleToken = 0, 0
+    f.dimmed, f.animDone, f.hovered = false, false, false
+    f.details = ""
+
     f.icon = f:CreateTexture(nil, "ARTWORK")
-    f.icon:SetSize(ICON_SIZE, ICON_SIZE)
+
+    -- Flat style: a soft fade from the left in the border color.
+    f.accent = f:CreateTexture(nil, "BORDER")
+    f.accent:SetTexture(FADE)
+    f.accent:SetPoint("TOPLEFT", 1, -1)
+    f.accent:SetPoint("BOTTOMLEFT", 1, 1)
+    f.accent:Hide()
 
     f.main = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f.main:SetJustifyH("LEFT")
@@ -200,24 +386,57 @@ function ns.Popup_Create()
 
     f.pulse = f:CreateAnimationGroup()
     f.pulse:SetLooping("BOUNCE")
-    local pulseAlpha = f.pulse:CreateAnimation("Alpha")
-    pulseAlpha:SetFromAlpha(1)
-    pulseAlpha:SetToAlpha(0.45)
-    pulseAlpha:SetDuration(0.9)
+    f.pulseAlpha = f.pulse:CreateAnimation("Alpha")
+    f.pulseAlpha:SetFromAlpha(1)
+    f.pulseAlpha:SetToAlpha(0.45)
+    f.pulseAlpha:SetDuration(0.9)
 
     f.glowAnim = f.glow:CreateAnimationGroup()
     f.glowAnim:SetLooping("BOUNCE")
-    local glowAlpha = f.glowAnim:CreateAnimation("Alpha")
-    glowAlpha:SetFromAlpha(0.1)
-    glowAlpha:SetToAlpha(1)
-    glowAlpha:SetDuration(1.1)
+    f.glowAlpha = f.glowAnim:CreateAnimation("Alpha")
+    f.glowAlpha:SetFromAlpha(0.1)
+    f.glowAlpha:SetToAlpha(1)
+    f.glowAlpha:SetDuration(1.1)
+
+    -- Shine: a soft light band that sweeps across, clipped to the box.
+    f.clip = CreateFrame("Frame", nil, f)
+    f.clip:SetAllPoints()
+    f.clip:SetClipsChildren(true)
+    f.shine = CreateFrame("Frame", nil, f.clip)
+    f.shine:SetSize(80, 200)
+    f.shine:SetPoint("RIGHT", f.clip, "LEFT", 0, 0)
+    local band = { { 1, 0 }, { 0, 1 } }   -- left half rises, right half falls
+    for i, tc in ipairs(band) do
+        local t = f.shine:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(FADE)
+        t:SetTexCoord(tc[1], tc[2], 0, 1)
+        t:SetBlendMode("ADD")
+        t:SetVertexColor(1, 1, 1, 0.35)
+        t:SetSize(40, 200)
+        t:SetPoint(i == 1 and "LEFT" or "RIGHT")
+    end
+    f.shine:Hide()
+    f.shineAnim = f.shine:CreateAnimationGroup()
+    f.shineAnim:SetLooping("REPEAT")
+    f.shineMove = f.shineAnim:CreateAnimation("Translation")
+    f.shineMove:SetOffset(300, 0)
+    f.shineMove:SetDuration(0.9)
+    f.shineMove:SetSmoothing("IN_OUT")
+
+    -- Bounce: a small hop up and back.
+    f.bounce = f:CreateAnimationGroup()
+    f.bounce:SetLooping("BOUNCE")
+    f.bounceMove = f.bounce:CreateAnimation("Translation")
+    f.bounceMove:SetOffset(0, 6)
+    f.bounceMove:SetDuration(0.45)
+    f.bounceMove:SetSmoothing("OUT")
 
     f:SetScript("OnDragStart", function(self)
         if not ns.s.locked then self:StartMoving() end
     end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        save_position()
+        save_position(ns.s.snap)
     end)
     f:SetScript("OnClick", function(self, button)
         if ns.previewUntil then
@@ -244,16 +463,25 @@ function ns.Popup_Create()
         end
     end)
     f:SetScript("OnEnter", function(self)
+        self.hovered = true
+        wake()
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         ns.FillTooltip(GameTooltip, "popup")
         GameTooltip:Show()
     end)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f:SetScript("OnLeave", function(self)
+        self.hovered = false
+        schedule_dim()
+        GameTooltip:Hide()
+    end)
     f:SetScript("OnHide", function(self)
         self.animMode = nil
         self.sig = nil
-        self.pulse:Stop()
-        self.glowAnim:Stop()
+        self.dimmed = false
+        self.animToken = (self.animToken or 0) + 1
+        self.idleToken = (self.idleToken or 0) + 1
+        stop_animations()
+        self:SetAlpha(1)
     end)
 
     f:Hide()
@@ -320,6 +548,7 @@ function ns.Popup_Set(state)
         parts[#parts + 1] = ns.escape_pipes("Alts: " .. ns.short_list(chunks, MAX_LISTED))
     end
     local subText = table.concat(parts, "\n")
+    f.details = subText
 
     local showText = s.display ~= "icon"
     local showIcon = s.display ~= "text"
@@ -327,32 +556,72 @@ function ns.Popup_Set(state)
     local path = font_path()
     local texture = (craft and craft.icon) or icon_texture(primary)
     local borderState = craft and (craft.missing and "missing" or "craft") or "none"
+    local size = math.max(10, math.min(32, tonumber(s.textSize) or 18))
+    local iconSize = math.max(16, math.min(64, tonumber(s.iconSize) or 28))
+    local iconPos = s.iconPos
+    local outlineFlags = find_choice(ns.OUTLINE_CHOICES, s.textOutline).flags
+    local compact = s.layout == "compact"
+    local bg, bc = s.bgColor, s.borderColor
 
     -- Skip the rebuild when nothing visible changed (the 30 second check calls this).
     local sig = table.concat({ mainText, subText, s.display, tostring(texture), path,
-        color[1], color[2], color[3], s.bgAlpha, tostring(s.border), s.animation, borderState }, "\031")
+        color[1], color[2], color[3], s.bgAlpha, tostring(s.border), s.animation, borderState,
+        size, iconSize, iconPos, outlineFlags, tostring(s.textShadow), tostring(s.iconZoom),
+        s.frame, s.layout, s.grow, bg[1], bg[2], bg[3], bc[1], bc[2], bc[3],
+        tostring(s.animSpeed), tostring(s.animStop), tostring(s.idleAlpha) }, "\031")
     if f.sig == sig and f:IsShown() then return end
     f.sig = sig
+    if f:IsShown() then pin() end
 
-    f.main:SetFont(path, 18, "OUTLINE")
+    f.main:SetFont(path, size, outlineFlags)
     f.main:SetTextColor(color[1], color[2], color[3])
     f.main:SetText(ns.escape_pipes(mainText))
-    f.sub:SetFont(path, 12, "")
+    f.sub:SetFont(path, math.max(9, math.floor(size * 2 / 3 + 0.5)), outlineFlags == "THICKOUTLINE" and "OUTLINE" or "")
+    f.sub:SetWidth(SUB_WIDTH)
     f.sub:SetText(subText)
+    local sx, sy = 0, 0
+    if s.textShadow then sx, sy = 1, -1 end
+    f.main:SetShadowOffset(sx, sy)
+    f.sub:SetShadowOffset(sx, sy)
+    f.main:SetShadowColor(0, 0, 0, 1)
+    f.sub:SetShadowColor(0, 0, 0, 1)
 
-    local subShown = showText and subText ~= ""
-    local textW = showText and f.main:GetStringWidth() or 0
-    if subShown then textW = math.max(textW, math.min(f.sub:GetStringWidth(), SUB_WIDTH)) end
+    local subShown = showText and subText ~= "" and not compact
+    local mainW = showText and f.main:GetStringWidth() or 0
+    local subW = subShown and math.min(f.sub:GetStringWidth(), SUB_WIDTH) or 0
+    if subShown and subW > 0 then f.sub:SetWidth(subW) end
+    local textW = math.max(mainW, subW)
     local textH = showText and f.main:GetStringHeight() or 0
     local subH = subShown and f.sub:GetStringHeight() or 0
+    local blockH = textH + (subShown and (subH + 4) or 0)
 
-    local leftX = PAD
+    local both = showIcon and showText
+    local top = both and iconPos == "top"
+    local width, contentH
+    if top then
+        width = PAD * 2 + math.max(iconSize, textW)
+        contentH = iconSize + GAP + blockH
+    else
+        width = PAD * 2 + (showIcon and iconSize or 0) + (both and GAP or 0) + textW
+        contentH = math.max(showIcon and iconSize or 0, blockH)
+    end
+    width = math.max(60, width)
+    local height = math.max(40, contentH + PAD * 2)
+    f:SetSize(width, height)
+
+    f.icon:ClearAllPoints()
     if showIcon then
         f.icon:SetTexture(texture)
-        f.icon:ClearAllPoints()
-        f.icon:SetPoint("LEFT", f, "LEFT", PAD, 0)
+        f.icon:SetSize(iconSize, iconSize)
+        if s.iconZoom then f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else f.icon:SetTexCoord(0, 1, 0, 1) end
+        if top then
+            f.icon:SetPoint("TOP", f, "TOP", 0, -PAD)
+        elseif both and iconPos == "right" then
+            f.icon:SetPoint("RIGHT", f, "RIGHT", -PAD, 0)
+        else
+            f.icon:SetPoint("LEFT", f, "LEFT", PAD, 0)
+        end
         f.icon:Show()
-        leftX = PAD + ICON_SIZE + GAP
     else
         f.icon:Hide()
     end
@@ -361,12 +630,19 @@ function ns.Popup_Set(state)
     f.sub:ClearAllPoints()
     if showText then
         f.main:Show()
+        local justify = top and "CENTER" or "LEFT"
+        f.main:SetJustifyH(justify)
+        f.sub:SetJustifyH(justify)
+        if top then
+            f.main:SetPoint("TOP", f, "TOP", 0, -(PAD + iconSize + GAP))
+        else
+            local leftX = PAD + ((showIcon and iconPos ~= "right") and (iconSize + GAP) or 0)
+            f.main:SetPoint("TOPLEFT", f, "TOPLEFT", leftX, -(PAD + (contentH - blockH) / 2))
+        end
         if subShown then
-            f.main:SetPoint("TOPLEFT", f, "TOPLEFT", leftX, -PAD)
-            f.sub:SetPoint("TOPLEFT", f.main, "BOTTOMLEFT", 0, -4)
+            f.sub:SetPoint(top and "TOP" or "TOPLEFT", f.main, top and "BOTTOM" or "BOTTOMLEFT", 0, -4)
             f.sub:Show()
         else
-            f.main:SetPoint("LEFT", f, "LEFT", leftX, 0)
             f.sub:Hide()
         end
     else
@@ -374,31 +650,49 @@ function ns.Popup_Set(state)
         f.sub:Hide()
     end
 
-    local contentH = math.max(showIcon and ICON_SIZE or 0, textH + (subShown and (subH + 4) or 0))
-    local width = PAD * 2 + (showIcon and (ICON_SIZE + (showText and GAP or 0)) or 0) + textW
-    f:SetSize(math.max(60, width), math.max(40, contentH + PAD * 2))
-
-    f:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = s.border and "Interface\\Tooltips\\UI-Tooltip-Border" or nil,
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    f:SetBackdropColor(0, 0, 0, s.bgAlpha)
-    -- Green border when a click will craft, red when reagents are missing.
-    if borderState == "craft" then
-        f:SetBackdropBorderColor(0.3, 1, 0.3, 1)
-        f.glow:SetBackdropBorderColor(0.3, 1, 0.3, 1)
-    elseif borderState == "missing" then
-        f:SetBackdropBorderColor(1, 0.35, 0.35, 1)
-        f.glow:SetBackdropBorderColor(1, 0.35, 0.35, 1)
+    -- Frame: Blizzard's tooltip look, or flat with a 1px border.
+    local flat = s.frame == "flat"
+    if flat then
+        f:SetBackdrop({ bgFile = FLAT, edgeFile = s.border and FLAT or nil, edgeSize = 1 })
     else
-        f:SetBackdropBorderColor(1, 1, 1, 1)
-        f.glow:SetBackdropBorderColor(1, 0.82, 0.1, 1)
+        f:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = s.border and "Interface\\Tooltips\\UI-Tooltip-Border" or nil,
+            edgeSize = 12,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 },
+        })
     end
+    f:SetBackdropColor(bg[1], bg[2], bg[3], s.bgAlpha)
+    -- Green border when a click will craft, red when reagents are missing.
+    local edge
+    if borderState == "craft" then
+        edge = { 0.3, 1, 0.3 }
+    elseif borderState == "missing" then
+        edge = { 1, 0.35, 0.35 }
+    else
+        edge = bc
+    end
+    f:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
+    if borderState == "none" and not flat and bc[1] == 1 and bc[2] == 1 and bc[3] == 1 then
+        f.glow:SetBackdropBorderColor(1, 0.82, 0.1, 1)
+    else
+        f.glow:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
+    end
+    if flat and s.border and s.bgAlpha > 0 then
+        f.accent:SetVertexColor(edge[1], edge[2], edge[3], 0.25)
+        f.accent:SetWidth(math.min(width - 2, 120))
+        f.accent:Show()
+    else
+        f.accent:Hide()
+    end
+    f.shine:SetHeight(height)
 
+    local wasShown = f:IsShown()
     f:Show()
+    if not wasShown then pin() end
+    f.animMode = nil   -- size may have changed; restart so the shine spans it
     set_animation(s.animation)
+    if not wasShown and not f.hovered then schedule_dim() end
 end
 
 ---------------------------------------------------------------------------

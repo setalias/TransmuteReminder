@@ -465,13 +465,15 @@ builders.timers = function(page)
     end
 
     local actions = CreateFrame("Frame", nil, page.content)
-    actions:SetSize(CONTENT_W, 30)
+    actions:SetSize(CONTENT_W, 56)
     local scan = flat_button(actions, "Scan Alchemy window", 170, function() ns.scan(true); show() end)
     scan:SetPoint("LEFT", 0, 0)
     local nxt = flat_button(actions, "What's next", 120, function() ns.WhatsNext() end)
     nxt:SetPoint("LEFT", scan, "RIGHT", 10, 0)
     local hint = text(actions, 11, C.dim)
-    hint:SetPoint("LEFT", nxt, "RIGHT", 14, 0)
+    -- Its own line under the buttons, so a narrow window doesn't cut it off.
+    hint:SetPoint("TOPLEFT", scan, "BOTTOMLEFT", 2, -10)
+    hint:SetPoint("RIGHT", page.content, "RIGHT", -10, 0)
     hint:SetText("Untick a cooldown to stop its reminders.")
     page.actions = actions
 
@@ -518,56 +520,127 @@ end
 builders.look = function(page)
     local s = ns.s
     local function changed() ns.Preview() end
+    local function pick(list, key, width, note, label)
+        row(page, label, function(r)
+            return dropdown(r, function() return list end,
+                function() return s[key] end, function(k) s[key] = k; changed() end, width or 180)
+        end, note)
+    end
+    local function color(label, key)
+        row(page, label, function(r)
+            return color_swatch(r, function() return s[key] end, function(c) s[key] = c; changed() end)
+        end)
+    end
+    local function toggle(label, key, note, after)
+        row(page, label, function(r)
+            return checkbox(r, function() return s[key] end, function(v)
+                s[key] = v
+                if after then after() end
+                changed()
+            end)
+        end, note)
+    end
+
+    section(page, "Style presets")
+    row(page, "Start from a look", function(r)
+        local holder = CreateFrame("Frame", nil, r)
+        local bw, gap = 92, 6
+        holder:SetSize(#ns.PRESETS * bw + (#ns.PRESETS - 1) * gap, 26)
+        for i, p in ipairs(ns.PRESETS) do
+            local b = flat_button(holder, p.name, bw, function()
+                ns.ApplyPreset(p.key)
+                ns.Popup_ApplyScale()
+                refresh_all()
+                changed()
+            end)
+            b:SetPoint("LEFT", (i - 1) * (bw + gap), 0)
+        end
+        return holder
+    end, "Sets colors, frame, text and animation. Tweak anything after.")
+
+    section(page, "Preview")
+    row(page, "Show in the preview", function(r)
+        return dropdown(r, function() return ns.PREVIEW_CHOICES end,
+            function() return ns.previewMode or "single" end,
+            function(k) ns.previewMode = k; changed() end, 200)
+    end, "Sample cooldowns, so you can style the busiest case.")
+
     section(page, "Text")
     row(page, "Reminder text", function(r)
         return editbox(r, 220, ns.MAX_MESSAGE_LENGTH, function() return ns.get_message() end,
             function(t) ns.set_message(t) end)
     end, "Press Enter to save. Empty restores the default.")
-    row(page, "Show", function(r)
-        return dropdown(r, function() return ns.DISPLAY_CHOICES end,
-            function() return s.display end, function(k) s.display = k; changed() end, 180)
-    end)
-    row(page, "Font", function(r)
-        return dropdown(r, function() return ns.FONT_CHOICES end,
-            function() return s.font end, function(k) s.font = k; changed() end, 180)
-    end)
-    row(page, "Text color", function(r)
-        return color_swatch(r, function() return s.textColor end,
-            function(c) s.textColor = c; changed() end)
-    end)
+    pick(ns.DISPLAY_CHOICES, "display", nil, nil, "Show")
+    pick(ns.FONT_CHOICES, "font", nil, nil, "Font")
+    row(page, "Text size", function(r)
+        return slider(r, 10, 32, 1, function() return s.textSize end,
+            function(v) s.textSize = v; changed() end, "%d")
+    end, "The lines under the title scale with it.")
+    pick(ns.OUTLINE_CHOICES, "textOutline", nil, nil, "Outline")
+    toggle("Shadow", "textShadow")
+    color("Text color", "textColor")
 
-    section(page, "Box")
-    row(page, "Icon", function(r)
-        return dropdown(r, function() return ns.ICON_CHOICES end,
-            function() return s.icon end, function(k) s.icon = k; changed() end, 220)
-    end)
-    row(page, "Size", function(r)
-        return slider(r, ns.MIN_SCALE, ns.MAX_SCALE, 0.1, function() return ns.get_scale() end,
-            function(v) s.scale = v; ns.Popup_ApplyScale(); changed() end, "%.1fx")
-    end)
+    section(page, "Frame")
+    pick(ns.FRAME_CHOICES, "frame", 220, nil, "Style")
+    color("Background color", "bgColor")
     row(page, "Background opacity", function(r)
         return slider(r, 0, 1, 0.05, function() return s.bgAlpha end,
             function(v) s.bgAlpha = v; changed() end, "%.2f")
     end)
-    row(page, "Border", function(r)
-        return checkbox(r, function() return s.border end, function(v) s.border = v; changed() end)
+    toggle("Border", "border")
+    color("Border color", "borderColor")
+    row(page, "Size", function(r)
+        return slider(r, ns.MIN_SCALE, ns.MAX_SCALE, 0.1, function() return ns.get_scale() end,
+            function(v) s.scale = v; ns.Popup_ApplyScale(); changed() end, "%.1fx")
+    end, "Scales the whole reminder.")
+
+    section(page, "Icon")
+    row(page, "Icon", function(r)
+        return dropdown(r, function() return ns.ICON_CHOICES end,
+            function() return s.icon end, function(k) s.icon = k; changed() end, 220)
     end)
-    row(page, "Animation", function(r)
-        return dropdown(r, function() return ns.ANIM_CHOICES end,
-            function() return s.animation end, function(k) s.animation = k; changed() end, 180)
+    row(page, "Icon size", function(r)
+        return slider(r, 16, 64, 2, function() return s.iconSize end,
+            function(v) s.iconSize = v; changed() end, "%d")
     end)
+    pick(ns.ICON_POS_CHOICES, "iconPos", 200, nil, "Position")
+    toggle("Zoom in", "iconZoom", "Crops the icon's built-in border for a cleaner look.")
+
+    section(page, "Animation")
+    pick(ns.ANIM_CHOICES, "animation", nil, nil, "Animation")
+    row(page, "Speed", function(r)
+        return slider(r, 0.5, 2, 0.25, function() return s.animSpeed end,
+            function(v) s.animSpeed = v; changed() end, "%.2fx")
+    end)
+    pick(ns.ANIM_STOP_CHOICES, "animStop", nil, "The reminder stays; only the motion stops.", "Stop animating")
+    row(page, "Dim when idle", function(r)
+        return slider(r, 0.2, 1, 0.05, function() return s.idleAlpha end,
+            function(v) s.idleAlpha = v; changed() end, "%.2f")
+    end, "Opacity 5 seconds after the mouse leaves. 1.00 never dims. Not in the preview.")
+
+    section(page, "Layout")
+    pick(ns.LAYOUT_CHOICES, "layout", 280, nil, "Details")
+    row(page, "Grow", function(r)
+        return dropdown(r, function() return ns.GROW_CHOICES end, function() return s.grow end,
+            function(k) s.grow = k; ns.Popup_Repin(); changed() end, 120)
+    end, "The other edge stays where you put it.")
 
     section(page, "Position")
-    row(page, "Lock position", function(r)
-        return checkbox(r, function() return s.locked end, function(v) s.locked = v end)
-    end)
-    row(page, "Reset position", function(r)
-        return flat_button(r, "Reset", 90, function()
+    toggle("Lock position", "locked")
+    toggle("Snap to grid", "snap", "Lines up on an 8 pixel grid when you let go.")
+    row(page, "Move", function(r)
+        local holder = CreateFrame("Frame", nil, r)
+        holder:SetSize(196, 26)
+        local center = flat_button(holder, "Center", 90, function() ns.Popup_Center() end)
+        center:SetPoint("LEFT")
+        local reset = flat_button(holder, "Reset", 90, function()
             s.point = nil
             ns.Popup_ResetPosition()
             changed()
         end)
-    end)
+        reset:SetPoint("RIGHT")
+        return holder
+    end, "Center keeps its height; Reset puts it back above the middle.")
 
     -- Keep the reminder on screen while this page is open.
     page.onShow = function() ns.Preview() end
@@ -576,6 +649,7 @@ builders.look = function(page)
     end
     page.onHide = function()
         ns.previewUntil = nil
+        ns.previewMode = nil
         ns.Update()
     end
 end

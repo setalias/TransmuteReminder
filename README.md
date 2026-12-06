@@ -13,7 +13,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Pick your transmute.** Shift-right-click to choose which recipe to craft for each cooldown, for example Arcanite or Earth to Water. Your choice is remembered. The menu also has Snooze, Snooze 1 hour, Dismiss, Stop reminding about a cooldown, and Open profession.
 - **Reagent check.** If you're short on reagents the reminder turns red and lists what's missing, so you don't waste a click.
 - **Shortcuts.** Right-click snoozes (20 minutes by default), middle-click or Ctrl-click dismisses. Hover to see what each click does. Drag to move.
-- **Customizable.** Reminder text (up to 40 characters), text color, font, size, icon, background opacity, border, and a pulse or glow animation.
+- **Customizable.** Style presets (Arcane, Classic Gold, Minimal, Glass), reminder text, font, text size, outline and shadow, colors, flat or classic frame, icon size, position and zoom, pulse, glow, shine or bounce animations, dim when idle, compact layout and grow direction.
 - **Alerts.** Optional sound, repeat reminder, snooze length and chat message. The sound plays once per cooldown, not again after a reload.
 - **Stays out of the way.** Never reads or shows anything in combat. Optional hiding in instances or groups.
 - **Choose what to track.** The Timers page in the settings lists every cooldown with a checkbox to turn it off, for example Iron to Gold if you only care about Arcanite.

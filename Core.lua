@@ -42,7 +42,22 @@ ns.DEFAULTS = {
     font = "default",
     bgAlpha = 0.85,
     border = true,
-    animation = "pulse",       -- pulse | glow | none
+    animation = "pulse",       -- pulse | glow | shine | bounce | none
+    animSpeed = 1,
+    animStop = 0,              -- seconds until the animation stops; 0 = never
+    textSize = 18,
+    textOutline = "outline",   -- none | outline | thick
+    textShadow = false,
+    frame = "classic",         -- classic | flat
+    bgColor = { 0, 0, 0 },
+    borderColor = { 1, 1, 1 },
+    iconSize = 28,
+    iconPos = "left",          -- left | right | top
+    iconZoom = false,
+    layout = "stacked",        -- stacked | compact
+    grow = "down",             -- down | up
+    idleAlpha = 1,             -- opacity after 5 seconds without the mouse; 1 = never dim
+    snap = false,
     sound = "none",
     repeatMinutes = 0,         -- 0 = do not repeat
     snoozeMinutes = 20,        -- 0 = right-click dismisses
@@ -1015,6 +1030,37 @@ local function set_popup(state)
     if ns.Popup_Set then ns.Popup_Set(state) end
 end
 
+-- What the preview shows: "single" (your real reminder, or a sample), "several"
+-- (three cooldowns) or "alts" (yours plus two alts).
+ns.PREVIEW_CHOICES = {
+    { key = "single", name = "One reminder" },
+    { key = "several", name = "Several cooldowns" },
+    { key = "alts", name = "With alts" },
+}
+
+local SAMPLES = { "Transmute: Arcanite", "Transmute: Iron to Gold", "Transmute: Mithril to Truesilver" }
+
+function ns.preview_state(mode)
+    local own = ns.ready_own()
+    local alts = {}
+    if mode == "several" or mode == "alts" then
+        own = {}
+        local n = mode == "several" and #SAMPLES or 1
+        for i = 1, n do
+            own[i] = { key = "sample" .. i, name = SAMPLES[i], transmute = true, sample = true }
+        end
+        if mode == "alts" then
+            alts = {
+                { key = "sample2", name = SAMPLES[2], transmute = true, char = "Alchemist", sample = true },
+                { key = "sample3", name = SAMPLES[3], transmute = true, char = "Bankalt", sample = true },
+            }
+        end
+    elseif #own == 0 then
+        own = { { key = "preview", name = "Transmutes", transmute = true, fake = true } }
+    end
+    return { own = own, alts = alts, preview = true }
+end
+
 function ns.Preview()
     if not s then return end
     ns.previewUntil = GetTime() + PREVIEW_SECONDS
@@ -1033,11 +1079,7 @@ function ns.Update()
     end
 
     if ns.previewUntil then
-        local own = ns.ready_own()
-        if #own == 0 then
-            own = { { key = "preview", name = "Transmutes", transmute = true, fake = true } }
-        end
-        set_popup({ own = own, alts = {}, preview = true })
+        set_popup(ns.preview_state(ns.previewMode))
         return
     end
 
