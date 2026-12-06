@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- Cleaner options page: alerts and when-to-show first, then clicks, cooldowns and look, with short one-line labels. Rarely used settings moved to Advanced at the bottom.
-- Real dropdowns for sound, display, icon, font and animation.
-- "Otherwise, left-click opens the recipe" is greyed out while left-click crafts.
-- Fewer buttons on the options page: Show reminder and Reset position. Scan, What's next and Clear stay available as /tmr commands.
+- New settings window with its own look: Timers, Alerts, Look, and Clicks and more pages, clean checkboxes, sliders with value boxes, dropdowns, and a window scale. Drag it by the header; it remembers where you left it. Escape closes it.
+- The Timers page lists every cooldown on every character with time left, and a checkbox to turn each one's reminders on or off.
+- The Look page keeps the reminder on screen while you change it.
+- Left-click the minimap button, use /tmr options or the AddOn Compartment to open it. Options > AddOns has a button that opens it too.
 - Shift-right-click menu: Snooze 1 hour, and "Stop reminding about" each cooldown that's showing.
 - The minimap button works with minimap button collectors and broker bars (Naowh, ElvUI, Titan Panel and others) when one is installed.
 

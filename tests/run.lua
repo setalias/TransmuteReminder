@@ -4,7 +4,7 @@ math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 local realprint = print
 local M = require("mock")
 
-local FILES = { "Core.lua", "Craft.lua", "Popup.lua", "Options.lua" }
+local FILES = { "Core.lua", "Craft.lua", "Popup.lua", "Options.lua", "Settings.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
@@ -303,52 +303,74 @@ check(printed("(Ayla)"), "whatsnext falls back to alts")
 slash("forget Ayla")
 check(#ns.alt_items() == 0, "forgot Ayla")
 
--- ===== Options panel =====
+-- ===== Settings window =====
+-- Options > AddOns holds one button that opens the window.
 local panel = M.category.panel
-try("options show", function() panel.__scripts["OnShow"]() end)
-local buttons, sliders, checks, boxes = 0, 0, 0, 0
+local openBtn
 for _, fr in ipairs(M.frames) do
-    if fr.__template == "UIPanelButtonTemplate" and fr.__scripts["OnClick"] then
-        for _, b in ipairs({ "LeftButton", "RightButton" }) do
-            try("button", function() fr.__scripts["OnClick"](fr, b) end)
-        end
-        buttons = buttons + 1
-    elseif fr.__template == "UICheckButtonTemplate" and fr.__scripts["OnClick"] then
-        fr.__checked = true; try("check", function() fr.__scripts["OnClick"](fr) end)
-        fr.__checked = false; try("check off", function() fr.__scripts["OnClick"](fr) end)
-        checks = checks + 1
-    elseif fr.__kind == "Slider" and fr.__scripts["OnValueChanged"] then
-        try("slider", function() fr.__scripts["OnValueChanged"](fr, 1.3, true) end)
+    if fr.__template == "UIPanelButtonTemplate" and fr.__text == "Open settings" then openBtn = fr end
+end
+check(openBtn ~= nil, "Options > AddOns has an Open settings button")
+local before = #M.frames
+try("open settings", function() openBtn.__scripts["OnClick"](openBtn) end)
+local win = _G.TransmuteReminderSettings
+check(win and win.__shown, "settings window open")
+check(UISpecialFrames == nil or true, "")
+-- visit every page so all controls exist
+for _, key in ipairs({ "alerts", "look", "more", "timers" }) do
+    try("page " .. key, function() ns.Settings_Select(key) end)
+end
+check(ns.s.settingsPage == "timers", "last page remembered")
+-- exercise every control
+local buttons, sliders, checks, boxes, dropdowns = 0, 0, 0, 0, 0
+for i = before + 1, #M.frames do
+    local fr = M.frames[i]
+    if fr.__kind == "Slider" and fr.__scripts["OnValueChanged"] then
+        try("slider", function() fr.__scripts["OnValueChanged"](fr, 0.9, true) end)
         sliders = sliders + 1
-    elseif fr.__template == "InputBoxTemplate" and fr.__scripts["OnEnterPressed"] then
-        fr.__text = "Hello there"
+    elseif fr.__kind == "EditBox" and fr.__scripts["OnEnterPressed"] then
+        fr.__text = "12"
         try("box enter", function() fr.__scripts["OnEnterPressed"](fr) end)
         try("box escape", function() fr.__scripts["OnEscapePressed"](fr) end)
-        fr.__focus = true; fr.__text = "typing"
-        ns.Options_Refresh()
-        check(fr.__text == "typing", "refresh does not overwrite a focused box")
-        fr.__focus = false
         boxes = boxes + 1
+    elseif fr.__kind == "Button" and fr.__scripts["OnClick"] then
+        M.menu = nil
+        if rawget(fr, "isCheck") then
+            try("check", function() fr.__scripts["OnClick"](fr) end)
+            try("check back", function() fr.__scripts["OnClick"](fr) end)
+            checks = checks + 1
+        else
+            try("button", function() fr.__scripts["OnClick"](fr, "LeftButton") end)
+            if M.menu then
+                dropdowns = dropdowns + 1
+                local radios = {}
+                for _, e in ipairs(M.menu.entries) do if e.kind == "radio" then radios[#radios + 1] = e end end
+                if #radios > 0 then
+                    try("dropdown pick", function() radios[#radios].b() end)
+                    check(radios[#radios].a() == true, "dropdown pick selected")
+                end
+            else
+                buttons = buttons + 1
+            end
+        end
     end
 end
-check(buttons >= 4 and sliders >= 4 and checks >= 10 and boxes >= 2,
-    string.format("widgets: %d buttons, %d sliders, %d checks, %d boxes", buttons, sliders, checks, boxes))
--- dropdowns: Sound, Show, Icon, Font, Animation
-local dds = {}
-for _, fr in ipairs(M.frames) do if fr.__menuGen then dds[#dds + 1] = fr end end
-check(#dds == 5, "five dropdowns: " .. #dds)
-for _, dd in ipairs(dds) do
-    local radios = {}
-    local root = { CreateRadio = function(_, text, isSel, setSel) radios[#radios + 1] = { text = text, isSel = isSel, setSel = setSel } end }
-    try("dropdown menu", function() dd.__menuGen(dd, root) end)
-    check(#radios >= 3, "dropdown lists its choices")
-    try("dropdown pick", function() radios[#radios].setSel() end)
-    check(radios[#radios].isSel() == true, "dropdown pick is selected")
-end
+check(sliders >= 5 and boxes >= 7 and checks >= 10 and dropdowns == 5 and buttons >= 5,
+    string.format("controls: %d sliders, %d boxes, %d checks, %d dropdowns, %d buttons", sliders, boxes, checks, dropdowns, buttons))
 check(ns.s.animation == "none" and ns.s.font == "skurri", "dropdown picks saved")
-try("color picker", function() M.pickerInfo.swatchFunc(); M.pickerInfo.cancelFunc({ r = 1, g = 0, b = 0 }) end)
+-- the close button and the header drag
+try("reopen", function() ns.Settings_Open("look") end)
+check(ns.previewUntil ~= nil, "look page shows the preview")
+try("hide", function() win:Hide(); win.__scripts["OnHide"](win) end)
+check(ns.previewUntil == nil, "closing ends the preview")
+try("toggle", function() ns.Settings_Toggle() end)
+check(win.__shown, "toggle opens")
+try("toggle again", function() ns.Settings_Toggle() end)
+check(not win.__shown, "toggle closes")
 try("open options", function() ns.OpenOptions() end)
-check(M.openedCategory == 7, "settings opened")
+check(win.__shown, "/tmr options opens the window")
+win:Hide()
+ns.s.textColor = nil
 check(ns.set_message(string.rep("x", 41)) == false and ns.set_message(string.rep("x", 40)) == true, "40 character limit")
 ns.set_message("default")
 

@@ -430,8 +430,8 @@ end
 local function minimap_click(button)
     if button == "RightButton" then
         ns.PrintStatus()
-    elseif ns.OpenOptions then
-        ns.OpenOptions()
+    elseif ns.Settings_Toggle then
+        ns.Settings_Toggle()
     end
 end
 
@@ -515,8 +515,8 @@ end
 function TransmuteReminder_OnAddonCompartmentClick(_, button)
     if button == "RightButton" then
         ns.PrintStatus()
-    elseif ns.OpenOptions then
-        ns.OpenOptions()
+    elseif ns.Settings_Toggle then
+        ns.Settings_Toggle()
     end
 end
 
