@@ -3,7 +3,7 @@
 -- A standalone window (not Blizzard's settings panel) with a left nav and four
 -- pages: Timers, Alerts, Look, Clicks and more. Opens from the minimap button,
 -- /tmr options and the AddOn Compartment. Everything is drawn here with flat
--- textures; media/ holds the check mark, chevron, slider dot and wordmark.
+-- textures; media/ holds the check mark, chevron, slider dot, fade and wordmark.
 --
 -- Pages are built the first time they are shown. Each control registers a
 -- refresh function, run whenever its page is shown or a setting changes.
@@ -46,15 +46,12 @@ local function tex(parent, color, layer)
     return t
 end
 
--- A texture that fades from color on the left to clear on the right.
+-- A texture that fades from color on the left to clear on the right, along a
+-- soft curve (media/fade) so it has no hard edge where it ends.
 local function fade(parent, color, layer)
-    local t = tex(parent, { 1, 1, 1, 1 }, layer)
-    local r, g, b, a = color[1], color[2], color[3], color[4] or 1
-    if t.SetGradient and CreateColor then
-        t:SetGradient("HORIZONTAL", CreateColor(r, g, b, a), CreateColor(r, g, b, 0))
-    else
-        t:SetColorTexture(r, g, b, a * 0.5)
-    end
+    local t = parent:CreateTexture(nil, layer or "BACKGROUND")
+    t:SetTexture(MEDIA .. "fade")
+    t:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
     return t
 end
 
