@@ -908,7 +908,7 @@ builders.look = function(page)
             function(v) s.iconSize = v; changed() end, "%d")
     end)
     pick(ns.ICON_POS_CHOICES, "iconPos", 200, nil, "Position")
-    toggle("Zoom in", "iconZoom", "Crops the icon's built-in border. Edges are always softened.")
+    toggle("Zoom in", "iconZoom", "Crops the icon's built-in border for a cleaner look.")
 
     section(page, "Animation")
     pick(ns.ANIM_CHOICES, "animation", nil, nil, "Animation")

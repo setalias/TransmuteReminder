@@ -74,7 +74,7 @@ ns.PRESETS = {
     { key = "classic", name = "Classic Gold", values = {
         frame = "classic", bgColor = { 0, 0, 0 }, bgAlpha = 0.85, border = true,
         borderColor = { 1, 1, 1 }, textColor = { 1, 0.82, 0 }, textOutline = "outline",
-        textShadow = false, iconZoom = true, animation = "pulse", display = "both", idleAlpha = 1 } },
+        textShadow = false, iconZoom = false, animation = "pulse", display = "both", idleAlpha = 1 } },
     { key = "minimal", name = "Minimal", values = {
         frame = "flat", bgAlpha = 0, border = false, display = "icon", iconSize = 40,
         iconZoom = true, animation = "glow", idleAlpha = 1 } },
@@ -105,7 +105,6 @@ local FALLBACK_ICON = "Interface\\Icons\\Trade_Alchemy"
 local LOGO_ICON = "Interface\\AddOns\\TransmuteReminder\\media\\icon"
 local FLAT = "Interface\\Buttons\\WHITE8x8"
 local FADE = "Interface\\AddOns\\TransmuteReminder\\media\\fade"
-local ICON_MASK = "Interface\\AddOns\\TransmuteReminder\\media\\iconmask"
 local PAD, GAP = 12, 8
 local SNAP = 8          -- grid size for snapping, in pixels
 local IDLE_DELAY = 5    -- seconds without the mouse before the reminder dims
@@ -369,12 +368,6 @@ function ns.Popup_Create()
     f.details = ""
 
     f.icon = f:CreateTexture(nil, "ARTWORK")
-    -- Soft rounded edges, so the icon blends into the frame instead of
-    -- sitting on it as a hard square.
-    f.iconMask = f:CreateMaskTexture()
-    f.iconMask:SetTexture(ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    f.iconMask:SetAllPoints(f.icon)
-    f.icon:AddMaskTexture(f.iconMask)
 
     -- Flat style: a soft fade from the left in the border color.
     f.accent = f:CreateTexture(nil, "BORDER")
