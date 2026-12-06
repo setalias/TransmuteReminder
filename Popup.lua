@@ -8,7 +8,8 @@ local ADDON_NAME, ns = ...
 local L = ns.L
 
 ns.ICON_CHOICES = {
-    { key = "recipe", name = "Recipe icon (automatic)" },
+    { key = "recipe", name = "Matches the cooldown (automatic)" },
+    { key = "game", name = "Game recipe icon" },
     { key = "ready", name = "Flask with sparkle", texture = "Interface\\AddOns\\TransmuteReminder\\media\\ready" },
     { key = "logo", name = "TransmuteReminder icon", texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
     { key = "alchemy", name = "Alchemy", texture = "Interface\\Icons\\Trade_Alchemy" },
@@ -133,10 +134,40 @@ local function font_path()
     return c.path or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 end
 
-local function icon_texture(item)
+-- Our own artwork for each kind of cooldown, drawn on a clear background so
+-- it sits cleanly on any frame color.
+local ART = "Interface\\AddOns\\TransmuteReminder\\media\\cd_"
+
+-- Picture for a cooldown: a vial for transmutes, cloth for tailoring, the salt
+-- shaker, a book for Dedicated Study and an hourglass for anything else.
+function ns.CooldownArt(item)
+    local key = item and item.key or ""
+    local name = (item and item.name or ""):lower()
+    if key == "s:dedicated" then return ART .. "book" end
+    if key:find("^i:") or name:find("salt") then return ART .. "salt" end
+    if item and item.transmute then return ART .. "vial" end
+    if name:find("cloth") or name:find("weave") or name:find("shroud") then return ART .. "cloth" end
+    return ART .. "hourglass"
+end
+
+-- True for the game's square icons, which have a border worth cropping.
+function ns.IsGameIcon(texture)
+    return type(texture) == "number" or (type(texture) == "string" and texture:find("^Interface\\Icons\\") ~= nil)
+end
+
+-- Icon for a cooldown in lists (Timers page, countdown panel): the game's icon
+-- when the "Game recipe icon" choice is picked, our artwork otherwise.
+function ns.ListIcon(item)
+    if ns.s.icon == "game" and item and item.icon then return item.icon end
+    return ns.CooldownArt(item)
+end
+
+local function icon_texture(item, craft)
     local choice = find_choice(ns.ICON_CHOICES, ns.s.icon)
-    if choice.key == "recipe" then
-        return (item and item.icon) or FALLBACK_ICON
+    if choice.key == "game" then
+        return (craft and craft.icon) or (item and item.icon) or FALLBACK_ICON
+    elseif choice.key == "recipe" then
+        return ns.CooldownArt(item)
     end
     return choice.texture
 end
@@ -566,7 +597,7 @@ function ns.Popup_Set(state)
     local showIcon = s.display ~= "text"
     local color = s.textColor
     local path = font_path()
-    local texture = (craft and craft.icon) or icon_texture(primary)
+    local texture = icon_texture(primary, craft)
     local borderState = craft and (craft.missing and "missing" or "craft") or "none"
     local size = math.max(10, math.min(32, tonumber(s.textSize) or 18))
     local iconSize = math.max(16, math.min(64, tonumber(s.iconSize) or 28))
@@ -626,7 +657,7 @@ function ns.Popup_Set(state)
     if showIcon then
         f.icon:SetTexture(texture)
         f.icon:SetSize(iconSize, iconSize)
-        if s.iconZoom then f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else f.icon:SetTexCoord(0, 1, 0, 1) end
+        if s.iconZoom and ns.IsGameIcon(texture) then f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else f.icon:SetTexCoord(0, 1, 0, 1) end
         if top then
             f.icon:SetPoint("TOP", f, "TOP", 0, -PAD)
         elseif both and iconPos == "right" then

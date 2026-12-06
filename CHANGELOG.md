@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New artwork for the reminder, the countdown panel and the Timers page: a vial for transmutes, cloth for tailoring, a salt shaker, a book for Dedicated Study and an hourglass for everything else. Each one has a clear background, so it looks clean on any frame color. The game's own icons are still available under Look > Icon > "Game recipe icon".
+
 ## 2.0.1
 
 - Settings window: new hourglass banner at the top of the left column, the page title in the header on the right, and smaller, tidier text.
