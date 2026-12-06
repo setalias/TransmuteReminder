@@ -18,7 +18,7 @@ media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 3
 media/ready.tga         optional reminder icon (flask with sparkle)
 media/check, arrow, close, dot.tga  settings window check mark, dropdown chevron, close X, slider thumb
 media/fade.tga                      soft left-to-right fade for nav highlights
-media/wordmark.tga                  settings header wordmark (source: media/wordmark.png, not packaged)
+media/banner.tga                    settings window banner (source: media/banner.png, not packaged)
 tests/                  WoW API mock and test suite
 tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PARTY_NOTICES.md)
 ```
@@ -27,7 +27,7 @@ tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PART
 - **Lint:** `luacheck Locale.lua Core.lua Craft.lua Popup.lua Reagents.lua Panel.lua Options.lua Settings.lua` (config in `.luacheckrc`).
 - **Forever API check:** `node tools/forever-api/api-lint.js .` checks every `C_X.Function` and event name against Forever's API. Functions Forever has but leaves out of its docs go in `tools/forever-api/extra-api.json` with the reason.
 - **CI:** GitHub Actions runs all three on every push and pull request.
-- **Local testing in game:** copy the TOC, the `.lua` files and the `media` folder (except `logo.png`, `logo.svg` and `wordmark.png`) into `World of Warcraft\_forever_\Interface\AddOns\TransmuteReminder\`, then restart the game. After that, changes to existing files only need `/reload`; new files need a restart.
+- **Local testing in game:** copy the TOC, the `.lua` files and the `media` folder (except `logo.png`, `logo.svg` and `banner.png`) into `World of Warcraft\_forever_\Interface\AddOns\TransmuteReminder\`, then restart the game. After that, changes to existing files only need `/reload`; new files need a restart.
 
 ## Releasing
 
