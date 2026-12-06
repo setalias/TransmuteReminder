@@ -31,6 +31,7 @@ function M.method(self, k, ...)
     if k == "GetCenter" then return 500, 400 end
     if k == "GetEffectiveScale" then return 1 end
     if k == "GetWidth" then return 140 end
+    if k == "GetHeight" then return 500 end
     if k == "GetPoint" then return "CENTER", nil, "BOTTOMLEFT", 500, 400 end
     if k == "GetColorRGB" then return 0.2, 0.4, 0.6 end
     if k:match("^Create") or k == "GetThumbTexture" then return newobj(k) end

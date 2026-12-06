@@ -12,6 +12,7 @@ local ADDON_NAME, ns = ...
 
 local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
 local W, H = 720, 500
+local MIN_W, MIN_H, MAX_W, MAX_H = 620, 420, 1200, 900
 local HEADER_H, NAV_W, FOOTER_H = 64, 170, 48
 local ROW_H, PAD = 34, 20
 local CONTENT_W = W - NAV_W - 2 * PAD - 8
@@ -296,6 +297,7 @@ local function new_page(key, title, subtitle)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(CONTENT_W, 10)
     scroll:SetScrollChild(content)
+    scroll:SetScript("OnSizeChanged", function(_, w) if w and w > 0 then content:SetWidth(w) end end)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(self, delta)
         local maxScroll = math.max(0, content:GetHeight() - self:GetHeight())
@@ -663,7 +665,12 @@ local function create()
     win:SetClampedToScreen(true)
     win:SetMovable(true)
     win:EnableMouse(true)
-    win:SetScale(math.min(1.5, math.max(0.7, tonumber(s.settingsScale) or 1)))
+    win:SetResizable(true)
+    if win.SetResizeBounds then win:SetResizeBounds(MIN_W, MIN_H, MAX_W, MAX_H) end
+    local size = s.settingsSize
+    if type(size) == "table" then
+        win:SetSize(math.min(MAX_W, math.max(MIN_W, size[1])), math.min(MAX_H, math.max(MIN_H, size[2])))
+    end
     local p = s.settingsPoint
     if p then
         win:SetPoint(p[1], UIParent, p[2], p[3], p[4])
@@ -696,17 +703,9 @@ local function create()
     hline:SetPoint("BOTTOMRIGHT")
     hline:SetAlpha(0.5)
 
-    local logo = header:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture(MEDIA .. "icon")
-    logo:SetSize(40, 40)
-    logo:SetPoint("LEFT", 16, 0)
     local name = text(header, 18, C.gold)
-    name:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, -2)
+    name:SetPoint("LEFT", 20, 0)
     name:SetText("TransmuteReminder")
-    local version = text(header, 11, C.dim)
-    version:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
-    local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
-    version:SetText(v and ("Version " .. v) or "")
 
     local close = CreateFrame("Button", nil, header)
     close:SetSize(28, 28)
@@ -718,32 +717,6 @@ local function create()
     close:SetScript("OnEnter", function() x:SetVertexColor(C.gold[1], C.gold[2], C.gold[3]) end)
     close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3]) end)
     close:SetScript("OnClick", function() win:Hide() end)
-
-    -- Window scale
-    local scaleLabel = text(header, 11, C.dim)
-    scaleLabel:SetText("Window scale")
-    local scale = slider(header, 0.7, 1.5, 0.05, function() return tonumber(s.settingsScale) or 1 end,
-        function(val) s.settingsScale = val end, "%.2f")
-    -- The box shows percent; the slider holds the scale.
-    scale.box:SetScript("OnEnterPressed", function(self)
-        local n = tonumber((self:GetText() or ""):match("[%d%.]+"))
-        if n then
-            if n > 3 then n = n / 100 end
-            s.settingsScale = math.min(1.5, math.max(0.7, n))
-            win:SetScale(s.settingsScale)
-        end
-        self:ClearFocus()
-        refresh_all()
-    end)
-    scale.slider:SetScript("OnMouseUp", function() win:SetScale(tonumber(s.settingsScale) or 1) end)
-    local fmtScale = scale.box.SetText
-    scale.box.SetText = function(self, t)
-        local n = tonumber(t and t:match("[%d%.]+"))
-        if n and n <= 3 then t = string.format("%d%%", math.floor(n * 100 + 0.5)) end
-        fmtScale(self, t)
-    end
-    scale:SetPoint("RIGHT", close, "LEFT", -14, 0)
-    scaleLabel:SetPoint("RIGHT", scale, "LEFT", -8, 0)
 
     -- Left nav
     local nav = CreateFrame("Frame", nil, win)
@@ -824,6 +797,28 @@ local function create()
         local page = current and pages[current]
         refresh_all()
         if page and page.onShow then page.onShow() end
+    end)
+
+    -- Resize grip, bottom right: three short diagonal lines.
+    local grip = CreateFrame("Button", nil, win)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", -3, 3)
+    grip:SetFrameLevel(footer:GetFrameLevel() + 5)
+    local lines = {}
+    for i = 1, 3 do
+        local l = tex(grip, C.dim, "OVERLAY")
+        l:SetSize(i * 5, 1)
+        l:SetPoint("BOTTOMRIGHT", -1, i * 4 - 3)
+        lines[i] = l
+    end
+    local function paint_grip(c) for _, l in ipairs(lines) do l:SetColorTexture(c[1], c[2], c[3], c[4] or 1) end end
+    grip:SetScript("OnEnter", function() paint_grip(C.gold) end)
+    grip:SetScript("OnLeave", function() paint_grip(C.dim) end)
+    grip:SetScript("OnMouseDown", function() win:StartSizing("BOTTOMRIGHT") end)
+    grip:SetScript("OnMouseUp", function()
+        win:StopMovingOrSizing()
+        ns.s.settingsSize = { math.floor(win:GetWidth() + 0.5), math.floor(win:GetHeight() + 0.5) }
+        save_position()
     end)
 
     win:Hide()
