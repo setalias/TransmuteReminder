@@ -415,9 +415,15 @@ local function new_page(key, title, subtitle)
     return page
 end
 
-local function section(page, label)
+-- A section heading, with an optional quiet hint in grey to its right.
+local function section(page, label, aside)
     local fs = text(page.content, FONT.section, C.gold)
     fs:SetText(string.upper(label))
+    if aside then
+        local hint = text(page.content, FONT.note, C.dim)
+        hint:SetPoint("BOTTOMLEFT", fs, "BOTTOMRIGHT", 10, 0)
+        hint:SetText(aside)
+    end
     local line = tex(page.content, C.line, "ARTWORK")
     line:SetHeight(1)
     page.flow[#page.flow + 1] = { kind = "section", fs = fs, line = line }
@@ -539,7 +545,7 @@ end
 
 builders.timers = function(page)
     local s = ns.s
-    section(page, "Your cooldowns")
+    section(page, "Your cooldowns", "click an icon to customize")
     local startY = page.y
     local rows = {}
     local none = text(page.content, FONT.label, C.dim)
@@ -621,7 +627,7 @@ builders.timers = function(page)
     -- Its own line under the buttons, so a narrow window doesn't cut it off.
     hint:SetPoint("TOPLEFT", scan, "BOTTOMLEFT", 2, -10)
     hint:SetPoint("RIGHT", page.content, "RIGHT", -10, 0)
-    hint:SetText("Untick a cooldown to stop its reminders. Click an icon to change it.")
+    hint:SetText("Untick a cooldown to stop its reminders.")
     page.actions = actions
 
     refreshers[#refreshers + 1] = show
