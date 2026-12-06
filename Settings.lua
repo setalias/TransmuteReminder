@@ -299,6 +299,51 @@ end
 -- Page layout: section headers and label-left / control-right rows.
 ---------------------------------------------------------------------------
 
+-- Pages stack sections, rows and blocks in page.flow. layout() places them
+-- top to bottom; a row grows when its label or note wraps in a narrow window,
+-- so nothing is cut off. It runs again whenever the window is resized.
+local function layout(page)
+    local y = 0
+    for _, it in ipairs(page.flow) do
+        if it.kind == "section" then
+            it.fs:ClearAllPoints()
+            it.fs:SetPoint("TOPLEFT", 4, -(y + 14))
+            it.line:ClearAllPoints()
+            it.line:SetPoint("TOPLEFT", 0, -(y + 30))
+            it.line:SetPoint("TOPRIGHT", 0, -(y + 30))
+            y = y + 36
+        elseif it.kind == "row" then
+            local r = it.frame
+            local block = r.label:GetStringHeight() or 14
+            if r.note then block = block + 2 + (r.note:GetStringHeight() or 12) end
+            local h = math.max(ROW_H, math.ceil(block) + 12)
+            r:SetHeight(h)
+            r.label:ClearAllPoints()
+            r.label:SetPoint("TOPLEFT", 10, -math.floor((h - block) / 2))
+            r.label:SetPoint("RIGHT", r.textRight, "LEFT", -12, 0)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, -y)
+            r:SetPoint("TOPRIGHT", 0, -y)
+            y = y + h + 2
+        else
+            it.frame:ClearAllPoints()
+            it.frame:SetPoint("TOPLEFT", it.x or 0, -(y + (it.pad or 0)))
+            if it.full then it.frame:SetPoint("RIGHT", page.content, "RIGHT", -(it.x or 0), 0) end
+            y = y + (it.h or 0)
+        end
+    end
+    page.y = y
+    page.content:SetHeight(y + 10)
+    if page.afterLayout then page.afterLayout(y) end
+    return y
+end
+
+local function relayout(page)
+    layout(page)
+    -- Wrapped text measures right only after the game lays it out; check again.
+    C_Timer.After(0, function() layout(page) end)
+end
+
 local function new_page(key, title, subtitle)
     local scroll = CreateFrame("ScrollFrame", nil, win.body)
     scroll:SetPoint("TOPLEFT", PAD, -12)
@@ -306,14 +351,19 @@ local function new_page(key, title, subtitle)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(CONTENT_W, 10)
     scroll:SetScrollChild(content)
-    scroll:SetScript("OnSizeChanged", function(_, w) if w and w > 0 then content:SetWidth(w) end end)
+    local page = { key = key, title = title, subtitle = subtitle, scroll = scroll, content = content, y = 0, flow = {} }
+    scroll:SetScript("OnSizeChanged", function(_, w)
+        if w and w > 0 then
+            content:SetWidth(w)
+            relayout(page)
+        end
+    end)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(self, delta)
         local maxScroll = math.max(0, content:GetHeight() - self:GetHeight())
         local v = math.min(maxScroll, math.max(0, self:GetVerticalScroll() - delta * 40))
         self:SetVerticalScroll(v)
     end)
-    local page = { key = key, title = title, subtitle = subtitle, scroll = scroll, content = content, y = 0 }
     scroll:Hide()
     pages[key] = page
     return page
@@ -322,21 +372,24 @@ end
 local function section(page, label)
     local fs = text(page.content, 11, C.gold)
     fs:SetText(string.upper(label))
-    fs:SetPoint("TOPLEFT", 4, -(page.y + 14))
     local line = tex(page.content, C.line, "ARTWORK")
     line:SetHeight(1)
-    line:SetPoint("TOPLEFT", 0, -(page.y + 30))
-    line:SetPoint("TOPRIGHT", 0, -(page.y + 30))
-    page.y = page.y + 36
-    page.content:SetHeight(page.y + 10)
+    page.flow[#page.flow + 1] = { kind = "section", fs = fs, line = line }
+    layout(page)
 end
 
--- A row: label on the left, control (made by make(row)) on the right.
+-- A block of anything else (help text, a custom list) h pixels tall.
+local function block(page, frame, h, opts)
+    opts = opts or {}
+    page.flow[#page.flow + 1] = { kind = "block", frame = frame, h = h, x = opts.x, pad = opts.pad, full = opts.full }
+    layout(page)
+end
+
+-- A row: label on the left, control (made by make(row)) on the right. The
+-- label and note wrap before the control instead of running under it.
 local function row(page, label, make, note)
     local r = CreateFrame("Frame", nil, page.content)
     r:SetHeight(ROW_H)
-    r:SetPoint("TOPLEFT", 0, -page.y)
-    r:SetPoint("TOPRIGHT", 0, -page.y)
     local hl = tex(r, C.row)
     hl:SetAllPoints()
     hl:Hide()
@@ -344,11 +397,14 @@ local function row(page, label, make, note)
     r:SetScript("OnEnter", function() hl:Show() end)
     r:SetScript("OnLeave", function() hl:Hide() end)
     r.label = text(r, 13, C.text)
-    r.label:SetPoint("LEFT", 10, note and 6 or 0)
+    r.label:SetWordWrap(true)
     r.label:SetText(label)
+    r.note = false
     if note then
         r.note = text(r, 11, C.dim)
+        r.note:SetWordWrap(true)
         r.note:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
+        r.note:SetPoint("RIGHT", r.label, "RIGHT", 0, 0)
         r.note:SetText(note)
     end
     local control = make and make(r)
@@ -361,10 +417,16 @@ local function row(page, label, make, note)
                 if control:IsEnabled() then control:Click() end
             end)
         end
+        r.textRight = control
+    else
+        local edge = r:CreateTexture(nil, "BACKGROUND")
+        edge:SetSize(1, 1)
+        edge:SetPoint("RIGHT", r, "RIGHT", 2, 0)
+        r.textRight = edge
     end
-    page.y = page.y + ROW_H + 2
-    page.content:SetHeight(page.y + 10)
     r.control = control
+    page.flow[#page.flow + 1] = { kind = "row", frame = r }
+    layout(page)
     return r
 end
 
@@ -479,6 +541,7 @@ builders.timers = function(page)
 
     refreshers[#refreshers + 1] = show
     page.tick = show
+    page.afterLayout = function() show() end
 end
 
 builders.alerts = function(page)
@@ -597,9 +660,12 @@ builders.characters = function(page)
         local bg = tex(r, C.row)
         bg:SetAllPoints()
         r.text = text(r, 13, C.text)
-        r.text:SetPoint("LEFT", 10, 6)
+        r.text:SetWordWrap(true)
         r.note = text(r, 11, C.dim)
+        r.note:SetWordWrap(true)
         r.note:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
+        r.note:SetPoint("RIGHT", r.text, "RIGHT", 0, 0)
+        r.rightGap = 92
         r.mail = flat_button(r, "Mail", 70, function()
             if r.need and ns.MailReagent(r.need) then refresh_all() end
         end)
@@ -616,9 +682,12 @@ builders.characters = function(page)
         local bg = tex(r, C.row)
         bg:SetAllPoints()
         r.text = text(r, 13, C.text)
-        r.text:SetPoint("LEFT", 10, 6)
+        r.text:SetWordWrap(true)
         r.note = text(r, 11, C.dim)
+        r.note:SetWordWrap(true)
         r.note:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
+        r.note:SetPoint("RIGHT", r.text, "RIGHT", 0, 0)
+        r.rightGap = 102
         r.forget = flat_button(r, "Forget", 80, function()
             if r.ckey and r.ckey ~= ns.mykey then
                 ns.acct.chars[r.ckey] = nil
@@ -632,19 +701,29 @@ builders.characters = function(page)
         return r
     end
 
+    -- Places a list row at y and returns its height: taller when its text wraps.
     local function place(r, y)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", 0, -y)
         r:SetPoint("TOPRIGHT", 0, -y)
+        r.text:ClearAllPoints()
+        r.text:SetPoint("TOPLEFT", 10, 0)
+        r.text:SetPoint("RIGHT", r, "RIGHT", -r.rightGap, 0)
+        local blockH = (r.text:GetStringHeight() or 14) + 2 + (r.note:GetStringHeight() or 12)
+        local h = math.max(ROW_H, math.ceil(blockH) + 12)
+        r:SetHeight(h)
+        r.text:SetPoint("TOPLEFT", 10, -math.floor((h - blockH) / 2))
         r:Show()
+        return h
     end
 
     local extras = CreateFrame("Frame", nil, page.content)
     extras:SetHeight(ROW_H * 2 + 4)
-    row({ content = extras, y = 0 }, "Forget characters not seen in 90 days", function(r)
+    local ex = { content = extras, flow = {}, y = 0 }
+    row(ex, "Forget characters not seen in 90 days", function(r)
         return checkbox(r, function() return s.autoForget end, function(v) s.autoForget = v end)
     end, "Checked at login. Useful after deleting characters.")
-    row({ content = extras, y = ROW_H + 2 }, "Recipes from dropped professions", function(r)
+    row(ex, "Recipes from dropped professions", function(r)
         return flat_button(r, "Clean up", 90, function() ns.CleanupRecipes(true); refresh_all() end)
     end, "Also happens on its own when you open a profession.")
 
@@ -676,8 +755,7 @@ builders.characters = function(page)
                 #donors > 0 and ("Spares: " .. ns.short_list(donors, 3)) or "No spares on other characters."))
             local can = ns.CanMail(need)
             r.mail:SetShown(can)
-            place(r, y)
-            y = y + ROW_H + 2
+            y = y + place(r, y) + 2
         end
         for i = #needs + 1, #pool.needs do pool.needs[i]:Hide() end
 
@@ -721,19 +799,21 @@ builders.characters = function(page)
             end
             r.note:SetText(string.format("%d cooldowns, %s", n, seen))
             r.forget:SetShown(it.ckey ~= ns.mykey)
-            place(r, y)
-            y = y + ROW_H + 2
+            y = y + place(r, y) + 2
         end
         for i = #list + 1, #pool.chars do pool.chars[i]:Hide() end
 
         extras:ClearAllPoints()
         extras:SetPoint("TOPLEFT", 0, -(y + 8))
         extras:SetPoint("TOPRIGHT", 0, -(y + 8))
-        page.content:SetHeight(y + 8 + ROW_H * 2 + 20)
+        local exH = layout(ex)
+        extras:SetHeight(exH)
+        page.content:SetHeight(y + 8 + exH + 20)
     end
 
     refreshers[#refreshers + 1] = show
     page.onShow = show
+    page.afterLayout = function(y) startY = y; show() end
 end
 
 builders.look = function(page)
@@ -907,12 +987,10 @@ builders.more = function(page)
 
     section(page, "Commands")
     local help = text(page.content, 12, C.dim)
-    help:SetPoint("TOPLEFT", 10, -(page.y + 4))
-    help:SetWidth(CONTENT_W - 20)
     help:SetText("/tmr  your timers and every command\n/tmr test  preview the reminder\n"
+        .. "/tmr summary  what's ready and what's next\n"
         .. "/tmr scan  read the open Alchemy window\n/tmr options  open this window")
-    page.y = page.y + 80
-    page.content:SetHeight(page.y)
+    block(page, help, 90, { x = 10, pad = 4, full = true })
 end
 
 local PAGE_LIST = {
