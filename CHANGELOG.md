@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New settings window with its own look: Timers, Alerts, Look, and Clicks and more pages, clean checkboxes, sliders with value boxes and dropdowns. Drag it by the header and resize it from the corner; it remembers where you left it. Escape closes it. New TransmuteReminder wordmark in the header.
+- New settings window with its own look: Timers, Alerts, Look, and Clicks and more pages, clean checkboxes, sliders with value boxes and dropdowns. Drag it by the header (it fades into the game on the left) and resize it from the corner; it remembers where you left it. Escape closes it. New TransmuteReminder wordmark in the header.
 - The Timers page lists every cooldown on every character with time left, and a checkbox to turn each one's reminders on or off.
 - The Look page keeps the reminder on screen while you change it.
 - Left-click the minimap button, use /tmr options or the AddOn Compartment to open it. Options > AddOns has a button that opens it too.
