@@ -55,8 +55,8 @@ ns.ICON_POS_CHOICES = {
     { key = "top", name = "Above the text" },
 }
 ns.LAYOUT_CHOICES = {
-    { key = "stacked", name = "Stacked: details under the title" },
-    { key = "compact", name = "Compact: title only, details on hover" },
+    { key = "stacked", name = "Stacked: details below" },
+    { key = "compact", name = "Compact: details on hover" },
 }
 ns.GROW_CHOICES = {
     { key = "down", name = "Down" },

@@ -255,6 +255,7 @@ local function cycler(parent, list_fn, get, set, width)
     dd:SetPoint("CENTER")
     local function step(dir)
         local list, at = list_fn(), 1
+        if #list == 0 then return end
         for i, c in ipairs(list) do
             if c.key == get() then at = i end
         end
@@ -593,7 +594,7 @@ builders.alerts = function(page)
     local s = ns.s
     section(page, "Alerts")
     row(page, "Sound", function(r)
-        local dd = dropdown(r, function() return ns.available_sounds() end,
+        local dd = cycler(r, function() return ns.available_sounds() end,
             function() return s.sound end,
             function(k) s.sound = k; ns.play_sound(k) end, 180)
         return dd
@@ -866,7 +867,7 @@ builders.look = function(page)
     local function changed() ns.Preview() end
     local function pick(list, key, width, note, label)
         row(page, label, function(r)
-            return dropdown(r, function() return list end,
+            return cycler(r, function() return list end,
                 function() return s[key] end, function(k) s[key] = k; changed() end, width or 180)
         end, note)
     end
@@ -904,7 +905,7 @@ builders.look = function(page)
 
     section(page, "Preview")
     row(page, "Show in the preview", function(r)
-        return dropdown(r, function() return ns.PREVIEW_CHOICES end,
+        return cycler(r, function() return ns.PREVIEW_CHOICES end,
             function() return ns.previewMode or "single" end,
             function(k) ns.previewMode = k; changed() end, 200)
     end, "Sample cooldowns, so you can style the busiest case.")
@@ -963,9 +964,9 @@ builders.look = function(page)
     end, "Opacity 5 seconds after the mouse leaves. 1.00 never dims. Not in the preview.")
 
     section(page, "Layout")
-    pick(ns.LAYOUT_CHOICES, "layout", 280, nil, "Details")
+    pick(ns.LAYOUT_CHOICES, "layout", 220, nil, "Details")
     row(page, "Grow", function(r)
-        return dropdown(r, function() return ns.GROW_CHOICES end, function() return s.grow end,
+        return cycler(r, function() return ns.GROW_CHOICES end, function() return s.grow end,
             function(k) s.grow = k; ns.Popup_Repin(); changed() end, 120)
     end, "The other edge stays where you put it.")
 
