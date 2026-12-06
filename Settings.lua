@@ -1,0 +1,848 @@
+-- TransmuteReminder: the settings window.
+--
+-- A standalone window (not Blizzard's settings panel) with a left nav and four
+-- pages: Timers, Alerts, Look, Clicks and more. Opens from the minimap button,
+-- /tmr options and the AddOn Compartment. Everything is drawn here with flat
+-- textures; media/ holds the check mark, chevron, close X and slider dot.
+--
+-- Pages are built the first time they are shown. Each control registers a
+-- refresh function, run whenever its page is shown or a setting changes.
+
+local ADDON_NAME, ns = ...
+
+local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
+local W, H = 720, 500
+local HEADER_H, NAV_W, FOOTER_H = 64, 170, 48
+local ROW_H, PAD = 34, 20
+local CONTENT_W = W - NAV_W - 2 * PAD - 8
+
+-- Colors, from the logo: deep purple, gold, amber.
+local C = {
+    bg = { 0.067, 0.055, 0.094, 0.97 },
+    panel = { 0.098, 0.082, 0.137, 1 },
+    row = { 1, 1, 1, 0.03 },
+    line = { 1, 1, 1, 0.08 },
+    border = { 0.32, 0.27, 0.40, 1 },
+    gold = { 1, 0.80, 0.30, 1 },
+    accent = { 0.55, 0.38, 0.85, 1 },
+    text = { 0.92, 0.90, 0.95, 1 },
+    dim = { 0.60, 0.57, 0.66, 1 },
+    green = { 0.45, 0.90, 0.45, 1 },
+}
+
+local win
+local pages, navButtons = {}, {}
+local refreshers = {}
+local current
+
+---------------------------------------------------------------------------
+-- Small drawing helpers
+---------------------------------------------------------------------------
+
+local function tex(parent, color, layer)
+    local t = parent:CreateTexture(nil, layer or "BACKGROUND")
+    t:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
+    return t
+end
+
+-- A 1px outline drawn with four textures; returns a function to recolor it.
+local function outline(f, color)
+    local edges = {}
+    for i = 1, 4 do edges[i] = tex(f, color, "BORDER") end
+    edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(1)
+    edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(1)
+    edges[3]:SetPoint("TOPLEFT"); edges[3]:SetPoint("BOTTOMLEFT"); edges[3]:SetWidth(1)
+    edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWidth(1)
+    return function(c)
+        for _, e in ipairs(edges) do e:SetColorTexture(c[1], c[2], c[3], c[4] or 1) end
+    end
+end
+
+local function text(parent, size, color, flags)
+    local fs = parent:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size, flags or "")
+    fs:SetTextColor(color[1], color[2], color[3], color[4] or 1)
+    fs:SetJustifyH("LEFT")
+    return fs
+end
+
+local function refresh_all()
+    for _, fn in ipairs(refreshers) do fn() end
+end
+ns.Settings_Refresh = function()
+    if win and win:IsShown() then refresh_all() end
+end
+
+---------------------------------------------------------------------------
+-- Controls. Each takes the row frame it sits on and anchors to its right edge.
+---------------------------------------------------------------------------
+
+local function flat_button(parent, label, width, onclick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(width, 26)
+    local bg = tex(b, C.panel)
+    bg:SetAllPoints()
+    local paint = outline(b, C.border)
+    b.label = text(b, 12, C.text)
+    b.label:SetPoint("CENTER")
+    b.label:SetText(label)
+    b:SetScript("OnEnter", function() paint(C.gold) end)
+    b:SetScript("OnLeave", function() paint(C.border) end)
+    b:SetScript("OnClick", onclick)
+    return b
+end
+
+-- A clean square checkbox: dark box, purple fill and white check when on.
+local function checkbox(parent, get, set, enabled)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(18, 18)
+    local bg = tex(b, { 0.04, 0.03, 0.06, 1 })
+    bg:SetAllPoints()
+    local fill = tex(b, C.accent, "ARTWORK")
+    fill:SetPoint("TOPLEFT", 1, -1)
+    fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    local mark = b:CreateTexture(nil, "OVERLAY")
+    mark:SetTexture(MEDIA .. "check")
+    mark:SetPoint("TOPLEFT", 1, -1)
+    mark:SetPoint("BOTTOMRIGHT", -1, 1)
+    local paint = outline(b, C.border)
+    local function show()
+        local on = get() and true or false
+        local active = not enabled or enabled()
+        fill:SetShown(on)
+        mark:SetShown(on)
+        b:SetAlpha(active and 1 or 0.35)
+        b:SetEnabled(active)
+    end
+    b:SetScript("OnClick", function()
+        set(not get())
+        show()
+    end)
+    b:SetScript("OnEnter", function() paint(C.gold) end)
+    b:SetScript("OnLeave", function() paint(C.border) end)
+    refreshers[#refreshers + 1] = show
+    b.show = show
+    b.isCheck = true
+    return b
+end
+
+-- Slider with a value box. fmt formats the box; the box accepts typed values.
+local function slider(parent, min, max, step, get, set, fmt)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(230, 22)
+    local sl = CreateFrame("Slider", nil, holder)
+    sl:SetOrientation("HORIZONTAL")
+    sl:SetSize(160, 14)
+    sl:SetPoint("LEFT")
+    sl:SetMinMaxValues(min, max)
+    sl:SetValueStep(step)
+    sl:SetObeyStepOnDrag(true)
+    local track = tex(sl, { 1, 1, 1, 0.12 }, "BACKGROUND")
+    track:SetHeight(4)
+    track:SetPoint("LEFT")
+    track:SetPoint("RIGHT")
+    sl:SetThumbTexture(MEDIA .. "dot")
+    local thumb = sl:GetThumbTexture()
+    if thumb then
+        thumb:SetSize(14, 14)
+        thumb:SetVertexColor(C.gold[1], C.gold[2], C.gold[3])
+    end
+
+    local box = CreateFrame("EditBox", nil, holder)
+    box:SetSize(54, 22)
+    box:SetPoint("RIGHT")
+    box:SetAutoFocus(false)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetJustifyH("CENTER")
+    local boxbg = tex(box, { 0.04, 0.03, 0.06, 1 })
+    boxbg:SetAllPoints()
+    outline(box, C.border)
+
+    local updating = false
+    local function show()
+        updating = true
+        sl:SetValue(get())
+        updating = false
+        if not box:HasFocus() then box:SetText(string.format(fmt, get())) end
+    end
+    sl:SetScript("OnValueChanged", function(_, value, userInput)
+        if updating then return end
+        value = math.floor(value / step + 0.5) * step
+        box:SetText(string.format(fmt, value))
+        if userInput then set(value) end
+    end)
+    box:SetScript("OnEnterPressed", function(self)
+        local n = tonumber((self:GetText() or ""):match("[%d%.]+"))
+        if n then
+            n = math.min(max, math.max(min, math.floor(n / step + 0.5) * step))
+            set(n)
+        end
+        self:ClearFocus()
+        show()
+    end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); show() end)
+    refreshers[#refreshers + 1] = show
+    holder.slider, holder.box = sl, box
+    return holder
+end
+
+-- Dropdown: a flat button showing the current choice; click opens a menu.
+local function dropdown(parent, list_fn, get, set, width)
+    local b = flat_button(parent, "", width or 200, nil)
+    b.label:ClearAllPoints()
+    b.label:SetPoint("LEFT", 10, 0)
+    b.label:SetPoint("RIGHT", -24, 0)
+    local arrow = b:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture(MEDIA .. "arrow")
+    arrow:SetSize(14, 14)
+    arrow:SetPoint("RIGHT", -8, 0)
+    arrow:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
+    local function show()
+        local key, name = get(), nil
+        for _, c in ipairs(list_fn()) do
+            if c.key == key then name = c.name end
+        end
+        b.label:SetText(name or (list_fn()[1] and list_fn()[1].name) or "")
+    end
+    b:SetScript("OnClick", function(self)
+        if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+        MenuUtil.CreateContextMenu(self, function(_, root)
+            for _, c in ipairs(list_fn()) do
+                local key = c.key
+                root:CreateRadio(c.name, function() return get() == key end, function()
+                    set(key)
+                    show()
+                end)
+            end
+        end)
+    end)
+    refreshers[#refreshers + 1] = show
+    b.show = show
+    return b
+end
+
+local function editbox(parent, width, maxLetters, get, apply)
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetSize(width, 24)
+    box:SetAutoFocus(false)
+    box:SetFontObject("GameFontHighlight")
+    box:SetTextInsets(8, 8, 0, 0)
+    if maxLetters then box:SetMaxLetters(maxLetters) end
+    local bg = tex(box, { 0.04, 0.03, 0.06, 1 })
+    bg:SetAllPoints()
+    local paint = outline(box, C.border)
+    box:SetScript("OnEditFocusGained", function() paint(C.gold) end)
+    box:SetScript("OnEditFocusLost", function() paint(C.border) end)
+    box:SetScript("OnEnterPressed", function(self)
+        apply(self:GetText() or "")
+        self:SetText(get())
+        self:ClearFocus()
+    end)
+    box:SetScript("OnEscapePressed", function(self)
+        self:SetText(get())
+        self:ClearFocus()
+    end)
+    refreshers[#refreshers + 1] = function()
+        if not box:HasFocus() then box:SetText(get()) end
+    end
+    return box
+end
+
+local function color_swatch(parent, get, set)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(40, 22)
+    local sw = tex(b, { 1, 1, 1, 1 }, "ARTWORK")
+    sw:SetPoint("TOPLEFT", 2, -2)
+    sw:SetPoint("BOTTOMRIGHT", -2, 2)
+    local paint = outline(b, C.border)
+    local function show()
+        local c = get()
+        sw:SetColorTexture(c[1], c[2], c[3], 1)
+    end
+    b:SetScript("OnEnter", function() paint(C.gold) end)
+    b:SetScript("OnLeave", function() paint(C.border) end)
+    b:SetScript("OnClick", function()
+        local c = get()
+        local info = {
+            r = c[1], g = c[2], b = c[3], hasOpacity = false,
+            swatchFunc = function()
+                local r, g, bl = ColorPickerFrame:GetColorRGB()
+                set({ r, g, bl })
+                show()
+            end,
+            cancelFunc = function(prev)
+                if type(prev) == "table" and prev.r then
+                    set({ prev.r, prev.g, prev.b })
+                    show()
+                end
+            end,
+        }
+        if ColorPickerFrame and ColorPickerFrame.SetupColorPickerAndShow then
+            ColorPickerFrame:SetupColorPickerAndShow(info)
+        end
+    end)
+    refreshers[#refreshers + 1] = show
+    return b
+end
+
+---------------------------------------------------------------------------
+-- Page layout: section headers and label-left / control-right rows.
+---------------------------------------------------------------------------
+
+local function new_page(key, title, subtitle)
+    local scroll = CreateFrame("ScrollFrame", nil, win.body)
+    scroll:SetPoint("TOPLEFT", PAD, -12)
+    scroll:SetPoint("BOTTOMRIGHT", -PAD, 8)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(CONTENT_W, 10)
+    scroll:SetScrollChild(content)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local maxScroll = math.max(0, content:GetHeight() - self:GetHeight())
+        local v = math.min(maxScroll, math.max(0, self:GetVerticalScroll() - delta * 40))
+        self:SetVerticalScroll(v)
+    end)
+    local page = { key = key, title = title, subtitle = subtitle, scroll = scroll, content = content, y = 0 }
+    scroll:Hide()
+    pages[key] = page
+    return page
+end
+
+local function section(page, label)
+    local fs = text(page.content, 11, C.gold)
+    fs:SetText(string.upper(label))
+    fs:SetPoint("TOPLEFT", 4, -(page.y + 14))
+    local line = tex(page.content, C.line, "ARTWORK")
+    line:SetHeight(1)
+    line:SetPoint("TOPLEFT", 0, -(page.y + 30))
+    line:SetPoint("TOPRIGHT", 0, -(page.y + 30))
+    page.y = page.y + 36
+    page.content:SetHeight(page.y + 10)
+end
+
+-- A row: label on the left, control (made by make(row)) on the right.
+local function row(page, label, make, note)
+    local r = CreateFrame("Frame", nil, page.content)
+    r:SetHeight(ROW_H)
+    r:SetPoint("TOPLEFT", 0, -page.y)
+    r:SetPoint("TOPRIGHT", 0, -page.y)
+    local hl = tex(r, C.row)
+    hl:SetAllPoints()
+    hl:Hide()
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", function() hl:Show() end)
+    r:SetScript("OnLeave", function() hl:Hide() end)
+    r.label = text(r, 13, C.text)
+    r.label:SetPoint("LEFT", 10, note and 6 or 0)
+    r.label:SetText(label)
+    if note then
+        r.note = text(r, 11, C.dim)
+        r.note:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
+        r.note:SetText(note)
+    end
+    local control = make and make(r)
+    if control then
+        control:ClearAllPoints()
+        control:SetPoint("RIGHT", r, "RIGHT", -10, 0)
+        -- Clicking anywhere on a checkbox row toggles it.
+        if control.isCheck then
+            r:SetScript("OnMouseUp", function()
+                if control:IsEnabled() then control:Click() end
+            end)
+        end
+    end
+    page.y = page.y + ROW_H + 2
+    page.content:SetHeight(page.y + 10)
+    r.control = control
+    return r
+end
+
+---------------------------------------------------------------------------
+-- Pages
+---------------------------------------------------------------------------
+
+local builders = {}
+
+-- Every recorded cooldown on every character, including turned-off ones.
+local function all_timers()
+    local now = GetServerTime()
+    local list = {}
+    for ckey, c in pairs(ns.acct.chars) do
+        if type(c.cooldowns) == "table" then
+            for key, e in pairs(c.cooldowns) do
+                if type(e.expiry) == "number" then
+                    list[#list + 1] = {
+                        char = ckey == ns.mykey and "" or (ckey:match("^(.-)%-") or ckey),
+                        mine = ckey == ns.mykey,
+                        key = key, name = e.name or key, icon = e.icon,
+                        transmute = e.transmute, expiry = e.expiry, ready = e.expiry <= now,
+                    }
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.mine ~= b.mine then return a.mine end
+        if a.char ~= b.char then return a.char < b.char end
+        return a.expiry < b.expiry
+    end)
+    return list
+end
+ns.all_timers = all_timers
+
+builders.timers = function(page)
+    local s = ns.s
+    section(page, "Your cooldowns")
+    local startY = page.y
+    local rows = {}
+    local none = text(page.content, 13, C.dim)
+    none:SetPoint("TOPLEFT", 10, -(startY + 8))
+    none:SetText("Nothing yet. Open your Alchemy window once on each alchemist.")
+
+    local function show()
+        local list = all_timers()
+        local now = GetServerTime()
+        none:SetShown(#list == 0)
+        for i, it in ipairs(list) do
+            local r = rows[i]
+            if not r then
+                r = CreateFrame("Frame", nil, page.content)
+                r:SetHeight(ROW_H)
+                r:SetPoint("TOPLEFT", 0, -(startY + (i - 1) * (ROW_H + 2)))
+                r:SetPoint("TOPRIGHT", 0, -(startY + (i - 1) * (ROW_H + 2)))
+                local bg = tex(r, C.row)
+                bg:SetAllPoints()
+                r.icon = r:CreateTexture(nil, "ARTWORK")
+                r.icon:SetSize(22, 22)
+                r.icon:SetPoint("LEFT", 8, 0)
+                r.name = text(r, 13, C.text)
+                r.name:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
+                r.char = text(r, 12, C.dim)
+                r.char:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
+                r.time = text(r, 13, C.text)
+                r.time:SetJustifyH("RIGHT")
+                r.time:SetPoint("RIGHT", -44, 0)
+                r.check = checkbox(r, function() return not s.disabled[r.key] end, function(v)
+                    s.disabled[r.key] = (not v) or nil
+                    ns.Update()
+                end)
+                r.check:SetPoint("RIGHT", -12, 0)
+                rows[i] = r
+            end
+            r.key = it.key
+            r.icon:SetTexture(it.icon or (MEDIA .. "icon"))
+            r.name:SetText(ns.escape_pipes(ns.short_label(it)))
+            r.char:SetText(it.char ~= "" and ns.escape_pipes(it.char) or "")
+            if it.ready then
+                r.time:SetText("Ready")
+                r.time:SetTextColor(C.green[1], C.green[2], C.green[3])
+            else
+                r.time:SetText(ns.format_duration(it.expiry - now))
+                r.time:SetTextColor(C.text[1], C.text[2], C.text[3])
+            end
+            r.check.show()
+            r:Show()
+        end
+        for i = #list + 1, #rows do rows[i]:Hide() end
+        local n = math.max(1, #list)
+        page.timersEnd = startY + n * (ROW_H + 2)
+        page.content:SetHeight(page.timersEnd + 70)
+        if page.actions then
+            page.actions:ClearAllPoints()
+            page.actions:SetPoint("TOPLEFT", 0, -(page.timersEnd + 14))
+        end
+    end
+
+    local actions = CreateFrame("Frame", nil, page.content)
+    actions:SetSize(CONTENT_W, 30)
+    local scan = flat_button(actions, "Scan Alchemy window", 170, function() ns.scan(true); show() end)
+    scan:SetPoint("LEFT", 0, 0)
+    local nxt = flat_button(actions, "What's next", 120, function() ns.WhatsNext() end)
+    nxt:SetPoint("LEFT", scan, "RIGHT", 10, 0)
+    local hint = text(actions, 11, C.dim)
+    hint:SetPoint("LEFT", nxt, "RIGHT", 14, 0)
+    hint:SetText("Untick a cooldown to stop its reminders.")
+    page.actions = actions
+
+    refreshers[#refreshers + 1] = show
+    page.tick = show
+end
+
+builders.alerts = function(page)
+    local s = ns.s
+    section(page, "Alerts")
+    row(page, "Sound", function(r)
+        local dd = dropdown(r, function() return ns.available_sounds() end,
+            function() return s.sound end,
+            function(k) s.sound = k; ns.play_sound(k) end, 180)
+        return dd
+    end)
+    row(page, "Snooze length", function(r)
+        return slider(r, 0, 60, 5, function() return s.snoozeMinutes end,
+            function(v) s.snoozeMinutes = v end, "%d min")
+    end, "Right-click the reminder to snooze. 0 dismisses instead.")
+    row(page, "Repeat every", function(r)
+        return slider(r, 0, 30, 1, function() return s.repeatMinutes end,
+            function(v) s.repeatMinutes = v end, "%d min")
+    end, "Plays the sound again while a cooldown is ready. 0 is off.")
+    row(page, "Chat message when ready", function(r)
+        return checkbox(r, function() return s.chat end, function(v) s.chat = v end)
+    end)
+
+    section(page, "When to show")
+    row(page, "Hide in combat", function(r)
+        return checkbox(r, function() return s.hideCombat end, function(v) s.hideCombat = v; ns.Update() end)
+    end)
+    row(page, "Hide in instances", function(r)
+        return checkbox(r, function() return s.hideInstance end, function(v) s.hideInstance = v; ns.Update() end)
+    end)
+    row(page, "Hide in groups", function(r)
+        return checkbox(r, function() return s.hideGroup end, function(v) s.hideGroup = v; ns.Update() end)
+    end)
+    row(page, "Remind about your other characters", function(r)
+        return checkbox(r, function() return s.remindAlts end, function(v) s.remindAlts = v; ns.Update() end)
+    end)
+end
+
+builders.look = function(page)
+    local s = ns.s
+    local function changed() ns.Preview() end
+    section(page, "Text")
+    row(page, "Reminder text", function(r)
+        return editbox(r, 220, ns.MAX_MESSAGE_LENGTH, function() return ns.get_message() end,
+            function(t) ns.set_message(t) end)
+    end, "Press Enter to save. Empty restores the default.")
+    row(page, "Show", function(r)
+        return dropdown(r, function() return ns.DISPLAY_CHOICES end,
+            function() return s.display end, function(k) s.display = k; changed() end, 180)
+    end)
+    row(page, "Font", function(r)
+        return dropdown(r, function() return ns.FONT_CHOICES end,
+            function() return s.font end, function(k) s.font = k; changed() end, 180)
+    end)
+    row(page, "Text color", function(r)
+        return color_swatch(r, function() return s.textColor end,
+            function(c) s.textColor = c; changed() end)
+    end)
+
+    section(page, "Box")
+    row(page, "Icon", function(r)
+        return dropdown(r, function() return ns.ICON_CHOICES end,
+            function() return s.icon end, function(k) s.icon = k; changed() end, 220)
+    end)
+    row(page, "Size", function(r)
+        return slider(r, ns.MIN_SCALE, ns.MAX_SCALE, 0.1, function() return ns.get_scale() end,
+            function(v) s.scale = v; ns.Popup_ApplyScale(); changed() end, "%.1fx")
+    end)
+    row(page, "Background opacity", function(r)
+        return slider(r, 0, 1, 0.05, function() return s.bgAlpha end,
+            function(v) s.bgAlpha = v; changed() end, "%.2f")
+    end)
+    row(page, "Border", function(r)
+        return checkbox(r, function() return s.border end, function(v) s.border = v; changed() end)
+    end)
+    row(page, "Animation", function(r)
+        return dropdown(r, function() return ns.ANIM_CHOICES end,
+            function() return s.animation end, function(k) s.animation = k; changed() end, 180)
+    end)
+
+    section(page, "Position")
+    row(page, "Lock position", function(r)
+        return checkbox(r, function() return s.locked end, function(v) s.locked = v end)
+    end)
+    row(page, "Reset position", function(r)
+        return flat_button(r, "Reset", 90, function()
+            s.point = nil
+            ns.Popup_ResetPosition()
+            changed()
+        end)
+    end)
+
+    -- Keep the reminder on screen while this page is open.
+    page.onShow = function() ns.Preview() end
+    page.tick = function()
+        if ns.previewUntil and ns.previewUntil - GetTime() < 4 then ns.Preview() end
+    end
+    page.onHide = function()
+        ns.previewUntil = nil
+        ns.Update()
+    end
+end
+
+builders.more = function(page)
+    local s = ns.s
+    section(page, "Clicks")
+    row(page, "Left-click crafts", function(r)
+        return checkbox(r, function() return s.clickCrafts end, function(v)
+            s.clickCrafts = v
+            ns.awaitingCraft = nil
+            ns.Update()
+            refresh_all()
+        end)
+    end, "The first click opens the profession if it's closed.")
+    row(page, "Otherwise, left-click opens the recipe", function(r)
+        return checkbox(r, function() return s.clickOpens end, function(v) s.clickOpens = v end,
+            function() return not s.clickCrafts end)
+    end)
+
+    section(page, "Minimap")
+    row(page, "Minimap button", function(r)
+        return checkbox(r, function() return not s.minimapHide end, function(v)
+            s.minimapHide = not v
+            ns.Minimap_Update()
+        end)
+    end, "Left-click opens this window, right-click lists your timers.")
+
+    section(page, "Advanced")
+    row(page, "Hours to assume", function(r)
+        return editbox(r, 60, 5, function() return tostring(s.hours) end, function(t)
+            local n = tonumber(t)
+            if n and n > 0 then s.hours = n end
+        end)
+    end, "Used only when the game doesn't report a cooldown.")
+
+    section(page, "Commands")
+    local help = text(page.content, 12, C.dim)
+    help:SetPoint("TOPLEFT", 10, -(page.y + 4))
+    help:SetWidth(CONTENT_W - 20)
+    help:SetText("/tmr  your timers and every command\n/tmr test  preview the reminder\n"
+        .. "/tmr scan  read the open Alchemy window\n/tmr options  open this window")
+    page.y = page.y + 80
+    page.content:SetHeight(page.y)
+end
+
+local PAGE_LIST = {
+    { key = "timers", label = "Timers", title = "Timers", subtitle = "Every cooldown on every character." },
+    { key = "alerts", label = "Alerts", title = "Alerts", subtitle = "Sound, snooze and when the reminder shows." },
+    { key = "look", label = "Look", title = "Look", subtitle = "How the reminder looks. It stays on screen while you edit." },
+    { key = "more", label = "Clicks and more", title = "Clicks and more", subtitle = "Clicks, the minimap button and commands." },
+}
+
+---------------------------------------------------------------------------
+-- The window
+---------------------------------------------------------------------------
+
+local function select_page(key)
+    if current and pages[current] then
+        local old = pages[current]
+        old.scroll:Hide()
+        if old.onHide and old.key ~= key then old.onHide() end
+    end
+    local def
+    for _, p in ipairs(PAGE_LIST) do
+        if p.key == key then def = p end
+    end
+    if not pages[key] then
+        local page = new_page(key, def.title, def.subtitle)
+        builders[key](page)
+    end
+    current = key
+    ns.s.settingsPage = key
+    local page = pages[key]
+    page.scroll:Show()
+    page.scroll:SetVerticalScroll(0)
+    win.title:SetText(def.title)
+    win.subtitle:SetText(def.subtitle)
+    for k, b in pairs(navButtons) do b.setSelected(k == key) end
+    refresh_all()
+    if page.onShow then page.onShow() end
+end
+ns.Settings_Select = select_page
+
+local function save_position()
+    local point, _, relPoint, x, y = win:GetPoint()
+    ns.s.settingsPoint = { point, relPoint, x, y }
+end
+
+local function create()
+    local s = ns.s
+    win = CreateFrame("Frame", "TransmuteReminderSettings", UIParent)
+    win:SetSize(W, H)
+    win:SetFrameStrata("DIALOG")
+    win:SetToplevel(true)
+    win:SetClampedToScreen(true)
+    win:SetMovable(true)
+    win:EnableMouse(true)
+    win:SetScale(math.min(1.5, math.max(0.7, tonumber(s.settingsScale) or 1)))
+    local p = s.settingsPoint
+    if p then
+        win:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    else
+        win:SetPoint("CENTER")
+    end
+    if UISpecialFrames then table.insert(UISpecialFrames, "TransmuteReminderSettings") end
+
+    local bg = tex(win, C.bg)
+    bg:SetAllPoints()
+    outline(win, C.border)
+
+    -- Header (drag handle)
+    local header = CreateFrame("Frame", nil, win)
+    header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPRIGHT")
+    header:SetHeight(HEADER_H)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function() win:StartMoving() end)
+    header:SetScript("OnDragStop", function()
+        win:StopMovingOrSizing()
+        save_position()
+    end)
+    local hbg = tex(header, C.panel)
+    hbg:SetAllPoints()
+    local hline = tex(header, C.gold, "ARTWORK")
+    hline:SetHeight(1)
+    hline:SetPoint("BOTTOMLEFT")
+    hline:SetPoint("BOTTOMRIGHT")
+    hline:SetAlpha(0.5)
+
+    local logo = header:CreateTexture(nil, "ARTWORK")
+    logo:SetTexture(MEDIA .. "icon")
+    logo:SetSize(40, 40)
+    logo:SetPoint("LEFT", 16, 0)
+    local name = text(header, 18, C.gold)
+    name:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, -2)
+    name:SetText("TransmuteReminder")
+    local version = text(header, 11, C.dim)
+    version:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -4)
+    local v = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version")
+    version:SetText(v and ("Version " .. v) or "")
+
+    local close = CreateFrame("Button", nil, header)
+    close:SetSize(28, 28)
+    close:SetPoint("RIGHT", -12, 0)
+    local x = close:CreateTexture(nil, "ARTWORK")
+    x:SetTexture(MEDIA .. "close")
+    x:SetAllPoints()
+    x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
+    close:SetScript("OnEnter", function() x:SetVertexColor(C.gold[1], C.gold[2], C.gold[3]) end)
+    close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3]) end)
+    close:SetScript("OnClick", function() win:Hide() end)
+
+    -- Window scale
+    local scaleLabel = text(header, 11, C.dim)
+    scaleLabel:SetText("Window scale")
+    local scale = slider(header, 0.7, 1.5, 0.05, function() return tonumber(s.settingsScale) or 1 end,
+        function(val) s.settingsScale = val end, "%.2f")
+    -- The box shows percent; the slider holds the scale.
+    scale.box:SetScript("OnEnterPressed", function(self)
+        local n = tonumber((self:GetText() or ""):match("[%d%.]+"))
+        if n then
+            if n > 3 then n = n / 100 end
+            s.settingsScale = math.min(1.5, math.max(0.7, n))
+            win:SetScale(s.settingsScale)
+        end
+        self:ClearFocus()
+        refresh_all()
+    end)
+    scale.slider:SetScript("OnMouseUp", function() win:SetScale(tonumber(s.settingsScale) or 1) end)
+    local fmtScale = scale.box.SetText
+    scale.box.SetText = function(self, t)
+        local n = tonumber(t and t:match("[%d%.]+"))
+        if n and n <= 3 then t = string.format("%d%%", math.floor(n * 100 + 0.5)) end
+        fmtScale(self, t)
+    end
+    scale:SetPoint("RIGHT", close, "LEFT", -14, 0)
+    scaleLabel:SetPoint("RIGHT", scale, "LEFT", -8, 0)
+
+    -- Left nav
+    local nav = CreateFrame("Frame", nil, win)
+    nav:SetPoint("TOPLEFT", 0, -HEADER_H)
+    nav:SetPoint("BOTTOMLEFT", 0, 0)
+    nav:SetWidth(NAV_W)
+    local nbg = tex(nav, { 0, 0, 0, 0.25 })
+    nbg:SetAllPoints()
+    local nline = tex(nav, C.line, "ARTWORK")
+    nline:SetWidth(1)
+    nline:SetPoint("TOPRIGHT")
+    nline:SetPoint("BOTTOMRIGHT")
+    for i, def in ipairs(PAGE_LIST) do
+        local b = CreateFrame("Button", nil, nav)
+        b:SetHeight(36)
+        b:SetPoint("TOPLEFT", 0, -(12 + (i - 1) * 38))
+        b:SetPoint("TOPRIGHT", -1, -(12 + (i - 1) * 38))
+        local sel = tex(b, { C.accent[1], C.accent[2], C.accent[3], 0.22 })
+        sel:SetAllPoints()
+        local bar = tex(b, C.gold, "ARTWORK")
+        bar:SetWidth(3)
+        bar:SetPoint("TOPLEFT")
+        bar:SetPoint("BOTTOMLEFT")
+        local hover = tex(b, C.row)
+        hover:SetAllPoints()
+        hover:Hide()
+        local label = text(b, 14, C.text)
+        label:SetPoint("LEFT", 18, 0)
+        label:SetText(def.label)
+        b.setSelected = function(on)
+            sel:SetShown(on)
+            bar:SetShown(on)
+            label:SetTextColor(on and C.gold[1] or C.text[1], on and C.gold[2] or C.text[2], on and C.gold[3] or C.text[3])
+        end
+        b:SetScript("OnEnter", function() hover:Show() end)
+        b:SetScript("OnLeave", function() hover:Hide() end)
+        b:SetScript("OnClick", function() select_page(def.key) end)
+        navButtons[def.key] = b
+    end
+
+    -- Page title area and body
+    win.title = text(win, 20, C.text)
+    win.title:SetPoint("TOPLEFT", NAV_W + PAD, -(HEADER_H + 16))
+    win.subtitle = text(win, 12, C.dim)
+    win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
+    win.body = CreateFrame("Frame", nil, win)
+    win.body:SetPoint("TOPLEFT", NAV_W, -(HEADER_H + 62))
+    win.body:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
+
+    -- Footer
+    local footer = CreateFrame("Frame", nil, win)
+    footer:SetPoint("BOTTOMLEFT", NAV_W, 0)
+    footer:SetPoint("BOTTOMRIGHT")
+    footer:SetHeight(FOOTER_H)
+    local fline = tex(footer, C.line, "ARTWORK")
+    fline:SetHeight(1)
+    fline:SetPoint("TOPLEFT")
+    fline:SetPoint("TOPRIGHT")
+    local closeBtn = flat_button(footer, "Close", 110, function() win:Hide() end)
+    closeBtn:SetPoint("RIGHT", -PAD, 0)
+    local preview = flat_button(footer, "Show reminder", 130, function() ns.Preview() end)
+    preview:SetPoint("RIGHT", closeBtn, "LEFT", -10, 0)
+
+    -- Timers count down while open; the Look page keeps its preview alive.
+    local elapsed = 0
+    win:SetScript("OnUpdate", function(_, dt)
+        elapsed = elapsed + dt
+        if elapsed < 1 then return end
+        elapsed = 0
+        local page = current and pages[current]
+        if page and page.tick then page.tick() end
+    end)
+    win:SetScript("OnHide", function()
+        local page = current and pages[current]
+        if page and page.onHide then page.onHide() end
+    end)
+    win:SetScript("OnShow", function()
+        local page = current and pages[current]
+        refresh_all()
+        if page and page.onShow then page.onShow() end
+    end)
+
+    win:Hide()
+end
+
+function ns.Settings_Open(key)
+    if InCombatLockdown() then
+        ns.print("settings open after combat.")
+        return
+    end
+    if not win then create() end
+    win:Show()
+    select_page(key or current or ns.s.settingsPage or "timers")
+end
+
+function ns.Settings_Toggle()
+    if win and win:IsShown() then
+        win:Hide()
+    else
+        ns.Settings_Open()
+    end
+end

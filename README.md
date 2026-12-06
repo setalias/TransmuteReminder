@@ -16,7 +16,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Customizable.** Reminder text (up to 40 characters), text color, font, size, icon, background opacity, border, and a pulse or glow animation.
 - **Alerts.** Optional sound, repeat reminder, snooze length and chat message. The sound plays once per cooldown, not again after a reload.
 - **Stays out of the way.** Never reads or shows anything in combat. Optional hiding in instances or groups.
-- **Choose what to track.** A checklist in the options to turn off any cooldown, for example Iron to Gold if you only care about Arcanite.
+- **Choose what to track.** The Timers page in the settings lists every cooldown with a checkbox to turn it off, for example Iron to Gold if you only care about Arcanite.
 - Minimap button (works with minimap button collectors like Naowh and ElvUI) and AddOn Compartment entry: left-click opens the options (with a button to preview the reminder), right-click lists your timers in chat.
 
 ## Getting started
@@ -25,7 +25,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 2. Open your Alchemy window once on each alchemist. This records the current cooldowns.
 3. Play as normal on any character. The reminder appears when a cooldown ends, whichever character you're on.
 
-Settings are in Options > AddOns > TransmuteReminder, or type `/tmr options`.
+Settings have their own window: left-click the minimap button or type `/tmr options`.
 
 ## Commands
 
