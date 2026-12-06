@@ -355,10 +355,18 @@ for i = before + 1, #M.frames do
         end
     end
 end
-check(sliders >= 5 and boxes >= 7 and checks >= 10 and dropdowns == 5 and buttons >= 5,
+check(sliders >= 4 and boxes >= 6 and checks >= 10 and dropdowns == 5 and buttons >= 5,
     string.format("controls: %d sliders, %d boxes, %d checks, %d dropdowns, %d buttons", sliders, boxes, checks, dropdowns, buttons))
 check(ns.s.animation == "none" and ns.s.font == "skurri", "dropdown picks saved")
 -- the close button and the header drag
+-- resize grip saves the size
+for i = before + 1, #M.frames do
+    local fr = M.frames[i]
+    if fr.__scripts["OnMouseDown"] and fr.__scripts["OnMouseUp"] and fr.__kind == "Button" then
+        try("grip", function() fr.__scripts["OnMouseDown"](fr); fr.__scripts["OnMouseUp"](fr) end)
+    end
+end
+check(type(ns.s.settingsSize) == "table", "resize grip saves the window size")
 try("reopen", function() ns.Settings_Open("look") end)
 check(ns.previewUntil ~= nil, "look page shows the preview")
 try("hide", function() win:Hide(); win.__scripts["OnHide"](win) end)

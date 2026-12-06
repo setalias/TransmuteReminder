@@ -28,7 +28,8 @@ function ns.Options_Create()
     open:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -14)
     open:SetText("Open settings")
     open:SetScript("OnClick", function()
-        if SettingsPanel and SettingsPanel.Close then pcall(SettingsPanel.Close, SettingsPanel) end
+        -- Closing Blizzard's settings from addon code is blocked, so the
+        -- window opens on top of it instead.
         ns.Settings_Open()
     end)
 
