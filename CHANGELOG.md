@@ -5,6 +5,7 @@
 - Transmutes show a new leaning vial with a clear background, so it looks clean on any frame color. Other cooldowns keep the game's icon.
 - Five painted icons to pick from under Look > Icon: flask, cloth, salt shaker, book and hourglass.
 - Look > Icon shows each icon's picture next to its name.
+- Give any cooldown its own icon: click its icon on the Timers page and pick one, or "Result item" for the icon of what it makes. "Use default" goes back to the Look page setting. Shows on the reminder, the countdown panel and the Timers page.
 - Every choice list on the Look page, and the alert sound, has < and > buttons to step through the options one click at a time and see (or hear) each straight away.
 - "Zoom in" only crops the game's own icons.
 

@@ -509,6 +509,34 @@ local function all_timers()
 end
 ns.all_timers = all_timers
 
+-- Menu of icons for one cooldown: "Use default", the item it makes, then the
+-- same pictures as Look > Icon. The pick shows on the reminder, the panel and here.
+local function icon_menu(owner, item, after)
+    if not (item and MenuUtil and MenuUtil.CreateContextMenu) then return end
+    local s = ns.s
+    local function pick(k)
+        s.cdIcons[item.key] = k
+        after()
+        ns.Update()
+    end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        root:CreateTitle(ns.short_label(item))
+        root:CreateRadio("Use default", function() return s.cdIcons[item.key] == nil end, function() pick(nil) end)
+        local result = ns.ResultIcon(item.key)
+        if result then
+            root:CreateRadio(with_picture({ name = "Result item", texture = result }),
+                function() return s.cdIcons[item.key] == "result" end, function() pick("result") end)
+        end
+        for _, c in ipairs(ns.ICON_CHOICES) do
+            if c.texture then
+                local key = c.key
+                root:CreateRadio(with_picture(c), function() return s.cdIcons[item.key] == key end,
+                    function() pick(key) end)
+            end
+        end
+    end)
+end
+
 builders.timers = function(page)
     local s = ns.s
     section(page, "Your cooldowns")
@@ -531,11 +559,20 @@ builders.timers = function(page)
                 r:SetPoint("TOPRIGHT", 0, -(startY + (i - 1) * (ROW_H + 2)))
                 local bg = tex(r, C.row)
                 bg:SetAllPoints()
-                r.icon = r:CreateTexture(nil, "ARTWORK")
+                -- The icon is a button: click it to pick this cooldown's icon.
+                r.iconBtn = CreateFrame("Button", nil, r)
+                r.iconBtn:SetSize(26, 26)
+                r.iconBtn:SetPoint("LEFT", 6, 0)
+                local clear = { 0, 0, 0, 0 }
+                local ring = outline(r.iconBtn, clear)
+                r.icon = r.iconBtn:CreateTexture(nil, "ARTWORK")
                 r.icon:SetSize(22, 22)
-                r.icon:SetPoint("LEFT", 8, 0)
+                r.icon:SetPoint("CENTER")
+                r.iconBtn:SetScript("OnEnter", function() ring(C.gold) end)
+                r.iconBtn:SetScript("OnLeave", function() ring(clear) end)
+                r.iconBtn:SetScript("OnClick", function(self) icon_menu(self, r.item, show) end)
                 r.name = text(r, FONT.label, C.text)
-                r.name:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
+                r.name:SetPoint("LEFT", r.iconBtn, "RIGHT", 8, 0)
                 r.char = text(r, FONT.small, C.dim)
                 r.char:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
                 r.time = text(r, FONT.label, C.text)
@@ -548,8 +585,10 @@ builders.timers = function(page)
                 r.check:SetPoint("RIGHT", -12, 0)
                 rows[i] = r
             end
-            r.key = it.key
-            r.icon:SetTexture(ns.ListIcon(it))
+            r.key, r.item = it.key, it
+            local icon = ns.ListIcon(it)
+            r.icon:SetTexture(icon)
+            if ns.IsGameIcon(icon) then r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else r.icon:SetTexCoord(0, 1, 0, 1) end
             r.name:SetText(ns.escape_pipes(ns.short_label(it)))
             r.char:SetText(it.char ~= "" and ns.escape_pipes(it.char) or "")
             if it.ready then
@@ -582,7 +621,7 @@ builders.timers = function(page)
     -- Its own line under the buttons, so a narrow window doesn't cut it off.
     hint:SetPoint("TOPLEFT", scan, "BOTTOMLEFT", 2, -10)
     hint:SetPoint("RIGHT", page.content, "RIGHT", -10, 0)
-    hint:SetText("Untick a cooldown to stop its reminders.")
+    hint:SetText("Untick a cooldown to stop its reminders. Click an icon to change it.")
     page.actions = actions
 
     refreshers[#refreshers + 1] = show

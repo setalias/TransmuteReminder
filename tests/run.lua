@@ -856,5 +856,46 @@ local painted = 0
 for _, c in ipairs(ns.ICON_CHOICES) do if c.key:find("^p_") and c.texture then painted = painted + 1 end end
 check(painted == 5, "five painted icons to pick from")
 
+-- one cooldown's own icon, picked on the Timers page
+do
+    local me = ns.acct.chars[ns.mykey]
+    me.cooldowns["g:test"] = { name = "Transmute: Test", expiry = 1, recipeID = 4242, transmute = true }
+    me.recipes[4242] = { name = "Transmute: Test", outIcon = 999111 }
+    local it = { key = "g:test", name = "Transmute: Test", transmute = true }
+    check(ns.ListIcon(it) == ns.TRANSMUTE_ICON, "no pick: the default icon")
+    ns.s.cdIcons["g:test"] = "p_book"
+    check(ns.ListIcon(it):find("cd_book"), "picked painted book shows for that cooldown")
+    check(ns.ListIcon({ key = "other", transmute = true }) == ns.TRANSMUTE_ICON, "other cooldowns keep the default")
+    ns.s.cdIcons["g:test"] = "result"
+    check(ns.ListIcon(it) == 999111, "result item uses the icon of what it makes")
+    ns.s.cdIcons["g:test"] = "gone"
+    check(ns.ListIcon(it) == ns.TRANSMUTE_ICON, "an unknown pick falls back to the default")
+    ns.s.cdIcons["g:test"] = nil
+    -- the Timers row icon opens the menu
+    ns.Settings_Open("timers"); ns.Settings_Refresh()
+    local opened = false
+    for i = 1, #M.frames do
+        local fr = M.frames[i]
+        if fr.__kind == "Button" and fr.__scripts and fr.__scripts["OnClick"] and not rawget(fr, "isCheck") then
+            M.menu = nil
+            pcall(fr.__scripts["OnClick"], fr, "LeftButton")
+            local m = M.menu
+            if m and m.entries[2] and m.entries[2].text == "Use default" then
+                opened = true
+                for _, e in ipairs(m.entries) do
+                    if type(e.text) == "string" and e.text:find("cd_hourglass", 1, true) then e.b() break end
+                end
+                break
+            end
+        end
+    end
+    check(opened, "clicking a Timers icon opens the icon menu")
+    local picked = 0
+    for _ in pairs(ns.s.cdIcons) do picked = picked + 1 end
+    check(picked >= 1, "picking from the menu saves the cooldown's icon")
+    me.cooldowns["g:test"], me.recipes[4242] = nil, nil
+    ns.s.cdIcons = {}
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

@@ -148,14 +148,48 @@ function ns.IsGameIcon(texture)
     return type(texture) == "number" or (type(texture) == "string" and texture:find("^Interface\\Icons\\") ~= nil)
 end
 
--- Automatic icon for a cooldown: the vial for transmutes, the game's own
--- recipe icon for everything else. Lists (Timers page, countdown panel) use it too.
+-- The game's icon for what a cooldown makes (an Arcanite Bar, say): from the
+-- recipe a click crafts, else the one last used, on any character.
+function ns.ResultIcon(key)
+    local chars = ns.acct and ns.acct.chars or {}
+    local order = { chars[ns.mykey] }
+    for ckey, c in pairs(chars) do
+        if ckey ~= ns.mykey then order[#order + 1] = c end
+    end
+    for _, c in ipairs(order) do
+        local e = type(c.cooldowns) == "table" and c.cooldowns[key]
+        local id = (type(c.picks) == "table" and c.picks[key]) or (e and e.recipeID)
+        local rec = id and type(c.recipes) == "table" and c.recipes[id]
+        if rec and rec.outIcon then return rec.outIcon end
+    end
+    return nil
+end
+
+-- The icon picked for one cooldown on the Timers page, or nil to follow the
+-- Look page setting.
+function ns.CustomIcon(item)
+    local pickKey = item and ns.s.cdIcons and ns.s.cdIcons[item.key]
+    if not pickKey then return nil end
+    if pickKey == "result" then return ns.ResultIcon(item.key) end
+    for _, c in ipairs(ns.ICON_CHOICES) do
+        if c.key == pickKey then return c.texture end
+    end
+    return nil
+end
+
+-- Automatic icon for a cooldown: the one picked for it, else the vial for
+-- transmutes and the game's own recipe icon for everything else. Lists
+-- (Timers page, countdown panel) use it too.
 function ns.ListIcon(item)
+    local custom = ns.CustomIcon(item)
+    if custom then return custom end
     if item and item.transmute then return ns.TRANSMUTE_ICON end
     return (item and item.icon) or LOGO_ICON
 end
 
 local function icon_texture(item, craft)
+    local custom = ns.CustomIcon(item)
+    if custom then return custom end
     local choice = find_choice(ns.ICON_CHOICES, ns.s.icon)
     if choice.key == "recipe" then
         if item and item.transmute then return ns.TRANSMUTE_ICON end
