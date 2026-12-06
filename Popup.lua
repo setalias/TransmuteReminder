@@ -9,7 +9,11 @@ local L = ns.L
 
 ns.ICON_CHOICES = {
     { key = "recipe", name = "Recipe icon (automatic)" },
-    { key = "art", name = "Painted icon per cooldown" },
+    { key = "p_vial", name = "Painted flask", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_vial" },
+    { key = "p_cloth", name = "Painted cloth", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_cloth" },
+    { key = "p_salt", name = "Painted salt shaker", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_salt" },
+    { key = "p_book", name = "Painted book", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_book" },
+    { key = "p_hourglass", name = "Painted hourglass", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_hourglass" },
     { key = "ready", name = "Flask with sparkle", texture = "Interface\\AddOns\\TransmuteReminder\\media\\ready" },
     { key = "logo", name = "TransmuteReminder icon", texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
     { key = "alchemy", name = "Alchemy", texture = "Interface\\Icons\\Trade_Alchemy" },
@@ -134,40 +138,28 @@ local function font_path()
     return c.path or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 end
 
--- Our own artwork for each kind of cooldown, drawn on a clear background so
--- it sits cleanly on any frame color.
 local ART = "Interface\\AddOns\\TransmuteReminder\\media\\cd_"
-
--- Picture for a cooldown: a vial for transmutes, cloth for tailoring, the salt
--- shaker, a book for Dedicated Study and an hourglass for anything else.
-function ns.CooldownArt(item)
-    local key = item and item.key or ""
-    local name = (item and item.name or ""):lower()
-    if key == "s:dedicated" then return ART .. "book" end
-    if key:find("^i:") or name:find("salt") then return ART .. "salt" end
-    if item and item.transmute then return ART .. "vial" end
-    if name:find("cloth") or name:find("weave") or name:find("shroud") then return ART .. "cloth" end
-    return ART .. "hourglass"
-end
+-- Our leaning vial, drawn on a clear background so it sits cleanly on any
+-- frame color. The automatic icon uses it for every transmute.
+ns.TRANSMUTE_ICON = ART .. "transmute"
 
 -- True for the game's square icons, which have a border worth cropping.
 function ns.IsGameIcon(texture)
     return type(texture) == "number" or (type(texture) == "string" and texture:find("^Interface\\Icons\\") ~= nil)
 end
 
--- Icon for a cooldown in lists (Timers page, countdown panel): our artwork
--- when "Painted icon per cooldown" is picked, the game's icon otherwise.
+-- Automatic icon for a cooldown: the vial for transmutes, the game's own
+-- recipe icon for everything else. Lists (Timers page, countdown panel) use it too.
 function ns.ListIcon(item)
-    if ns.s.icon ~= "art" and item and item.icon then return item.icon end
-    return ns.CooldownArt(item)
+    if item and item.transmute then return ns.TRANSMUTE_ICON end
+    return (item and item.icon) or LOGO_ICON
 end
 
 local function icon_texture(item, craft)
     local choice = find_choice(ns.ICON_CHOICES, ns.s.icon)
     if choice.key == "recipe" then
+        if item and item.transmute then return ns.TRANSMUTE_ICON end
         return (craft and craft.icon) or (item and item.icon) or FALLBACK_ICON
-    elseif choice.key == "art" then
-        return ns.CooldownArt(item)
     end
     return choice.texture
 end

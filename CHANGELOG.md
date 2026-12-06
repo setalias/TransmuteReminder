@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- New Look > Icon choice "Painted icon per cooldown": a vial for transmutes, cloth for tailoring, a salt shaker, a book for Dedicated Study and an hourglass for everything else, on clear backgrounds. Used on the reminder, the countdown panel and the Timers page.
+- Transmutes show a new leaning vial with a clear background, so it looks clean on any frame color. Other cooldowns keep the game's icon.
+- Five painted icons to pick from under Look > Icon: flask, cloth, salt shaker, book and hourglass.
 - "Zoom in" only crops the game's own icons.
 
 ## 2.0.1
