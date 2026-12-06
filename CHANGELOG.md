@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- New artwork for the reminder, the countdown panel and the Timers page: a vial for transmutes, cloth for tailoring, a salt shaker, a book for Dedicated Study and an hourglass for everything else. Each one has a clear background, so it looks clean on any frame color. The game's own icons are still available under Look > Icon > "Game recipe icon".
+- New Look > Icon choice "Painted icon per cooldown": a vial for transmutes, cloth for tailoring, a salt shaker, a book for Dedicated Study and an hourglass for everything else, on clear backgrounds. Used on the reminder, the countdown panel and the Timers page.
+- "Zoom in" only crops the game's own icons.
 
 ## 2.0.1
 
