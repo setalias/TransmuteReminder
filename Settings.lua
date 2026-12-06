@@ -3,7 +3,7 @@
 -- A standalone window (not Blizzard's settings panel) with a left nav and four
 -- pages: Timers, Alerts, Look, Clicks and more. Opens from the minimap button,
 -- /tmr options and the AddOn Compartment. Everything is drawn here with flat
--- textures; media/ holds the check mark, chevron, slider dot, fade and wordmark.
+-- textures; media/ holds the check mark, chevron, close X, slider dot, fade and wordmark.
 --
 -- Pages are built the first time they are shown. Each control registers a
 -- refresh function, run whenever its page is shown or a setting changes.
@@ -813,6 +813,19 @@ local function create()
     name:SetSize(40 * 508 / 71, 40)
     name:SetPoint("LEFT", 16, 0)
 
+    -- Close X: small and quiet; brightens a little on hover.
+    local close = CreateFrame("Button", nil, header)
+    close:SetSize(20, 20)
+    close:SetPoint("RIGHT", -14, 0)
+    local x = close:CreateTexture(nil, "ARTWORK")
+    x:SetTexture(MEDIA .. "close")
+    x:SetSize(12, 12)
+    x:SetPoint("CENTER")
+    x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3], 0.45)
+    close:SetScript("OnEnter", function() x:SetVertexColor(C.text[1], C.text[2], C.text[3], 0.8) end)
+    close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3], 0.45) end)
+    close:SetScript("OnClick", function() win:Hide() end)
+
     -- Left nav
     local nav = CreateFrame("Frame", nil, win)
     nav:SetPoint("TOPLEFT", 0, -HEADER_H)
@@ -883,7 +896,7 @@ local function create()
     fline:SetPoint("TOPRIGHT")
     local closeBtn = flat_button(footer, "Close", 110, function() win:Hide() end)
     closeBtn:SetPoint("RIGHT", -PAD, 0)
-    local preview = flat_button(footer, "Show reminder", 130, function() ns.Preview() end)
+    local preview = flat_button(footer, "Test", 90, function() ns.Preview() end)
     preview:SetPoint("RIGHT", closeBtn, "LEFT", -10, 0)
 
     -- Timers count down while open; the Look page keeps its preview alive.
