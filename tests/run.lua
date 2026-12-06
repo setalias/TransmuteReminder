@@ -483,6 +483,18 @@ M.opened = nil
 popup().__scripts["OnClick"](popup(), "LeftButton")
 check(not popup().__shown and M.opened == nil, "left-click dismisses an item reminder")
 
+-- ===== Long alt lists stay short =====
+local function alt(char, name) return { char = char, charKey = char .. "-R", key = name, name = "Transmute: " .. name, transmute = true } end
+ns.Popup_Set({ own = {}, alts = { alt("Rated", "Iron to Gold"), alt("Rated", "Mithril to Truesilver") } })
+check(popup().sub.__text == "Alts: Rated (2)", "one alt with two cooldowns shows a count: " .. tostring(popup().sub.__text))
+ns.Popup_Set({ own = {}, alts = { alt("Rated", "Iron to Gold") } })
+check(popup().sub.__text == "Alts: Rated (Iron to Gold)", "one alt with one cooldown names it")
+local many = {}
+for i = 1, 6 do many[#many + 1] = alt("Alt" .. i, "Arcanite"); many[#many + 1] = alt("Alt" .. i, "Iron to Gold") end
+ns.Popup_Set({ own = {}, alts = many })
+check(popup().sub.__text == "Alts: Alt1 (2), Alt2 (2), Alt3 (2) and 3 more", "many alts capped: " .. tostring(popup().sub.__text))
+ns.Popup_Set(nil)
+
 -- ===== Tooltip: what each click does =====
 ns.s.snoozeMinutes = nil   -- back to the default
 M.tooltipLines = {}
