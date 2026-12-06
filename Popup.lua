@@ -8,7 +8,7 @@ local ADDON_NAME, ns = ...
 local L = ns.L
 
 ns.ICON_CHOICES = {
-    { key = "recipe", name = "Recipe icon (automatic)" },
+    { key = "recipe", name = "Recipe icon (automatic)", preview = "Interface\\AddOns\\TransmuteReminder\\media\\cd_transmute" },
     { key = "p_vial", name = "Painted flask", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_vial" },
     { key = "p_cloth", name = "Painted cloth", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_cloth" },
     { key = "p_salt", name = "Painted salt shaker", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_salt" },

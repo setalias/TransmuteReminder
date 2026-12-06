@@ -4,6 +4,7 @@
 
 - Transmutes show a new leaning vial with a clear background, so it looks clean on any frame color. Other cooldowns keep the game's icon.
 - Five painted icons to pick from under Look > Icon: flask, cloth, salt shaker, book and hourglass.
+- Look > Icon shows each icon's picture next to its name, and has < and > buttons to step through them one click at a time.
 - "Zoom in" only crops the game's own icons.
 
 ## 2.0.1

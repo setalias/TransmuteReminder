@@ -202,6 +202,15 @@ local function slider(parent, min, max, step, get, set, fmt)
 end
 
 -- Dropdown: a flat button showing the current choice; click opens a menu.
+-- A choice's name with its picture in front, when it has one, so lists of
+-- icons can be judged at a glance. The game's icons get their border cropped.
+local function with_picture(c)
+    local t = c.preview or c.texture
+    if not t then return c.name end
+    local crop = ns.IsGameIcon and ns.IsGameIcon(t) and ":0:0:64:64:5:59:5:59" or ""
+    return "|T" .. t .. ":18:18" .. crop .. "|t  " .. c.name
+end
+
 local function dropdown(parent, list_fn, get, set, width)
     local b = flat_button(parent, "", width or 200, nil)
     b.label:ClearAllPoints()
@@ -213,18 +222,19 @@ local function dropdown(parent, list_fn, get, set, width)
     arrow:SetPoint("RIGHT", -8, 0)
     arrow:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
     local function show()
-        local key, name = get(), nil
+        local key, pick = get(), nil
         for _, c in ipairs(list_fn()) do
-            if c.key == key then name = c.name end
+            if c.key == key then pick = c end
         end
-        b.label:SetText(name or (list_fn()[1] and list_fn()[1].name) or "")
+        pick = pick or list_fn()[1]
+        b.label:SetText(pick and with_picture(pick) or "")
     end
     b:SetScript("OnClick", function(self)
         if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
         MenuUtil.CreateContextMenu(self, function(_, root)
             for _, c in ipairs(list_fn()) do
                 local key = c.key
-                root:CreateRadio(c.name, function() return get() == key end, function()
+                root:CreateRadio(with_picture(c), function() return get() == key end, function()
                     set(key)
                     show()
                 end)
@@ -234,6 +244,36 @@ local function dropdown(parent, list_fn, get, set, width)
     refreshers[#refreshers + 1] = show
     b.show = show
     return b
+end
+
+-- A dropdown with < and > buttons either side, to step through the choices
+-- one click at a time and see each on the reminder straight away.
+local function cycler(parent, list_fn, get, set, width)
+    local box = CreateFrame("Frame", nil, parent)
+    box:SetSize((width or 200) + 2 * 30, 26)
+    local dd = dropdown(box, list_fn, get, set, width)
+    dd:SetPoint("CENTER")
+    local function step(dir)
+        local list, at = list_fn(), 1
+        for i, c in ipairs(list) do
+            if c.key == get() then at = i end
+        end
+        set(list[(at - 1 + dir) % #list + 1].key)
+        dd.show()
+    end
+    for _, side in ipairs({ { -1, "LEFT", -math.pi / 2 }, { 1, "RIGHT", math.pi / 2 } }) do
+        local dir = side[1]
+        local btn = flat_button(box, "", 26, function() step(dir) end)
+        btn:SetPoint(side[2])
+        local a = btn:CreateTexture(nil, "OVERLAY")
+        a:SetTexture(MEDIA .. "arrow")
+        a:SetSize(14, 14)
+        a:SetPoint("CENTER")
+        a:SetRotation(side[3])
+        a:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
+    end
+    box.show = dd.show
+    return box
 end
 
 local function editbox(parent, width, maxLetters, get, apply)
@@ -900,7 +940,7 @@ builders.look = function(page)
 
     section(page, "Icon")
     row(page, "Icon", function(r)
-        return dropdown(r, function() return ns.ICON_CHOICES end,
+        return cycler(r, function() return ns.ICON_CHOICES end,
             function() return s.icon end, function(k) s.icon = k; changed() end, 220)
     end)
     row(page, "Icon size", function(r)
