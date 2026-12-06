@@ -413,6 +413,10 @@ local function place_minimap_button(b)
 end
 
 function ns.Minimap_Update()
+    if ns.dbicon then
+        if ns.s.minimapHide then ns.dbicon:Hide(ADDON_NAME) else ns.dbicon:Show(ADDON_NAME) end
+        return
+    end
     local b = ns.minimapButton
     if not b then return end
     if ns.s.minimapHide then
@@ -423,7 +427,43 @@ function ns.Minimap_Update()
     end
 end
 
+local function minimap_click(button)
+    if button == "RightButton" then
+        ns.PrintStatus()
+    elseif ns.OpenOptions then
+        ns.OpenOptions()
+    end
+end
+
+-- When another addon has loaded LibDataBroker and LibDBIcon (Naowh, ElvUI,
+-- Titan Panel and others bundle them), register through them so minimap
+-- button collectors and broker bars pick the button up. Nothing is bundled here.
+local function register_dbicon()
+    local LDB = LibStub and LibStub("LibDataBroker-1.1", true)
+    local DBI = LibStub and LibStub("LibDBIcon-1.0", true)
+    if not (LDB and DBI) then return false end
+    local obj = LDB:NewDataObject(ADDON_NAME, {
+        type = "launcher",
+        text = ADDON_NAME,
+        icon = LOGO_ICON,
+        OnClick = function(_, button) minimap_click(button) end,
+        OnTooltipShow = function(tt) ns.FillTooltip(tt, "minimap") end,
+    })
+    if not obj then return false end
+    local db = rawget(ns.s, "minimapIcon")
+    if type(db) ~= "table" then
+        db = { minimapPos = ns.s.minimapAngle }
+        ns.s.minimapIcon = db
+    end
+    db.hide = ns.s.minimapHide and true or false
+    DBI:Register(ADDON_NAME, obj, db)
+    ns.dbicon = DBI
+    return true
+end
+
 function ns.Minimap_Create()
+    local ok, registered = pcall(register_dbicon)
+    if ok and registered then return end
     local b = CreateFrame("Button", "TransmuteReminderMinimapButton", Minimap)
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
@@ -443,13 +483,7 @@ function ns.Minimap_Create()
 
     b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-    b:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then
-            ns.PrintStatus()
-        elseif ns.OpenOptions then
-            ns.OpenOptions()
-        end
-    end)
+    b:SetScript("OnClick", function(_, button) minimap_click(button) end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         ns.FillTooltip(GameTooltip, "minimap")

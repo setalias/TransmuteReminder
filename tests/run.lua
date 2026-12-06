@@ -195,6 +195,7 @@ end
 check(#radios == 2, "menu lists both recipes in the Arcanite group: " .. #radios)
 check(radios[1].a() == true, "Arcanite is picked by default")
 check(buttons["Snooze 20 minutes"] and buttons["Dismiss"], "menu has snooze and dismiss")
+check(buttons["Snooze 1 hour"] and buttons["Stop reminding about Arcanite"], "menu has snooze 1 hour and stop reminding")
 try("pick water to air", function() radios[2].b() end)
 check(ns.GetPick("g:111") == 777 and ns.me.picks["g:111"] == 777, "pick saved")
 check(popup().sub.__text:find("Click to transmute: Item7082", 1, true), "box shows the new pick")
@@ -330,8 +331,21 @@ for _, fr in ipairs(M.frames) do
         boxes = boxes + 1
     end
 end
-check(buttons >= 8 and sliders >= 4 and checks >= 6 and boxes >= 2,
+check(buttons >= 4 and sliders >= 4 and checks >= 10 and boxes >= 2,
     string.format("widgets: %d buttons, %d sliders, %d checks, %d boxes", buttons, sliders, checks, boxes))
+-- dropdowns: Sound, Show, Icon, Font, Animation
+local dds = {}
+for _, fr in ipairs(M.frames) do if fr.__menuGen then dds[#dds + 1] = fr end end
+check(#dds == 5, "five dropdowns: " .. #dds)
+for _, dd in ipairs(dds) do
+    local radios = {}
+    local root = { CreateRadio = function(_, text, isSel, setSel) radios[#radios + 1] = { text = text, isSel = isSel, setSel = setSel } end }
+    try("dropdown menu", function() dd.__menuGen(dd, root) end)
+    check(#radios >= 3, "dropdown lists its choices")
+    try("dropdown pick", function() radios[#radios].setSel() end)
+    check(radios[#radios].isSel() == true, "dropdown pick is selected")
+end
+check(ns.s.animation == "none" and ns.s.font == "skurri", "dropdown picks saved")
 try("color picker", function() M.pickerInfo.swatchFunc(); M.pickerInfo.cancelFunc({ r = 1, g = 0, b = 0 }) end)
 try("open options", function() ns.OpenOptions() end)
 check(M.openedCategory == 7, "settings opened")
@@ -482,6 +496,39 @@ check(popup().__shown and popup().main.__text == "Check Item15846", "Salt Shaker
 M.opened = nil
 popup().__scripts["OnClick"](popup(), "LeftButton")
 check(not popup().__shown and M.opened == nil, "left-click dismisses an item reminder")
+
+-- ===== Stop reminding and snooze 1 hour =====
+ns.StopReminding("g:test", "Test")
+check(ns.s.disabled["g:test"] and printed("no more reminders for Test"), "stop reminding unticks the cooldown")
+ns.s.disabled["g:test"] = nil
+ns.Snooze(60)
+check(ns.snoozeUntil and ns.snoozeUntil - M.now() == 3600 and printed("snoozed for 1 hour"), "snooze 1 hour")
+ns.snoozeUntil = nil
+
+-- ===== LibDBIcon when another addon loaded it =====
+do
+    local registered, shown
+    local LDB = { NewDataObject = function(_, name, obj) obj.name = name; return obj end }
+    local DBI = {
+        Register = function(_, name, obj, db) registered = { name = name, obj = obj, db = db } end,
+        Hide = function() shown = false end,
+        Show = function() shown = true end,
+    }
+    M.install({ keepTime = true })
+    LibStub = function(lib) if lib == "LibDataBroker-1.1" then return LDB end if lib == "LibDBIcon-1.0" then return DBI end end
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    check(registered and registered.name == "TransmuteReminder" and ns.minimapButton == nil, "registered with LibDBIcon, no own button")
+    check(registered.db.minimapPos == 215 and registered.db.hide == false, "LibDBIcon gets the saved position")
+    M.printed = {}
+    registered.obj.OnClick(nil, "RightButton")
+    check(#M.printed > 0, "LibDBIcon right-click lists timers")
+    slash("minimap")
+    check(shown == false, "/tmr minimap hides the LibDBIcon button")
+    slash("minimap")
+    check(shown == true, "and shows it again")
+    LibStub = nil
+end
 
 -- ===== Long alt lists stay short =====
 local function alt(char, name) return { char = char, charKey = char .. "-R", key = name, name = "Transmute: " .. name, transmute = true } end

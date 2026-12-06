@@ -919,8 +919,9 @@ function ns.Dismiss()
     ns.Update()
 end
 
-function ns.Snooze()
-    local minutes = s.snoozeMinutes
+-- Snoozes for the given minutes, or the snooze setting.
+function ns.Snooze(minutes)
+    minutes = minutes or s.snoozeMinutes
     if not minutes or minutes <= 0 then
         ns.Dismiss()
         return
@@ -933,7 +934,15 @@ function ns.Snooze()
     ns.lastAlert = nil
     ns.Update()
     C_Timer.After(minutes * 60 + 1, ns.Update)
-    print_msg(string.format("snoozed for %d minutes.", minutes))
+    print_msg(string.format("snoozed for %s.", minutes == 60 and "1 hour" or (minutes .. " minutes")))
+end
+
+-- Stops reminding about one cooldown group (the checklist in the options).
+function ns.StopReminding(key, name)
+    s.disabled[key] = true
+    ns.Update()
+    if ns.Options_Refresh then ns.Options_Refresh() end
+    print_msg(string.format("no more reminders for %s. Turn it back on under Cooldowns in the options.", name))
 end
 
 -- One line: what is ready now, or the next cooldown to finish.

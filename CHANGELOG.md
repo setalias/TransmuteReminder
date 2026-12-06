@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Cleaner options page: alerts and when-to-show first, then clicks, cooldowns and look, with short one-line labels. Rarely used settings moved to Advanced at the bottom.
+- Real dropdowns for sound, display, icon, font and animation.
+- "Otherwise, left-click opens the recipe" is greyed out while left-click crafts.
+- Fewer buttons on the options page: Show reminder and Reset position. Scan, What's next and Clear stay available as /tmr commands.
+- Shift-right-click menu: Snooze 1 hour, and "Stop reminding about" each cooldown that's showing.
+- The minimap button works with minimap button collectors and broker bars (Naowh, ElvUI, Titan Panel and others) when one is installed.
+
 ## 1.1.1
 
 - The reminder tooltip no longer lists the transmutes you know.

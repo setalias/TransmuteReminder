@@ -10,14 +10,14 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Other profession cooldowns too.** Any recipe on cooldown, such as Primal Mooncloth, is tracked when you open that profession. Item cooldowns like the Salt Shaker are tracked while the item is in your bags.
 - **Alts.** Cooldowns are saved account-wide, so any character, even one without Alchemy, reminds you when an alchemist alt has something ready. Dismiss a reminder once and it's gone on every character.
 - **Click to craft.** When a cooldown is ready the reminder turns green and shows what it will craft, with the result item's icon. Left-click crafts it. If your profession window is closed, the first click opens it to the recipe and the second click crafts, then the window closes again.
-- **Pick your transmute.** Shift-right-click to choose which recipe to craft for each cooldown, for example Arcanite or Earth to Water. Your choice is remembered. The menu also has Snooze, Dismiss and Open profession.
+- **Pick your transmute.** Shift-right-click to choose which recipe to craft for each cooldown, for example Arcanite or Earth to Water. Your choice is remembered. The menu also has Snooze, Snooze 1 hour, Dismiss, Stop reminding about a cooldown, and Open profession.
 - **Reagent check.** If you're short on reagents the reminder turns red and lists what's missing, so you don't waste a click.
 - **Shortcuts.** Right-click snoozes (20 minutes by default), middle-click or Ctrl-click dismisses. Hover to see what each click does. Drag to move.
 - **Customizable.** Reminder text (up to 40 characters), text color, font, size, icon, background opacity, border, and a pulse or glow animation.
 - **Alerts.** Optional sound, repeat reminder, snooze length and chat message. The sound plays once per cooldown, not again after a reload.
 - **Stays out of the way.** Never reads or shows anything in combat. Optional hiding in instances or groups.
 - **Choose what to track.** A checklist in the options to turn off any cooldown, for example Iron to Gold if you only care about Arcanite.
-- Minimap button and AddOn Compartment entry: left-click opens the options (with a button to preview the reminder), right-click lists your timers in chat.
+- Minimap button (works with minimap button collectors like Naowh and ElvUI) and AddOn Compartment entry: left-click opens the options (with a button to preview the reminder), right-click lists your timers in chat.
 
 ## Getting started
 
