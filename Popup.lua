@@ -8,8 +8,8 @@ local ADDON_NAME, ns = ...
 local L = ns.L
 
 ns.ICON_CHOICES = {
-    { key = "recipe", name = "Matches the cooldown (automatic)" },
-    { key = "game", name = "Game recipe icon" },
+    { key = "recipe", name = "Recipe icon (automatic)" },
+    { key = "art", name = "Painted icon per cooldown" },
     { key = "ready", name = "Flask with sparkle", texture = "Interface\\AddOns\\TransmuteReminder\\media\\ready" },
     { key = "logo", name = "TransmuteReminder icon", texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
     { key = "alchemy", name = "Alchemy", texture = "Interface\\Icons\\Trade_Alchemy" },
@@ -155,18 +155,18 @@ function ns.IsGameIcon(texture)
     return type(texture) == "number" or (type(texture) == "string" and texture:find("^Interface\\Icons\\") ~= nil)
 end
 
--- Icon for a cooldown in lists (Timers page, countdown panel): the game's icon
--- when the "Game recipe icon" choice is picked, our artwork otherwise.
+-- Icon for a cooldown in lists (Timers page, countdown panel): our artwork
+-- when "Painted icon per cooldown" is picked, the game's icon otherwise.
 function ns.ListIcon(item)
-    if ns.s.icon == "game" and item and item.icon then return item.icon end
+    if ns.s.icon ~= "art" and item and item.icon then return item.icon end
     return ns.CooldownArt(item)
 end
 
 local function icon_texture(item, craft)
     local choice = find_choice(ns.ICON_CHOICES, ns.s.icon)
-    if choice.key == "game" then
+    if choice.key == "recipe" then
         return (craft and craft.icon) or (item and item.icon) or FALLBACK_ICON
-    elseif choice.key == "recipe" then
+    elseif choice.key == "art" then
         return ns.CooldownArt(item)
     end
     return choice.texture

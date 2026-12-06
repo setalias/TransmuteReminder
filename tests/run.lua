@@ -829,10 +829,11 @@ check(art({ key = "s:dedicated", name = "Dedicated Study" }) == "book", "Dedicat
 check(art({ key = "3", name = "Something" }) == "hourglass", "anything else shows the hourglass")
 check(ns.IsGameIcon("Interface\\Icons\\Trade_Alchemy") and ns.IsGameIcon(136240), "game icons recognised")
 check(not ns.IsGameIcon(ns.CooldownArt({ transmute = true })), "our artwork is not cropped")
-ns.s.icon = "game"
-check(ns.ListIcon({ icon = 136240, transmute = true }) == 136240, "game icon choice keeps the game's icon in lists")
 ns.s.icon = "recipe"
-check(ns.ListIcon({ icon = 136240, transmute = true }):find("cd_vial"), "automatic choice uses our artwork in lists")
+check(ns.ListIcon({ icon = 136240, transmute = true }) == 136240, "recipe icon choice keeps the game's icon in lists")
+ns.s.icon = "art"
+check(ns.ListIcon({ icon = 136240, transmute = true }):find("cd_vial"), "painted choice uses our artwork in lists")
+ns.s.icon = "recipe"
 
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
