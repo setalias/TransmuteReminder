@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.2
 
 - Transmutes show a new leaning vial with a clear background, so it looks clean on any frame color. Other cooldowns keep the game's icon.
 - Five painted icons to pick from under Look > Icon: flask, cloth, salt shaker, book and hourglass.
