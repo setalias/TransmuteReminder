@@ -226,6 +226,7 @@ local function init_db()
 
     s = setmetatable(acct.settings, { __index = ns.DEFAULTS })
     if type(rawget(s, "disabled")) ~= "table" then s.disabled = {} end
+    if type(rawget(s, "cdIcons")) ~= "table" then s.cdIcons = {} end   -- [groupKey] = icon choice for that cooldown
 
     mykey = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
     me = acct.chars[mykey] or {}
