@@ -274,10 +274,24 @@ function ns.OpenMenu(owner)
             end
         end
         root:CreateDivider()
-        if s.snoozeMinutes > 0 then
+        if s.snoozeMinutes > 0 and s.snoozeMinutes ~= 60 then
             root:CreateButton(string.format("Snooze %d minutes", s.snoozeMinutes), function() ns.Snooze() end)
         end
+        root:CreateButton("Snooze 1 hour", function() ns.Snooze(60) end)
         root:CreateButton("Dismiss", function() ns.Dismiss() end)
+        -- One "stop reminding" entry per cooldown that is showing.
+        local seen = {}
+        local alts = s.remindAlts and ns.ready_alts() or {}
+        for _, list in ipairs({ own, alts }) do
+            for _, it in ipairs(list) do
+                if not seen[it.key] then
+                    seen[it.key] = true
+                    local key, label = it.key, ns.short_label(it)
+                    root:CreateButton("Stop reminding about " .. ns.escape_pipes(label),
+                        function() ns.StopReminding(key, label) end)
+                end
+            end
+        end
         if #own > 0 then
             root:CreateButton("Open profession", function() ns.OpenProfession() end)
         end

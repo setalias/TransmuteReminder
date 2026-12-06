@@ -13,6 +13,7 @@ end
 function M.method(self, k, ...)
     local a = { ... }
     if k == "SetScript" then self.__scripts[a[1]] = a[2]; return end
+    if k == "SetupMenu" then self.__menuGen = a[1]; return end
     if k == "GetScript" then return self.__scripts[a[1]] end
     if k == "SetText" then self.__text = a[1]; return end
     if k == "GetText" then return self.__text end

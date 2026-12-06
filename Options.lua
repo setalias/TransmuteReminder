@@ -87,7 +87,8 @@ function ns.Options_Create()
         })
     end
 
-    local function check(label, get, set)
+    -- enabled (optional) greys the box out when it returns false.
+    local function check(label, get, set, enabled)
         local cb = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
         local fs = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
         fs:SetText(label)
@@ -101,7 +102,14 @@ function ns.Options_Create()
                 cb:SetPoint("TOPLEFT", X0 - 4, y)
                 return y - 28
             end,
-            refresh = function() cb:SetChecked(get() and true or false) end,
+            refresh = function()
+                cb:SetChecked(get() and true or false)
+                if enabled then
+                    local on = enabled() and true or false
+                    cb:SetEnabled(on)
+                    fs:SetFontObject(on and "GameFontHighlight" or "GameFontDisable")
+                end
+            end,
         })
     end
 
@@ -135,6 +143,38 @@ function ns.Options_Create()
             refresh = show,
         })
         return item
+    end
+
+    -- A label with Blizzard's standard dropdown beside it. Falls back to the
+    -- click-to-cycle button if the dropdown template is missing.
+    local function dropdown(label, list_fn, get, set)
+        local ok, dd = pcall(CreateFrame, "DropdownButton", nil, content, "WowStyle1DropdownTemplate")
+        if not ok or not dd or not dd.SetupMenu then
+            if ok and dd then dd:Hide() end
+            return cycle(label, list_fn, get, set)
+        end
+        local lbl = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        lbl:SetText(label)
+        dd:SetWidth(220)
+        dd:SetupMenu(function(_, root)
+            for _, c in ipairs(list_fn()) do
+                local key = c.key
+                root:CreateRadio(c.name, function() return get() == key end, function() set(key) end)
+            end
+        end)
+        return add({
+            dropdown = dd,
+            place = function(y)
+                lbl:ClearAllPoints()
+                lbl:SetPoint("TOPLEFT", X0, y - 6)
+                dd:ClearAllPoints()
+                dd:SetPoint("TOPLEFT", X0 + 110, y)
+                return y - 34
+            end,
+            refresh = function()
+                if dd.GenerateMenu then dd:GenerateMenu() end
+            end,
+        })
     end
 
     local function button_row(defs)
@@ -260,19 +300,55 @@ function ns.Options_Create()
         end,
     })
 
-    text_block("GameFontHighlight",
-        "Shows a reminder when a transmute or other profession cooldown is ready. No countdown bars. "
-        .. "Recipes that share a cooldown are grouped into one entry. "
-        .. "Item cooldowns like the Salt Shaker are tracked while the item is in your bags. "
-        .. "Cooldowns are shared across your characters, so any character can remind you when an alchemist alt is ready, "
-        .. "and dismissing a reminder dismisses it on every character. "
-        .. "Left-click the reminder to craft, right-click to snooze, Shift-right-click to choose which recipe to craft. Drag to move it.")
+    text_block("GameFontHighlight", "Reminds you when a transmute or other profession cooldown is ready.")
+
+    header("Alerts")
+    dropdown("Sound", function() return ns.available_sounds() end,
+        function() return s.sound end,
+        function(k) s.sound = k; ns.play_sound(k) end)
+    slider("Snooze length (minutes, 0 = dismiss)", 0, 60, 5,
+        function() return s.snoozeMinutes end,
+        function(v) s.snoozeMinutes = v end,
+        "%d")
+    slider("Repeat every (minutes, 0 = off)", 0, 30, 1,
+        function() return s.repeatMinutes end,
+        function(v) s.repeatMinutes = v end,
+        "%d")
+    check("Chat message when ready",
+        function() return s.chat end,
+        function(v) s.chat = v end)
+
+    header("When to show")
+    check("Hide in combat",
+        function() return s.hideCombat end,
+        function(v) s.hideCombat = v; ns.Update() end)
+    check("Hide in instances",
+        function() return s.hideInstance end,
+        function(v) s.hideInstance = v; ns.Update() end)
+    check("Hide in groups",
+        function() return s.hideGroup end,
+        function(v) s.hideGroup = v; ns.Update() end)
+    check("Remind about your other characters",
+        function() return s.remindAlts end,
+        function(v) s.remindAlts = v; ns.Update() end)
+    check("Minimap button",
+        function() return not s.minimapHide end,
+        function(v) s.minimapHide = not v; ns.Minimap_Update() end)
+
+    header("Clicks")
+    check("Left-click crafts",
+        function() return s.clickCrafts end,
+        function(v) s.clickCrafts = v; ns.awaitingCraft = nil; ns.Update(); refresh_all() end)
+    check("Otherwise, left-click opens the recipe",
+        function() return s.clickOpens end,
+        function(v) s.clickOpens = v end,
+        function() return not s.clickCrafts end)
 
     -- Cooldown checklist (rows are built from whatever has been recorded)
-    header("Cooldowns to remind about")
+    header("Cooldowns")
     local rows = {}
     local none = content:CreateFontString(nil, "ARTWORK", "GameFontDisable")
-    none:SetText("Nothing recorded yet. Open your Alchemy window on an alchemist.")
+    none:SetText("Nothing yet. Open your Alchemy window once on each alchemist.")
     local checklist = add({})
     checklist.refresh = function()
         local keys = ns.all_keys()
@@ -324,35 +400,28 @@ function ns.Options_Create()
         return y - n * 26 - 4
     end
 
-    header("Actions")
+    header("Look")
     button_row({
         { label = "Show reminder", width = 130, x = 0, onclick = function() ns.Preview() end },
-        { label = "Scan Alchemy window", width = 160, x = 140, onclick = function() ns.scan(true); refresh_all() end },
-        { label = "What's next", width = 120, x = 310, onclick = function() ns.WhatsNext() end },
+        { label = "Reset position", width = 130, x = 140, onclick = function() SlashCmdList["TRANSMUTEREMINDER"]("reset") end },
     })
-    button_row({
-        { label = "Reset position", width = 130, x = 0, onclick = function() SlashCmdList["TRANSMUTEREMINDER"]("reset") end },
-        { label = "Clear cooldowns", width = 160, x = 140, onclick = function()
-            SlashCmdList["TRANSMUTEREMINDER"]("clear")
-            refresh_all()
-        end },
-    })
-
-    header("Text and icon")
-    edit_row("Reminder text (up to " .. ns.MAX_MESSAGE_LENGTH .. " characters, press Enter to save)",
+    edit_row("Reminder text (press Enter to save)",
         function() return ns.get_message() end,
         function(text) ns.set_message(text) end,
         320, ns.MAX_MESSAGE_LENGTH,
-        { label = "Reset to default", width = 130, onclick = function() ns.set_message("default") end })
-    cycle("Show", function() return ns.DISPLAY_CHOICES end,
+        { label = "Default", width = 90, onclick = function() ns.set_message("default") end })
+    dropdown("Show", function() return ns.DISPLAY_CHOICES end,
         function() return s.display end,
         function(k) s.display = k; ns.Preview() end)
-    cycle("Icon", function() return ns.ICON_CHOICES end,
+    dropdown("Icon", function() return ns.ICON_CHOICES end,
         function() return s.icon end,
         function(k) s.icon = k; ns.Preview() end)
-    cycle("Font", function() return ns.FONT_CHOICES end,
+    dropdown("Font", function() return ns.FONT_CHOICES end,
         function() return s.font end,
         function(k) s.font = k; ns.Preview() end)
+    dropdown("Animation", function() return ns.ANIM_CHOICES end,
+        function() return s.animation end,
+        function(k) s.animation = k; ns.Preview() end)
 
     local swatch = content:CreateTexture(nil, "ARTWORK")
     swatch:SetSize(20, 20)
@@ -408,7 +477,6 @@ function ns.Options_Create()
         refresh = paint_swatch,
     })
 
-    header("Look")
     slider("Size", ns.MIN_SCALE, ns.MAX_SCALE, 0.1,
         function() return ns.get_scale() end,
         function(v) s.scale = v; ns.Popup_ApplyScale(); ns.Preview() end,
@@ -417,82 +485,26 @@ function ns.Options_Create()
         function() return s.bgAlpha end,
         function(v) s.bgAlpha = v; ns.Preview() end,
         "%.2f")
-    check("Show a border",
+    check("Border",
         function() return s.border end,
         function(v) s.border = v; ns.Preview() end)
-    cycle("Animation", function() return ns.ANIM_CHOICES end,
-        function() return s.animation end,
-        function(k) s.animation = k; ns.Preview() end)
-    check("Lock position (stops dragging)",
+    check("Lock position",
         function() return s.locked end,
         function(v) s.locked = v end)
 
-    header("Alerts")
-    cycle("Sound", function() return ns.available_sounds() end,
-        function() return s.sound end,
-        function(k) s.sound = k; ns.play_sound(k) end)
-    slider("Repeat every (minutes, 0 = never)", 0, 30, 1,
-        function() return s.repeatMinutes end,
-        function(v) s.repeatMinutes = v end,
-        "%d")
-    slider("Snooze length when you right-click the reminder (minutes, 0 = dismiss)", 0, 60, 5,
-        function() return s.snoozeMinutes end,
-        function(v) s.snoozeMinutes = v end,
-        "%d")
-    check("Also print a chat message when ready",
-        function() return s.chat end,
-        function(v) s.chat = v end)
-
-    header("When to show")
-    check("Hide in combat (recommended)",
-        function() return s.hideCombat end,
-        function(v) s.hideCombat = v; ns.Update() end)
-    check("Hide in instances",
-        function() return s.hideInstance end,
-        function(v) s.hideInstance = v; ns.Update() end)
-    check("Hide while in a group",
-        function() return s.hideGroup end,
-        function(v) s.hideGroup = v; ns.Update() end)
-    check("Remind about cooldowns ready on other characters",
-        function() return s.remindAlts end,
-        function(v) s.remindAlts = v; ns.Update() end)
-    check("Left-click crafts the chosen recipe (the first click opens the profession if it's closed)",
-        function() return s.clickCrafts end,
-        function(v) s.clickCrafts = v; ns.awaitingCraft = nil; ns.Update() end)
-    check("When crafting is off, left-click opens the recipe",
-        function() return s.clickOpens end,
-        function(v) s.clickOpens = v end)
-    check("Show the minimap button",
-        function() return not s.minimapHide end,
-        function(v) s.minimapHide = not v; ns.Minimap_Update() end)
-
-    header("Manual cooldown")
-    edit_row("Hours to use when the game doesn't report a cooldown",
+    header("Advanced")
+    edit_row("Hours to assume when the game shows no cooldown",
         function() return tostring(s.hours) end,
         function(text)
             local n = tonumber(text)
             if n and n > 0 then s.hours = n end
         end,
         60, 5)
-
-    header("Commands")
     text_block("GameFontHighlight",
-        "/tmr    Show every tracked cooldown, including your other characters\n"
-        .. "/tmr options    Open this panel\n"
-        .. "/tmr test    Show the reminder now\n"
-        .. "/tmr scan    Scan the open Alchemy window and list each transmute with its time left\n"
-        .. "/tmr whatsnext    Show the next cooldown to finish (your alts' if this character has none)\n"
-        .. "/tmr reset    Reset the reminder position\n"
-        .. "/tmr clear    Clear this character's stored cooldowns\n"
-        .. "/tmr lock, /tmr unlock    Lock or unlock the position\n"
-        .. "/tmr minimap    Show or hide the minimap button\n"
-        .. "/tmr message <text>    Set the reminder text, or /tmr message default\n"
-        .. "/tmr scale <n>    Set the size from " .. ns.MIN_SCALE .. " to " .. ns.MAX_SCALE .. ", or /tmr scale default\n"
-        .. "/tmr hours <n>    Set the manual cooldown in hours\n"
-        .. "/tmr alts    List cooldowns recorded on other characters\n"
-        .. "/tmr forget <name>    Remove a character you no longer play\n"
-        .. "/tmr debug [on|off]    Print diagnostic info; on also shows recipe IDs and raw values")
-
+        "/tmr  your timers and every command\n"
+        .. "/tmr test  preview the reminder\n"
+        .. "/tmr scan  read the open Alchemy window\n"
+        .. "/tmr options  open this page")
 
     -- Status goes last, after the settings.
     header("Status")
