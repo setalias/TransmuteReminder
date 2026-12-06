@@ -62,7 +62,7 @@ ns.DEFAULTS = {
     borderColor = { 1, 1, 1 },
     iconSize = 28,
     iconPos = "left",          -- left | right | top
-    iconZoom = false,
+    iconZoom = true,           -- crop the icon's built-in border
     layout = "stacked",        -- stacked | compact
     grow = "down",             -- down | up
     idleAlpha = 1,             -- opacity after 5 seconds without the mouse; 1 = never dim
