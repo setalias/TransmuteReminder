@@ -4,7 +4,7 @@ math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 local realprint = print
 local M = require("mock")
 
-local FILES = { "Core.lua", "Craft.lua", "Popup.lua", "Options.lua", "Settings.lua" }
+local FILES = { "Locale.lua", "Core.lua", "Craft.lua", "Popup.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
@@ -676,6 +676,149 @@ for _, l in ipairs(M.tooltipLines) do if l:find("click", 1, true) or l:find("Cli
 check(hints == 3, "three click lines in the reminder tooltip: " .. hints)
 local tip = table.concat(M.tooltipLines, "\n")
 check(tip:find("Right-click: snooze 20 minutes", 1, true) and tip:find("Shift-right-click", 1, true), "tooltip names the clicks")
+
+-- ===== Opt-in extras =====
+M.install()
+TransmuteReminderAccountDB = nil
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+check(ns.s.earlyWarn == 0 and not ns.s.loginSummary and not ns.s.panel, "noisy extras are off by default")
+check(ns.s.brokerText and ns.s.altDim and ns.s.dedicatedStudy and ns.s.reagentCheck, "quiet extras are on by default")
+scan({ [111] = 7200 + 600, [222] = 3600 * 3 })
+
+-- broker text and summary
+check(ns.BrokerText() == "Next 2h 10m", "broker text before anything is ready: " .. ns.BrokerText())
+check(ns.SummaryLine():find("Next: Arcanite in 2h 10m", 1, true), "summary names the next cooldown")
+slash("summary")
+check(printed("Next: Arcanite"), "/tmr summary")
+
+-- early warning: off by default, one line once on
+M.printed = {}
+ns.Update()
+check(not printed("heads-up"), "no heads-up while off")
+ns.s.earlyWarn = 3600
+ns.Update()
+M.advance(7200); M.runTimers(); ns.Update()
+check(printed("heads-up: Arcanite in"), "heads-up an hour before")
+M.printed = {}
+ns.Update()
+check(not printed("heads-up"), "heads-up only once")
+ns.s.earlyWarn = 0
+
+M.advance(700); M.runTimers()
+check(ns.BrokerText():find("^1 ready, next ") ~= nil, "broker text with one ready: " .. ns.BrokerText())
+local text
+local obj = { }
+ns.ldbObject = obj
+ns.Broker_Update()
+text = obj.text
+check(text == ns.BrokerText(), "broker object gets the text")
+ns.s.brokerText = false
+ns.Broker_Update()
+check(obj.text == "TransmuteReminder", "broker text off shows the name")
+ns.s.brokerText = true
+ns.ldbObject = nil
+
+-- countdown panel: off by default, shown when on
+local pnl = _G.TransmuteReminderPanel
+check(pnl and not pnl.__shown, "panel hidden by default")
+ns.s.panel = true; ns.Update()
+check(pnl.__shown, "panel shown when turned on")
+ns.s.panel = false; ns.Update()
+check(not pnl.__shown, "panel hidden again")
+
+-- ignore by name
+ns.s.ignore = "iron, nothing"
+check(not has_key(ns.own_items(), "g:222") and has_key(ns.own_items(), "g:111"), "ignored cooldown left out")
+check(ns.is_ignored("Transmute: Iron to Gold") and not ns.is_ignored("Primal Mooncloth"), "ignore matches part of a name")
+ns.s.ignore = ""
+
+-- dimmer when only alts are ready
+ns.Dismiss()
+ns.Popup_Set({ own = {}, alts = { { char = "Bob", charKey = "Bob-R", key = "x", name = "Transmute: Arcanite", transmute = true } }, altOnly = true })
+check(popup().altOnly == true, "alt-only reminder is quieter")
+ns.Popup_Set(nil)
+
+-- Dedicated Study
+M.spells[5000] = "Dedicated Study"
+M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 5000)
+M.advance(2); M.runTimers()
+local ds = ns.me.cooldowns[ns.DEDICATED_KEY]
+check(ds and math.abs(ds.expiry - (M.now() - 0.5 + 23 * 3600)) < 5 and ns.me.dedicatedID == 5000, "Dedicated Study tracked for 23 hours")
+check(has_key(ns.own_items(), ns.DEDICATED_KEY), "Dedicated Study listed")
+ns.s.dedicatedStudy = false
+check(not has_key(ns.own_items(), ns.DEDICATED_KEY), "Dedicated Study hidden when tracking is off")
+ns.s.dedicatedStudy = true
+slash("scan")
+check(ns.me.cooldowns[ns.DEDICATED_KEY] ~= nil, "a scan keeps Dedicated Study")
+
+-- cleanup of dropped professions
+ns.me.recipes[9999] = { name = "Old", group = "g:9999" }
+ns.me.cooldowns["g:9999"] = { name = "Old", expiry = M.now() + 100 }
+C_TradeSkillUI.IsRecipeProfessionLearned = function(id) return id ~= 9999 end
+M.printed = {}
+check(ns.CleanupRecipes(true) == 1 and ns.me.cooldowns["g:9999"] == nil, "dropped profession cleaned up")
+check(printed("removed 1 recipes"), "cleanup says what it did")
+C_TradeSkillUI.IsRecipeProfessionLearned = nil
+
+-- reagents across characters
+ns.me.recipes[111].reagents = { { itemID = 12360, count = 1 }, { itemID = 12363, count = 1 } }
+M.bags[12360] = 0; M.bags[12363] = 4
+ns.Reagents_Count()
+check(ns.me.items[12360] == 0 and ns.me.items[12363] == 4, "reagents counted")
+ns.acct.chars["Bob-Area 52"] = { cooldowns = {}, recipes = {}, items = { [12360] = 3 }, lastSeen = M.now() }
+local needs = ns.ReagentNeeds()
+check(#needs == 1 and needs[1].char == "Ayla" and needs[1].donors[1].char == "Bob", "Ayla short of 12360, Bob has spares")
+check(not ns.CanMail(needs[1]), "can't mail to yourself")
+-- Bob at the mailbox can mail it
+local bobNeed = { charKey = "Ayla-Area 52", char = "Ayla", itemID = 12363, name = "Item12363", need = 1, have = 0,
+    donors = { { charKey = ns.mykey, char = "Ayla", count = 4 } } }
+check(not ns.CanMail(bobNeed), "no mailing to this character")
+M.fire(ns, "MAIL_SHOW")
+check(ns.mailOpen, "mailbox seen")
+M.fire(ns, "MAIL_CLOSED")
+check(not ns.mailOpen, "mailbox closed")
+ns.s.reagentCheck = false
+check(#ns.ReagentNeeds() == 0, "reagent check off lists nothing")
+ns.s.reagentCheck = true
+
+-- the new settings pages draw
+M.fire(ns, "MAIL_SHOW")
+try("characters page", function() ns.Settings_Open("characters"); ns.Settings_Refresh() end)
+try("panel page", function() ns.Settings_Open("panel") end)
+try("alerts page", function() ns.Settings_Open("alerts") end)
+M.fire(ns, "MAIL_CLOSED")
+_G.TransmuteReminderSettings:Hide()
+
+-- forgetting old characters at login
+ns.acct.chars["Old-Area 52"] = { cooldowns = {}, lastSeen = M.now() - 100 * 86400 }
+ns.s.autoForget = true
+M.install({ keepTime = true })
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+check(ns.acct.chars["Old-Area 52"] == nil and ns.acct.chars["Bob-Area 52"] ~= nil, "characters unseen for 90 days forgotten")
+ns.s.autoForget = false
+
+-- login summary prints when on
+ns.s.loginSummary = true
+M.install({ keepTime = true })
+ns = M.load(FILES)
+M.fire(ns, "PLAYER_LOGIN")
+M.printed = {}
+M.advance(7); M.runTimers()
+check(printed("ready") or printed("Next:"), "login summary printed")
+ns.s.loginSummary = false
+
+-- translations: every translated string keeps its %s/%d placeholders
+for loc, t in pairs(ns.LOCALES) do
+    for en, tr in pairs(t) do
+        local a, b = {}, {}
+        for p in en:gmatch("%%[sd]") do a[#a + 1] = p end
+        for p in tr:gmatch("%%[sd]") do b[#b + 1] = p end
+        check(table.concat(a) == table.concat(b), loc .. " placeholders for " .. en)
+    end
+end
+check(ns.L["Check transmutes"] == "Check transmutes", "English falls back to the key")
 
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

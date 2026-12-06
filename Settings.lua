@@ -515,6 +515,225 @@ builders.alerts = function(page)
     row(page, "Remind about your other characters", function(r)
         return checkbox(r, function() return s.remindAlts end, function(v) s.remindAlts = v; ns.Update() end)
     end)
+    row(page, "Quieter when only alts are ready", function(r)
+        return checkbox(r, function() return s.altDim end, function(v) s.altDim = v; ns.Update() end)
+    end, "Dimmer and still, since you can't craft it here.")
+
+    section(page, "Extra heads-ups")
+    row(page, "Heads-up before ready", function(r)
+        return dropdown(r, function() return ns.EARLY_CHOICES end,
+            function() return s.earlyWarn end, function(k) s.earlyWarn = k end, 160)
+    end, "One chat line per cooldown. Off by default.")
+    row(page, "Summary at login", function(r)
+        return checkbox(r, function() return s.loginSummary end, function(v) s.loginSummary = v end)
+    end, "One chat line: what's ready and what's next, on every character.")
+
+    section(page, "What to track")
+    row(page, "Dedicated Study", function(r)
+        return checkbox(r, function() return s.dedicatedStudy end, function(v) s.dedicatedStudy = v; ns.Update() end)
+    end, "The 23 hour legacy perk. Picked up the next time you use it.")
+    row(page, "Ignore cooldowns named", function(r)
+        return editbox(r, 220, 200, function() return s.ignore or "" end, function(t)
+            s.ignore = t
+            ns.Update()
+            refresh_all()
+        end)
+    end, "Part of a name is enough. Separate with commas. Press Enter.")
+end
+
+builders.panel = function(page)
+    local s = ns.s
+    section(page, "Countdown panel")
+    row(page, "Show the countdown panel", function(r)
+        return checkbox(r, function() return s.panel end, function(v) s.panel = v; ns.Update() end)
+    end, "A small always-on list of every cooldown and its time left.")
+    row(page, "Include alts", function(r)
+        return checkbox(r, function() return s.panelAlts end, function(v) s.panelAlts = v; ns.Update() end,
+            function() return s.panel end)
+    end)
+    row(page, "Lock the panel", function(r)
+        return checkbox(r, function() return s.panelLocked end, function(v) s.panelLocked = v end,
+            function() return s.panel end)
+    end)
+    row(page, "Panel position", function(r)
+        return flat_button(r, "Reset", 90, function() if ns.Panel_ResetPosition then ns.Panel_ResetPosition() end end)
+    end)
+
+    section(page, "Broker bars")
+    row(page, "Show timers as broker text", function(r)
+        return checkbox(r, function() return s.brokerText end, function(v) s.brokerText = v; ns.Update() end)
+    end, "Titan Panel, ElvUI and other broker bars show \"2 ready, next 3h 10m\".")
+end
+
+builders.characters = function(page)
+    local s = ns.s
+    local pool = { needs = {}, chars = {} }
+    local dyn = {}   -- texts and rows placed by show()
+
+    section(page, "Reagents")
+    row(page, "Check reagents across characters", function(r)
+        return checkbox(r, function() return s.reagentCheck end, function(v)
+            s.reagentCheck = v
+            if v and ns.Reagents_Count then ns.Reagents_Count() end
+            refresh_all()
+        end)
+    end, "Each character counts its bags and bank when you log in on it.")
+    local startY = page.y
+
+    local function label(key, size, color)
+        local fs = dyn[key]
+        if not fs then
+            fs = text(page.content, size, color)
+            dyn[key] = fs
+        end
+        return fs
+    end
+
+    local function need_row(i)
+        local r = pool.needs[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, page.content)
+        r:SetHeight(ROW_H)
+        local bg = tex(r, C.row)
+        bg:SetAllPoints()
+        r.text = text(r, 13, C.text)
+        r.text:SetPoint("LEFT", 10, 6)
+        r.note = text(r, 11, C.dim)
+        r.note:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
+        r.mail = flat_button(r, "Mail", 70, function()
+            if r.need and ns.MailReagent(r.need) then refresh_all() end
+        end)
+        r.mail:SetPoint("RIGHT", -10, 0)
+        pool.needs[i] = r
+        return r
+    end
+
+    local function char_row(i)
+        local r = pool.chars[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, page.content)
+        r:SetHeight(ROW_H)
+        local bg = tex(r, C.row)
+        bg:SetAllPoints()
+        r.text = text(r, 13, C.text)
+        r.text:SetPoint("LEFT", 10, 6)
+        r.note = text(r, 11, C.dim)
+        r.note:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
+        r.forget = flat_button(r, "Forget", 80, function()
+            if r.ckey and r.ckey ~= ns.mykey then
+                ns.acct.chars[r.ckey] = nil
+                ns.prune_flags()
+                ns.Update()
+                refresh_all()
+            end
+        end)
+        r.forget:SetPoint("RIGHT", -10, 0)
+        pool.chars[i] = r
+        return r
+    end
+
+    local function place(r, y)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", 0, -y)
+        r:SetPoint("TOPRIGHT", 0, -y)
+        r:Show()
+    end
+
+    local extras = CreateFrame("Frame", nil, page.content)
+    extras:SetHeight(ROW_H * 2 + 4)
+    row({ content = extras, y = 0 }, "Forget characters not seen in 90 days", function(r)
+        return checkbox(r, function() return s.autoForget end, function(v) s.autoForget = v end)
+    end, "Checked at login. Useful after deleting characters.")
+    row({ content = extras, y = ROW_H + 2 }, "Recipes from dropped professions", function(r)
+        return flat_button(r, "Clean up", 90, function() ns.CleanupRecipes(true); refresh_all() end)
+    end, "Also happens on its own when you open a profession.")
+
+    local function show()
+        local y = startY
+        -- Reagents
+        local needs = ns.ReagentNeeds and ns.ReagentNeeds() or {}
+        local info = label("needsInfo", 12, C.dim)
+        info:ClearAllPoints()
+        info:SetPoint("TOPLEFT", 10, -(y + 4))
+        info:SetPoint("RIGHT", page.content, "RIGHT", -10, 0)
+        if not s.reagentCheck then
+            info:SetText("Turned off.")
+        elseif #needs == 0 then
+            info:SetText("Nobody is short of reagents for their next craft.")
+        elseif ns.mailOpen then
+            info:SetText("At the mailbox: Mail attaches the item and fills in the name.")
+        else
+            info:SetText("Visit a mailbox on a character with spares to mail them.")
+        end
+        y = y + 26
+        for i, need in ipairs(needs) do
+            local r = need_row(i)
+            r.need = need
+            r.text:SetText(string.format("%s needs %d %s", need.char, need.need - need.have, need.name))
+            local donors = {}
+            for _, d in ipairs(need.donors) do donors[#donors + 1] = d.char .. " (" .. d.count .. ")" end
+            r.note:SetText(string.format("For %s. Has %d. %s", need.cooldown, need.have,
+                #donors > 0 and ("Spares: " .. ns.short_list(donors, 3)) or "No spares on other characters."))
+            local can = ns.CanMail(need)
+            r.mail:SetShown(can)
+            place(r, y)
+            y = y + ROW_H + 2
+        end
+        for i = #needs + 1, #pool.needs do pool.needs[i]:Hide() end
+
+        -- Saved characters
+        y = y + 10
+        local head = label("charsHead", 11, C.gold)
+        head:SetText("SAVED CHARACTERS")
+        head:ClearAllPoints()
+        head:SetPoint("TOPLEFT", 4, -(y + 14))
+        local line = dyn.charsLine
+        if not line then
+            line = tex(page.content, C.line, "ARTWORK")
+            line:SetHeight(1)
+            dyn.charsLine = line
+        end
+        line:ClearAllPoints()
+        line:SetPoint("TOPLEFT", 0, -(y + 30))
+        line:SetPoint("TOPRIGHT", 0, -(y + 30))
+        y = y + 36
+
+        local list, now = {}, GetServerTime()
+        for ckey, c in pairs(ns.acct.chars) do list[#list + 1] = { ckey = ckey, c = c } end
+        table.sort(list, function(a, b)
+            if (a.ckey == ns.mykey) ~= (b.ckey == ns.mykey) then return a.ckey == ns.mykey end
+            return a.ckey < b.ckey
+        end)
+        for i, it in ipairs(list) do
+            local r = char_row(i)
+            r.ckey = it.ckey
+            local n = 0
+            for _ in pairs(type(it.c.cooldowns) == "table" and it.c.cooldowns or {}) do n = n + 1 end
+            r.text:SetText(ns.escape_pipes(it.ckey) .. (it.ckey == ns.mykey and "  (this character)" or ""))
+            local seen
+            if it.ckey == ns.mykey then
+                seen = "online now"
+            elseif type(it.c.lastSeen) == "number" then
+                local days = math.floor((now - it.c.lastSeen) / 86400)
+                seen = days < 1 and "seen today" or string.format("seen %d days ago", days)
+            else
+                seen = "not seen since this was added"
+            end
+            r.note:SetText(string.format("%d cooldowns, %s", n, seen))
+            r.forget:SetShown(it.ckey ~= ns.mykey)
+            place(r, y)
+            y = y + ROW_H + 2
+        end
+        for i = #list + 1, #pool.chars do pool.chars[i]:Hide() end
+
+        extras:ClearAllPoints()
+        extras:SetPoint("TOPLEFT", 0, -(y + 8))
+        extras:SetPoint("TOPRIGHT", 0, -(y + 8))
+        page.content:SetHeight(y + 8 + ROW_H * 2 + 20)
+    end
+
+    refreshers[#refreshers + 1] = show
+    page.onShow = show
 end
 
 builders.look = function(page)
@@ -700,6 +919,8 @@ local PAGE_LIST = {
     { key = "timers", label = "Timers", title = "Timers", subtitle = "Every cooldown on every character." },
     { key = "alerts", label = "Alerts", title = "Alerts", subtitle = "Sound, snooze and when the reminder shows." },
     { key = "look", label = "Look", title = "Look", subtitle = "How the reminder looks. It stays on screen while you edit." },
+    { key = "panel", label = "Panel", title = "Panel", subtitle = "An always-on countdown list and broker text." },
+    { key = "characters", label = "Characters", title = "Characters", subtitle = "Reagents across characters, and saved characters." },
     { key = "more", label = "Clicks and more", title = "Clicks and more", subtitle = "Clicks, the minimap button and commands." },
 }
 
