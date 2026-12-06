@@ -37,7 +37,6 @@ local function row(i)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(14, 14)
     r.icon:SetPoint("LEFT")
-    r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.time = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.time:SetPoint("RIGHT")
     r.time:SetJustifyH("RIGHT")
@@ -68,7 +67,9 @@ function ns.Panel_Update()
     local n = math.min(#list, MAX_ROWS)
     for i = 1, n do
         local it, r = list[i], row(i)
-        r.icon:SetTexture(it.icon or "Interface\\AddOns\\TransmuteReminder\\media\\icon")
+        local icon = ns.ListIcon(it)
+        r.icon:SetTexture(icon)
+        if ns.IsGameIcon(icon) then r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else r.icon:SetTexCoord(0, 1, 0, 1) end
         local label = ns.short_label(it)
         if it.char then label = label .. " |cff999999" .. it.char .. "|r" end
         r.name:SetText(label)

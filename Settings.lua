@@ -508,7 +508,7 @@ builders.timers = function(page)
                 rows[i] = r
             end
             r.key = it.key
-            r.icon:SetTexture(it.icon or (MEDIA .. "icon"))
+            r.icon:SetTexture(ns.ListIcon(it))
             r.name:SetText(ns.escape_pipes(ns.short_label(it)))
             r.char:SetText(it.char ~= "" and ns.escape_pipes(it.char) or "")
             if it.ready then
@@ -908,7 +908,7 @@ builders.look = function(page)
             function(v) s.iconSize = v; changed() end, "%d")
     end)
     pick(ns.ICON_POS_CHOICES, "iconPos", 200, nil, "Position")
-    toggle("Zoom in", "iconZoom", "Crops the icon's built-in border for a cleaner look.")
+    toggle("Zoom in", "iconZoom", "Crops the border on the game's own icons.")
 
     section(page, "Animation")
     pick(ns.ANIM_CHOICES, "animation", nil, nil, "Animation")
