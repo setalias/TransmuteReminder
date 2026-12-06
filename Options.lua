@@ -12,6 +12,7 @@ function ns.Options_Create()
         error("the Settings API is not available on this client")
     end
     local panel = CreateFrame("Frame")
+    panel:Hide()   -- created hidden, or Settings' first open skips OnShow
     panel.name = ADDON_NAME
 
     local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
