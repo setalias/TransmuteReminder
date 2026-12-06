@@ -17,3 +17,4 @@ ignore:
   - THIRD_PARTY_NOTICES.md
   - media/logo.png
   - media/logo.svg
+  - media/wordmark.png
