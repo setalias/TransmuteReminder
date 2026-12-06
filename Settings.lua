@@ -1,11 +1,11 @@
 -- TransmuteReminder: the settings window.
 --
--- A standalone window (not Blizzard's settings panel): the wordmark and page
+-- A standalone window (not Blizzard's settings panel): the banner and page
 -- list on the left, the selected page's title and settings on the right. Six
 -- pages: Timers, Alerts, Look, Panel, Characters, Clicks and more. Opens from
 -- the minimap button, /tmr options and the AddOn Compartment. Everything is
 -- drawn here with flat
--- textures; media/ holds the check mark, chevron, close X, slider dot, fade and wordmark.
+-- textures; media/ holds the check mark, chevron, close X, slider dot, fade and banner.
 --
 -- Pages are built the first time they are shown. Each control registers a
 -- refresh function, run whenever its page is shown or a setting changes.
@@ -1066,9 +1066,9 @@ local function create()
     end
     if UISpecialFrames then table.insert(UISpecialFrames, "TransmuteReminderSettings") end
 
-    -- Layout: a left column with the wordmark on top and the page list under
+    -- Layout: a left column with the banner on top and the page list under
     -- it, and a right side whose top band shows the selected page's title.
-    -- The right side and the page list have solid backgrounds; the wordmark
+    -- The right side and the page list have solid backgrounds; the banner
     -- block fades from 20% on the left to solid, so the game shows through.
     local bg = tex(win, C.bg)
     bg:SetPoint("TOPLEFT", NAV_W, 0)
@@ -1085,7 +1085,7 @@ local function create()
         end)
     end
 
-    -- Wordmark block, top left (drag handle)
+    -- Banner block, top left (drag handle)
     local brand = CreateFrame("Frame", nil, win)
     brand:SetPoint("TOPLEFT")
     brand:SetSize(NAV_W, HEADER_H)
@@ -1098,13 +1098,12 @@ local function create()
     else
         bfade:SetColorTexture(hp[1], hp[2], hp[3], 0.6)
     end
-    -- Wordmark: 508x71 drawn (slanted) in the top left of a 512x128 texture.
+    -- Banner: 512x127 in a 512x128 texture, fitted inside the block.
     local name = brand:CreateTexture(nil, "ARTWORK")
-    name:SetTexture(MEDIA .. "wordmark")
-    name:SetTexCoord(0, 508 / 512, 0, 71 / 128)
-    local wmW = NAV_W - 24
-    local wmH = math.min(HEADER_H - 16, wmW * 71 / 508)
-    name:SetSize(wmH * 508 / 71, wmH)
+    name:SetTexture(MEDIA .. "banner")
+    name:SetTexCoord(0, 1, 0, 127 / 128)
+    local bh = math.min(HEADER_H - 12, (NAV_W - 20) * 127 / 512)
+    name:SetSize(bh * 512 / 127, bh)
     name:SetPoint("CENTER", 0, 0)
     local bline = tex(brand, C.gold, "ARTWORK")
     bline:SetHeight(1)
@@ -1144,7 +1143,7 @@ local function create()
     close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3], 0.45) end)
     close:SetScript("OnClick", function() win:Hide() end)
 
-    -- Left column: the page list under the wordmark
+    -- Left column: the page list under the banner
     local nav = CreateFrame("Frame", nil, win)
     nav:SetPoint("TOPLEFT", 0, -HEADER_H)
     nav:SetPoint("BOTTOMLEFT", 0, 0)
