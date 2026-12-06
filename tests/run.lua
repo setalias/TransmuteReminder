@@ -820,20 +820,14 @@ for loc, t in pairs(ns.LOCALES) do
 end
 check(ns.L["Check transmutes"] == "Check transmutes", "English falls back to the key")
 
--- cooldown artwork: our own picture per kind of cooldown
-local art = function(it) return (ns.CooldownArt(it):match("cd_(%w+)$")) end
-check(art({ key = "1", name = "Transmute: Arcanite", transmute = true }) == "vial", "transmute shows the vial")
-check(art({ key = "2", name = "Mooncloth" }) == "cloth", "Mooncloth shows the cloth")
-check(art({ key = "i:15846", name = "Salt Shaker" }) == "salt", "salt shaker shows the shaker")
-check(art({ key = "s:dedicated", name = "Dedicated Study" }) == "book", "Dedicated Study shows the book")
-check(art({ key = "3", name = "Something" }) == "hourglass", "anything else shows the hourglass")
+-- icons: the vial for transmutes, the game's icon otherwise; painted icons only when picked
+check(ns.ListIcon({ icon = 136240, transmute = true }) == ns.TRANSMUTE_ICON, "transmutes show the vial")
+check(ns.ListIcon({ icon = 136240, name = "Mooncloth" }) == 136240, "other cooldowns keep the game's icon")
 check(ns.IsGameIcon("Interface\\Icons\\Trade_Alchemy") and ns.IsGameIcon(136240), "game icons recognised")
-check(not ns.IsGameIcon(ns.CooldownArt({ transmute = true })), "our artwork is not cropped")
-ns.s.icon = "recipe"
-check(ns.ListIcon({ icon = 136240, transmute = true }) == 136240, "recipe icon choice keeps the game's icon in lists")
-ns.s.icon = "art"
-check(ns.ListIcon({ icon = 136240, transmute = true }):find("cd_vial"), "painted choice uses our artwork in lists")
-ns.s.icon = "recipe"
+check(not ns.IsGameIcon(ns.TRANSMUTE_ICON), "our vial is not cropped")
+local painted = 0
+for _, c in ipairs(ns.ICON_CHOICES) do if c.key:find("^p_") and c.texture then painted = painted + 1 end end
+check(painted == 5, "five painted icons to pick from")
 
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
