@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - Settings window: new hourglass banner at the top of the left column, the page title in the header on the right, and smaller, tidier text.
 
