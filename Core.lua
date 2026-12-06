@@ -403,10 +403,6 @@ function ns.PrintStatus()
     for _, line in ipairs(ns.StatusLines()) do print_msg(line) end
 end
 
-function ns.KnownTransmutes()
-    return me.transmutes or {}
-end
-
 function ns.set_cooldown(key, name, expiry, source, extra, quiet)
     local e = me.cooldowns[key] or {}
     e.name = name

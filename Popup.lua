@@ -102,14 +102,6 @@ function ns.FillTooltip(tt, mode)
     for _, line in ipairs(ns.StatusLines()) do
         tt:AddLine(line, 1, 1, 1, true)
     end
-    local known = ns.KnownTransmutes()
-    if #known > 0 then
-        local shown = {}
-        for i = 1, math.min(#known, 8) do shown[i] = known[i] end
-        local more = #known > 8 and string.format(" and %d more", #known - 8) or ""
-        tt:AddLine(" ")
-        tt:AddLine("Transmutes you know: " .. table.concat(shown, ", ") .. more, 0.7, 0.7, 0.7, true)
-    end
     tt:AddLine(" ")
     -- What each click does.
     local s = ns.s
