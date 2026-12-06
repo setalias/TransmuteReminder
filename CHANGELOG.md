@@ -1,9 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- The reminder's icon has soft rounded edges and its built-in border cropped, so it blends into the frame instead of sitting on it as a square.
-
 ## 2.0.1
 
 - Settings window: new hourglass banner at the top of the left column, the page title in the header on the right, and smaller, tidier text.
