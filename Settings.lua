@@ -46,6 +46,18 @@ local function tex(parent, color, layer)
     return t
 end
 
+-- A texture that fades from color on the left to clear on the right.
+local function fade(parent, color, layer)
+    local t = tex(parent, { 1, 1, 1, 1 }, layer)
+    local r, g, b, a = color[1], color[2], color[3], color[4] or 1
+    if t.SetGradient and CreateColor then
+        t:SetGradient("HORIZONTAL", CreateColor(r, g, b, a), CreateColor(r, g, b, 0))
+    else
+        t:SetColorTexture(r, g, b, a * 0.5)
+    end
+    return t
+end
+
 -- A 1px outline drawn with four textures; returns a function to recolor it.
 local function outline(f, color)
     local edges = {}
@@ -734,13 +746,13 @@ local function create()
         b:SetHeight(36)
         b:SetPoint("TOPLEFT", 0, -(12 + (i - 1) * 38))
         b:SetPoint("TOPRIGHT", -1, -(12 + (i - 1) * 38))
-        local sel = tex(b, { C.accent[1], C.accent[2], C.accent[3], 0.22 })
+        local sel = fade(b, { C.accent[1], C.accent[2], C.accent[3], 0.45 })
         sel:SetAllPoints()
         local bar = tex(b, C.gold, "ARTWORK")
         bar:SetWidth(3)
         bar:SetPoint("TOPLEFT")
         bar:SetPoint("BOTTOMLEFT")
-        local hover = tex(b, C.row)
+        local hover = fade(b, { 1, 1, 1, 0.08 })
         hover:SetAllPoints()
         hover:Hide()
         local label = text(b, 14, C.text)
