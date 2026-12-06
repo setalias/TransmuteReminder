@@ -1,8 +1,10 @@
 -- TransmuteReminder: the settings window.
 --
--- A standalone window (not Blizzard's settings panel) with a left nav and six
--- pages: Timers, Alerts, Look, Panel, Characters, Clicks and more. Opens from the minimap button,
--- /tmr options and the AddOn Compartment. Everything is drawn here with flat
+-- A standalone window (not Blizzard's settings panel): the wordmark and page
+-- list on the left, the selected page's title and settings on the right. Six
+-- pages: Timers, Alerts, Look, Panel, Characters, Clicks and more. Opens from
+-- the minimap button, /tmr options and the AddOn Compartment. Everything is
+-- drawn here with flat
 -- textures; media/ holds the check mark, chevron, close X, slider dot, fade and wordmark.
 --
 -- Pages are built the first time they are shown. Each control registers a
@@ -11,11 +13,14 @@
 local ADDON_NAME, ns = ...
 
 local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
-local W, H = 720, 500
-local MIN_W, MIN_H, MAX_W, MAX_H = 620, 420, 1200, 900
-local HEADER_H, NAV_W, FOOTER_H = 64, 170, 48
-local ROW_H, PAD = 34, 20
+local W, H = 760, 520
+local MIN_W, MIN_H, MAX_W, MAX_H = 660, 440, 1200, 900
+local HEADER_H, NAV_W, FOOTER_H = 80, 210, 48   -- top band, left column, footer
+local ROW_H, PAD = 30, 20
 local CONTENT_W = W - NAV_W - 2 * PAD - 8
+
+-- Font sizes: compact, so pages fit without scrolling.
+local FONT = { title = 20, subtitle = 11, nav = 12, section = 10, label = 12, note = 10, small = 11, button = 11 }
 
 -- Colors, from the logo: deep purple, gold, amber.
 local C = {
@@ -93,7 +98,7 @@ local function flat_button(parent, label, width, onclick)
     local bg = tex(b, C.panel)
     bg:SetAllPoints()
     local paint = outline(b, C.border)
-    b.label = text(b, 12, C.text)
+    b.label = text(b, FONT.button, C.text)
     b.label:SetPoint("CENTER")
     b.label:SetText(label)
     b:SetScript("OnEnter", function() paint(C.gold) end)
@@ -370,7 +375,7 @@ local function new_page(key, title, subtitle)
 end
 
 local function section(page, label)
-    local fs = text(page.content, 11, C.gold)
+    local fs = text(page.content, FONT.section, C.gold)
     fs:SetText(string.upper(label))
     local line = tex(page.content, C.line, "ARTWORK")
     line:SetHeight(1)
@@ -396,12 +401,12 @@ local function row(page, label, make, note)
     r:EnableMouse(true)
     r:SetScript("OnEnter", function() hl:Show() end)
     r:SetScript("OnLeave", function() hl:Hide() end)
-    r.label = text(r, 13, C.text)
+    r.label = text(r, FONT.label, C.text)
     r.label:SetWordWrap(true)
     r.label:SetText(label)
     r.note = false
     if note then
-        r.note = text(r, 11, C.dim)
+        r.note = text(r, FONT.note, C.dim)
         r.note:SetWordWrap(true)
         r.note:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
         r.note:SetPoint("RIGHT", r.label, "RIGHT", 0, 0)
@@ -468,7 +473,7 @@ builders.timers = function(page)
     section(page, "Your cooldowns")
     local startY = page.y
     local rows = {}
-    local none = text(page.content, 13, C.dim)
+    local none = text(page.content, FONT.label, C.dim)
     none:SetPoint("TOPLEFT", 10, -(startY + 8))
     none:SetText("Nothing yet. Open your Alchemy window once on each alchemist.")
 
@@ -488,11 +493,11 @@ builders.timers = function(page)
                 r.icon = r:CreateTexture(nil, "ARTWORK")
                 r.icon:SetSize(22, 22)
                 r.icon:SetPoint("LEFT", 8, 0)
-                r.name = text(r, 13, C.text)
+                r.name = text(r, FONT.label, C.text)
                 r.name:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
-                r.char = text(r, 12, C.dim)
+                r.char = text(r, FONT.small, C.dim)
                 r.char:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
-                r.time = text(r, 13, C.text)
+                r.time = text(r, FONT.label, C.text)
                 r.time:SetJustifyH("RIGHT")
                 r.time:SetPoint("RIGHT", -44, 0)
                 r.check = checkbox(r, function() return not s.disabled[r.key] end, function(v)
@@ -532,7 +537,7 @@ builders.timers = function(page)
     scan:SetPoint("LEFT", 0, 0)
     local nxt = flat_button(actions, "What's next", 120, function() ns.WhatsNext() end)
     nxt:SetPoint("LEFT", scan, "RIGHT", 10, 0)
-    local hint = text(actions, 11, C.dim)
+    local hint = text(actions, FONT.note, C.dim)
     -- Its own line under the buttons, so a narrow window doesn't cut it off.
     hint:SetPoint("TOPLEFT", scan, "BOTTOMLEFT", 2, -10)
     hint:SetPoint("RIGHT", page.content, "RIGHT", -10, 0)
@@ -659,9 +664,9 @@ builders.characters = function(page)
         r:SetHeight(ROW_H)
         local bg = tex(r, C.row)
         bg:SetAllPoints()
-        r.text = text(r, 13, C.text)
+        r.text = text(r, FONT.label, C.text)
         r.text:SetWordWrap(true)
-        r.note = text(r, 11, C.dim)
+        r.note = text(r, FONT.note, C.dim)
         r.note:SetWordWrap(true)
         r.note:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
         r.note:SetPoint("RIGHT", r.text, "RIGHT", 0, 0)
@@ -681,9 +686,9 @@ builders.characters = function(page)
         r:SetHeight(ROW_H)
         local bg = tex(r, C.row)
         bg:SetAllPoints()
-        r.text = text(r, 13, C.text)
+        r.text = text(r, FONT.label, C.text)
         r.text:SetWordWrap(true)
-        r.note = text(r, 11, C.dim)
+        r.note = text(r, FONT.note, C.dim)
         r.note:SetWordWrap(true)
         r.note:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
         r.note:SetPoint("RIGHT", r.text, "RIGHT", 0, 0)
@@ -986,7 +991,7 @@ builders.more = function(page)
     end, "Used only when the game doesn't report a cooldown.")
 
     section(page, "Commands")
-    local help = text(page.content, 12, C.dim)
+    local help = text(page.content, FONT.small, C.dim)
     help:SetText("/tmr  your timers and every command\n/tmr test  preview the reminder\n"
         .. "/tmr summary  what's ready and what's next\n"
         .. "/tmr scan  read the open Alchemy window\n/tmr options  open this window")
@@ -1061,61 +1066,73 @@ local function create()
     end
     if UISpecialFrames then table.insert(UISpecialFrames, "TransmuteReminderSettings") end
 
-    -- The body background starts below the header, so the header's fade
-    -- shows the game behind it.
+    -- Layout: a left column with the wordmark on top and the page list under
+    -- it, and a right side whose top band shows the selected page's title.
+    -- The right side and the page list have solid backgrounds; the wordmark
+    -- block fades from 20% on the left to solid, so the game shows through.
     local bg = tex(win, C.bg)
-    bg:SetPoint("TOPLEFT", 0, -HEADER_H)
+    bg:SetPoint("TOPLEFT", NAV_W, 0)
     bg:SetPoint("BOTTOMRIGHT")
     outline(win, C.border)
 
-    -- Header (drag handle)
+    local function drag_handle(f)
+        f:EnableMouse(true)
+        f:RegisterForDrag("LeftButton")
+        f:SetScript("OnDragStart", function() win:StartMoving() end)
+        f:SetScript("OnDragStop", function()
+            win:StopMovingOrSizing()
+            save_position()
+        end)
+    end
+
+    -- Wordmark block, top left (drag handle)
+    local brand = CreateFrame("Frame", nil, win)
+    brand:SetPoint("TOPLEFT")
+    brand:SetSize(NAV_W, HEADER_H)
+    drag_handle(brand)
+    local hp = C.panel
+    local bfade = tex(brand, { 1, 1, 1, 1 })
+    bfade:SetAllPoints()
+    if bfade.SetGradient and CreateColor then
+        bfade:SetGradient("HORIZONTAL", CreateColor(hp[1], hp[2], hp[3], 0.2), CreateColor(hp[1], hp[2], hp[3], 1))
+    else
+        bfade:SetColorTexture(hp[1], hp[2], hp[3], 0.6)
+    end
+    -- Wordmark: 508x71 drawn (slanted) in the top left of a 512x128 texture.
+    local name = brand:CreateTexture(nil, "ARTWORK")
+    name:SetTexture(MEDIA .. "wordmark")
+    name:SetTexCoord(0, 508 / 512, 0, 71 / 128)
+    local wmW = NAV_W - 24
+    name:SetSize(wmW, wmW * 71 / 508)
+    name:SetPoint("CENTER", 0, 0)
+    local bline = tex(brand, C.gold, "ARTWORK")
+    bline:SetHeight(1)
+    bline:SetPoint("BOTTOMLEFT", 12, 0)
+    bline:SetPoint("BOTTOMRIGHT", -12, 0)
+    bline:SetAlpha(0.5)
+
+    -- Page header, top right: the selected page's title and subtitle (drag handle)
     local header = CreateFrame("Frame", nil, win)
-    header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPLEFT", NAV_W, 0)
     header:SetPoint("TOPRIGHT")
     header:SetHeight(HEADER_H)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() win:StartMoving() end)
-    header:SetScript("OnDragStop", function()
-        win:StopMovingOrSizing()
-        save_position()
-    end)
-    -- Header background: 20% on the left, fading to solid a third of the way across.
-    local hp = C.panel
-    local hfade = tex(header, { 1, 1, 1, 1 })
-    hfade:SetPoint("TOPLEFT")
-    hfade:SetPoint("BOTTOMLEFT")
-    if hfade.SetGradient and CreateColor then
-        hfade:SetGradient("HORIZONTAL", CreateColor(hp[1], hp[2], hp[3], 0.2), CreateColor(hp[1], hp[2], hp[3], 1))
-    else
-        hfade:SetColorTexture(hp[1], hp[2], hp[3], 0.6)
-    end
+    drag_handle(header)
     local hbg = tex(header, hp)
-    hbg:SetPoint("TOPLEFT", hfade, "TOPRIGHT")
-    hbg:SetPoint("BOTTOMRIGHT")
-    local function fit_header()
-        local w = header:GetWidth() or 0
-        hfade:SetWidth((w > 0 and w or W) / 3)
-    end
-    fit_header()
-    header:SetScript("OnSizeChanged", fit_header)
-    local hline = tex(header, C.gold, "ARTWORK")
+    hbg:SetAllPoints()
+    local hline = tex(header, C.line, "ARTWORK")
     hline:SetHeight(1)
     hline:SetPoint("BOTTOMLEFT")
     hline:SetPoint("BOTTOMRIGHT")
-    hline:SetAlpha(0.5)
-
-    -- Wordmark: 508x71 drawn (slanted) in the top left of a 512x128 texture.
-    local name = header:CreateTexture(nil, "ARTWORK")
-    name:SetTexture(MEDIA .. "wordmark")
-    name:SetTexCoord(0, 508 / 512, 0, 71 / 128)
-    name:SetSize(40 * 508 / 71, 40)
-    name:SetPoint("LEFT", 16, 0)
+    win.title = text(header, FONT.title, C.text)
+    win.title:SetPoint("TOPLEFT", PAD + 4, -22)
+    win.subtitle = text(header, FONT.subtitle, C.dim)
+    win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
+    win.subtitle:SetPoint("RIGHT", header, "RIGHT", -52, 0)
 
     -- Close X: small and quiet; brightens a little on hover.
     local close = CreateFrame("Button", nil, header)
     close:SetSize(28, 28)
-    close:SetPoint("RIGHT", -12, 0)
+    close:SetPoint("TOPRIGHT", -10, -10)
     local x = close:CreateTexture(nil, "ARTWORK")
     x:SetTexture(MEDIA .. "close")
     x:SetSize(18, 18)
@@ -1125,22 +1142,24 @@ local function create()
     close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3], 0.45) end)
     close:SetScript("OnClick", function() win:Hide() end)
 
-    -- Left nav
+    -- Left column: the page list under the wordmark
     local nav = CreateFrame("Frame", nil, win)
     nav:SetPoint("TOPLEFT", 0, -HEADER_H)
     nav:SetPoint("BOTTOMLEFT", 0, 0)
     nav:SetWidth(NAV_W)
-    local nbg = tex(nav, { 0, 0, 0, 0.25 })
+    local nbg = tex(nav, C.panel)
     nbg:SetAllPoints()
-    local nline = tex(nav, C.line, "ARTWORK")
+    local nshade = tex(nav, { 0, 0, 0, 0.25 })
+    nshade:SetAllPoints()
+    local nline = tex(win, C.line, "ARTWORK")
     nline:SetWidth(1)
-    nline:SetPoint("TOPRIGHT")
-    nline:SetPoint("BOTTOMRIGHT")
+    nline:SetPoint("TOPLEFT", NAV_W - 1, 0)
+    nline:SetPoint("BOTTOMLEFT", NAV_W - 1, 0)
     for i, def in ipairs(PAGE_LIST) do
         local b = CreateFrame("Button", nil, nav)
-        b:SetHeight(36)
-        b:SetPoint("TOPLEFT", 0, -(12 + (i - 1) * 38))
-        b:SetPoint("TOPRIGHT", -1, -(12 + (i - 1) * 38))
+        b:SetHeight(30)
+        b:SetPoint("TOPLEFT", 0, -(14 + (i - 1) * 32))
+        b:SetPoint("TOPRIGHT", -1, -(14 + (i - 1) * 32))
         local sel = fade(b, { C.accent[1], C.accent[2], C.accent[3], 0.45 })
         sel:SetPoint("TOPLEFT")
         sel:SetPoint("BOTTOMLEFT")
@@ -1161,8 +1180,8 @@ local function create()
         fit()
         b:SetScript("OnSizeChanged", fit)
         hover:Hide()
-        local label = text(b, 14, C.text)
-        label:SetPoint("LEFT", 18, 0)
+        local label = text(b, FONT.nav, C.text)
+        label:SetPoint("LEFT", 20, 0)
         label:SetText(def.label)
         b.setSelected = function(on)
             sel:SetShown(on)
@@ -1175,13 +1194,9 @@ local function create()
         navButtons[def.key] = b
     end
 
-    -- Page title area and body
-    win.title = text(win, 20, C.text)
-    win.title:SetPoint("TOPLEFT", NAV_W + PAD, -(HEADER_H + 16))
-    win.subtitle = text(win, 12, C.dim)
-    win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
+    -- Page body, under the page header
     win.body = CreateFrame("Frame", nil, win)
-    win.body:SetPoint("TOPLEFT", NAV_W, -(HEADER_H + 62))
+    win.body:SetPoint("TOPLEFT", NAV_W, -HEADER_H)
     win.body:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
 
     -- Footer
