@@ -715,9 +715,12 @@ local function create()
     hline:SetPoint("BOTTOMRIGHT")
     hline:SetAlpha(0.5)
 
-    local name = text(header, 18, C.gold)
-    name:SetPoint("LEFT", 20, 0)
-    name:SetText("TransmuteReminder")
+    -- Wordmark: 508x73 drawn in the top left of a 512x128 texture.
+    local name = header:CreateTexture(nil, "ARTWORK")
+    name:SetTexture(MEDIA .. "wordmark")
+    name:SetTexCoord(0, 508 / 512, 0, 73 / 128)
+    name:SetSize(40 * 508 / 73, 40)
+    name:SetPoint("LEFT", 16, 0)
 
     local close = CreateFrame("Button", nil, header)
     close:SetSize(28, 28)
