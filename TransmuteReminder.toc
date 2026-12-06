@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: TransmuteReminder
-## Notes: Shows a reminder when a transmute or other profession cooldown is ready. No countdown bars.
+## Notes: Shows a reminder when a transmute or other profession cooldown is ready.
 ## Author: setalias
 ## Version: @project-version@
 ## Category: Professions
@@ -11,8 +11,11 @@
 ## AddonCompartmentFuncOnEnter: TransmuteReminder_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: TransmuteReminder_OnAddonCompartmentLeave
 
+Locale.lua
 Core.lua
 Craft.lua
 Popup.lua
+Reagents.lua
+Panel.lua
 Options.lua
 Settings.lua

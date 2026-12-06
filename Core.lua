@@ -20,7 +20,7 @@
 
 local ADDON_NAME, ns = ...
 
-ns.DEFAULT_MESSAGE = "Check transmutes"
+ns.DEFAULT_MESSAGE = ns.L["Check transmutes"]
 ns.MAX_MESSAGE_LENGTH = 40
 ns.MIN_SCALE = 0.5
 ns.MAX_SCALE = 3
@@ -32,6 +32,12 @@ local AUTO_SCAN_THROTTLE = 10  -- seconds between automatic profession scans
 local TOLERANCE = 90           -- seconds; smaller changes to a cooldown are not announced again
 local GROUP_TOLERANCE = 3      -- seconds; recipes sharing a cooldown report identical times
 local PREVIEW_SECONDS = 10
+local FORGET_DAYS = 90
+local DEDICATED_KEY = "s:dedicated"
+local DEDICATED_NAME = "Dedicated Study"   -- legacy perk with a 23 hour cooldown
+local DEDICATED_HOURS = 23
+ns.DEDICATED_KEY, ns.FORGET_DAYS = DEDICATED_KEY, FORGET_DAYS
+local L = ns.L
 
 ns.DEFAULTS = {
     scale = 1,
@@ -58,6 +64,18 @@ ns.DEFAULTS = {
     grow = "down",             -- down | up
     idleAlpha = 1,             -- opacity after 5 seconds without the mouse; 1 = never dim
     snap = false,
+    -- Quiet options default on; anything that adds alerts, chat lines or panels is off.
+    earlyWarn = 0,             -- seconds before ready for a heads-up chat line; 0 = off
+    loginSummary = false,      -- one chat line at login covering every character
+    brokerText = true,         -- broker bars show "2 ready, next 3h 10m"
+    panel = false,             -- always-on countdown panel
+    panelAlts = true,
+    panelLocked = false,
+    reagentCheck = true,       -- remember reagents on each character and say who is short
+    altDim = true,             -- quieter reminder when only alts are ready
+    dedicatedStudy = true,     -- track the Dedicated Study legacy perk
+    ignore = "",               -- comma separated parts of cooldown names to ignore
+    autoForget = false,        -- forget characters not seen for FORGET_DAYS
     sound = "none",
     repeatMinutes = 0,         -- 0 = do not repeat
     snoozeMinutes = 20,        -- 0 = right-click dismisses
@@ -72,6 +90,15 @@ ns.DEFAULTS = {
     clickCrafts = true,        -- left-click crafts the chosen recipe
     hours = 36,                -- manual cooldown, used when the game reports none and none was seen before
     debug = false,
+}
+
+-- Heads-up choices (seconds before ready).
+ns.EARLY_CHOICES = {
+    { key = 0, name = "Off" },
+    { key = 900, name = "15 minutes" },
+    { key = 1800, name = "30 minutes" },
+    { key = 3600, name = "1 hour" },
+    { key = 7200, name = "2 hours" },
 }
 
 local s, me, mykey -- settings, this character's record, its key
@@ -192,6 +219,7 @@ local function init_db()
     acct.chars = acct.chars or {}
     acct.dismissed = acct.dismissed or {}  -- ["Char-Realm|groupKey"] = expiry dismissed, for every character
     acct.alerted = acct.alerted or {}      -- ["Char-Realm|groupKey"] = expiry that already alerted
+    acct.warned = acct.warned or {}        -- ["Char-Realm|groupKey"] = expiry that already got a heads-up
 
     s = setmetatable(acct.settings, { __index = ns.DEFAULTS })
     if type(rawget(s, "disabled")) ~= "table" then s.disabled = {} end
@@ -223,6 +251,21 @@ local function init_db()
     me.dismissed, me.altDismissed = nil, nil
     me.picks = me.picks or {}             -- [groupKey] = recipeID that left-click crafts
     me.class = select(2, UnitClass("player"))
+    me.lastSeen = GetServerTime()
+
+    -- Characters not seen for a long time (likely deleted), when turned on.
+    if s.autoForget then
+        local cutoff = GetServerTime() - FORGET_DAYS * 86400
+        for ckey, c in pairs(acct.chars) do
+            if ckey ~= mykey then
+                if type(c.lastSeen) ~= "number" then
+                    c.lastSeen = GetServerTime()   -- start counting from now
+                elseif c.lastSeen < cutoff then
+                    acct.chars[ckey] = nil
+                end
+            end
+        end
+    end
 
     ns.acct, ns.s, ns.me, ns.mykey = acct, s, me, mykey
     ns.prune_flags()
@@ -231,7 +274,7 @@ end
 -- Dismissed and alerted entries only matter while they match a stored expiry.
 function ns.prune_flags()
     local acct = ns.acct
-    for _, t in ipairs({ acct.dismissed, acct.alerted }) do
+    for _, t in ipairs({ acct.dismissed, acct.alerted, acct.warned }) do
         for k, expiry in pairs(t) do
             local ckey, key = k:match("^(.-)|(.*)$")
             local c = ckey and acct.chars[ckey]
@@ -291,12 +334,34 @@ local function sort_items(list)
     return list
 end
 
+-- True when a cooldown's name contains one of the comma separated parts in
+-- the ignore setting (case does not matter).
+function ns.is_ignored(name)
+    local list = s and s.ignore
+    if type(list) ~= "string" or list == "" or type(name) ~= "string" then return false end
+    local lower = name:lower()
+    for part in list:gmatch("[^,]+") do
+        part = part:match("^%s*(.-)%s*$"):lower()
+        if part ~= "" and lower:find(part, 1, true) then return true end
+    end
+    return false
+end
+
+-- Whether a cooldown is reminded about at all: ticked, not ignored, and
+-- Dedicated Study only while tracking is on.
+local function wanted(key, e)
+    if s.disabled[key] or type(e.expiry) ~= "number" then return false end
+    if key == DEDICATED_KEY and not s.dedicatedStudy then return false end
+    return not ns.is_ignored(e.name or key)
+end
+ns.wanted = wanted
+
 -- Every enabled cooldown for this character, ready or not.
 function ns.own_items()
     local now = GetServerTime()
     local list = {}
     for key, e in pairs(me.cooldowns) do
-        if not s.disabled[key] and type(e.expiry) == "number" then
+        if wanted(key, e) then
             list[#list + 1] = {
                 key = key,
                 name = e.name or key,
@@ -307,8 +372,10 @@ function ns.own_items()
                 icon = e.icon,
                 recipeID = e.recipeID,
                 itemID = e.itemID,
+                spellID = e.spellID,
                 transmute = e.transmute,
                 count = e.count,
+                duration = e.duration,
             }
         end
     end
@@ -330,7 +397,7 @@ function ns.alt_items()
     for ckey, c in pairs(ns.acct.chars) do
         if ckey ~= mykey and type(c.cooldowns) == "table" then
             for key, e in pairs(c.cooldowns) do
-                if not s.disabled[key] and type(e.expiry) == "number" then
+                if wanted(key, e) then
                     list[#list + 1] = {
                         char = short_name(ckey),
                         charKey = ckey,
@@ -341,6 +408,7 @@ function ns.alt_items()
                         dismissed = ns.acct.dismissed[flag_key(ckey, key)] == e.expiry,
                         icon = e.icon,
                         transmute = e.transmute,
+                        duration = e.duration,
                     }
                 end
             end
@@ -518,7 +586,7 @@ local function prune_groups()
         if rec.group then used[rec.group] = true end
     end
     for key in pairs(me.cooldowns) do
-        if not used[key] and not key:find("^i:") then
+        if not used[key] and not key:find("^[is]:") then
             me.cooldowns[key] = nil
         end
     end
@@ -714,12 +782,74 @@ local function is_item_spell(spellID)
     return false
 end
 
+---------------------------------------------------------------------------
+-- Dedicated Study: a legacy perk with a 23 hour cooldown. Matched by its
+-- English name the first time; after that by the spell ID seen.
+---------------------------------------------------------------------------
+
+local function track_dedicated(spellID, announce)
+    if not s.dedicatedStudy then return end
+    local expiry, duration = read_expiry(spellID)
+    local extra = { icon = get_spell_texture(spellID), spellID = spellID, count = 1,
+        duration = duration or DEDICATED_HOURS * 3600 }
+    local e = me.cooldowns[DEDICATED_KEY]
+    if expiry then
+        if announce or not e or math.abs(e.expiry - expiry) > TOLERANCE then
+            ns.set_cooldown(DEDICATED_KEY, get_spell_name(spellID) or DEDICATED_NAME, expiry,
+                "read from game", extra, not announce)
+        end
+    elseif announce then
+        extra.estimated = true
+        ns.set_cooldown(DEDICATED_KEY, get_spell_name(spellID) or DEDICATED_NAME,
+            GetServerTime() + DEDICATED_HOURS * 3600, "known 23 hour cooldown, game gave none", extra)
+    end
+end
+ns.track_dedicated = track_dedicated
+
+local function is_dedicated(spellID, name)
+    return spellID == me.dedicatedID or name == DEDICATED_NAME
+end
+
+---------------------------------------------------------------------------
+-- Cleanup: recipes of a profession this character dropped.
+---------------------------------------------------------------------------
+
+function ns.CleanupRecipes(manual)
+    local ui = C_TradeSkillUI
+    local removed = 0
+    if ui and ui.IsRecipeProfessionLearned then
+        for id in pairs(me.recipes) do
+            local ok, learned = pcall(ui.IsRecipeProfessionLearned, id)
+            if ok and learned == false then
+                me.recipes[id] = nil
+                removed = removed + 1
+            end
+        end
+    end
+    if removed > 0 then
+        prune_groups()
+        ns.prune_flags()
+        ns.Update()
+        if ns.Options_Refresh then ns.Options_Refresh() end
+    end
+    if manual then
+        print_msg(removed > 0 and string.format("removed %d recipes from professions you dropped.", removed)
+            or "nothing to clean up on this character.")
+    end
+    return removed
+end
+
 local function on_cast(spellID)
     local name = get_spell_name(spellID)
     if s.debug then
         print_msg(string.format("cast: %s (%s)", tostring(name), tostring(spellID)))
     end
     if ns.OnCraftCast then ns.OnCraftCast(spellID) end
+    if s.dedicatedStudy and is_dedicated(spellID, name) then
+        me.dedicatedID = spellID
+        C_Timer.After(1.5, function() track_dedicated(spellID, true) end)
+        return
+    end
     if is_item_spell(spellID) then
         C_Timer.After(1.5, function() ns.check_items(true) end)
         return
@@ -859,6 +989,7 @@ function ns.scan(manual)
 
     -- Scans only list what was found; /tmr whatsnext reports the next cooldown.
     regroup(results, "scanned from profession window", manual, true)
+    ns.CleanupRecipes(false)
 
     if manual and not anyCooldown then
         print_msg("nothing is on cooldown, or the game gave no readable cooldown.")
@@ -918,7 +1049,7 @@ local function alert(own, alts)
         local names = {}
         for _, it in ipairs(own) do names[#names + 1] = ns.short_label(it) end
         for _, it in ipairs(alts) do names[#names + 1] = it.char .. " (" .. ns.short_label(it) .. ")" end
-        print_msg("ready: " .. table.concat(names, ", "))
+        print_msg(L["ready: %s"]:format(table.concat(names, ", ")))
     end
 end
 
@@ -1068,8 +1199,95 @@ function ns.Preview()
     ns.Update()
 end
 
+-- Heads-up: one chat line when a cooldown gets within the chosen time of
+-- ready. Only for cooldowns seen outside that window or known to be long, so a
+-- short cooldown doesn't warn on every cast.
+local armed = {}
+local function early_warnings()
+    local w = tonumber(s.earlyWarn) or 0
+    if w <= 0 then return end
+    local now = GetServerTime()
+    local names = {}
+    local lists = { ns.own_items() }
+    if s.remindAlts then lists[2] = ns.alt_items() end
+    for _, list in ipairs(lists) do
+        for _, it in ipairs(list) do
+            local k = flag_key(it.charKey, it.key)
+            local left = it.expiry - now
+            if left > w then
+                armed[k] = it.expiry
+            elseif left > 0 and ns.acct.warned[k] ~= it.expiry
+                and (armed[k] == it.expiry or (it.duration and it.duration > w * 2)) then
+                ns.acct.warned[k] = it.expiry
+                local label = ns.short_label(it)
+                if it.char then label = label .. " (" .. it.char .. ")" end
+                names[#names + 1] = L["%s in %s"]:format(label, ns.format_duration(left))
+            end
+        end
+    end
+    if #names > 0 then print_msg(L["heads-up: %s"]:format(table.concat(names, ", "))) end
+end
+ns.early_warnings = early_warnings
+
+-- Ready cooldowns and the next one to finish, on every character.
+local function overview()
+    local now = GetServerTime()
+    local items = ns.own_items()
+    if s.remindAlts then
+        for _, it in ipairs(ns.alt_items()) do items[#items + 1] = it end
+    end
+    local ready, nextItem = {}, nil
+    for _, it in ipairs(items) do
+        if it.ready then
+            ready[#ready + 1] = it
+        elseif not nextItem or it.expiry < nextItem.expiry then
+            nextItem = it
+        end
+    end
+    return ready, nextItem, now, #items
+end
+
+local function char_label(it)
+    local l = ns.short_label(it)
+    if it.char then l = l .. " (" .. it.char .. ")" end
+    return l
+end
+
+-- "2 ready: Arcanite, Iron to Gold (Bob). Next: Mooncloth in 3h 10m." or nil.
+function ns.SummaryLine()
+    local ready, nextItem, now, total = overview()
+    if total == 0 then return nil end
+    local parts = {}
+    if #ready > 0 then
+        local names = {}
+        for _, it in ipairs(ready) do names[#names + 1] = char_label(it) end
+        parts[#parts + 1] = L["%d ready: %s."]:format(#ready, ns.short_list(names, 4))
+    end
+    if nextItem then
+        parts[#parts + 1] = L["Next: %s in %s."]:format(char_label(nextItem), ns.format_duration(nextItem.expiry - now))
+    end
+    return table.concat(parts, " ")
+end
+
+-- Short text for broker bars: "2 ready, next 3h 10m".
+function ns.BrokerText()
+    local ready, nextItem, now = overview()
+    local wait = nextItem and ns.format_duration(nextItem.expiry - now)
+    if #ready > 0 and wait then
+        return L["%d ready"]:format(#ready) .. ", " .. L["next %s"]:format(wait)
+    elseif #ready > 0 then
+        return L["%d ready"]:format(#ready)
+    elseif wait then
+        return L["Next %s"]:format(wait)
+    end
+    return L["No cooldowns"]
+end
+
 function ns.Update()
     if not s then return end
+    if ns.Broker_Update then ns.Broker_Update() end
+    if ns.Panel_Update then ns.Panel_Update() end
+    early_warnings()
     if ns.previewUntil and GetTime() >= ns.previewUntil then ns.previewUntil = nil end
 
     -- In combat with hiding on, do the minimum and stop.
@@ -1122,7 +1340,7 @@ function ns.Update()
     end
     if need then alert(own, alts) end
 
-    set_popup({ own = own, alts = alts })
+    set_popup({ own = own, alts = alts, altOnly = #own == 0 })
 end
 
 ---------------------------------------------------------------------------
@@ -1161,6 +1379,15 @@ events:SetScript("OnEvent", function(self, event, ...)
         ns.Update()
         ns.Welcome()
         C_Timer.After(5, ns.check_items)
+        if me.dedicatedID then
+            C_Timer.After(5, function() track_dedicated(me.dedicatedID, false) end)
+        end
+        C_Timer.After(6, function()
+            local line = s.loginSummary and ns.SummaryLine()
+            if line then print_msg(line) end
+        end)
+        if ns.Reagents_Init then ns.Reagents_Init() end
+        if ns.Panel_Create then pcall(ns.Panel_Create) end
 
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         if InCombatLockdown() then return end
@@ -1227,6 +1454,8 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         ns.scan(true)
     elseif cmd == "whatsnext" or cmd == "next" then
         ns.WhatsNext()
+    elseif cmd == "summary" then
+        print_msg(ns.SummaryLine() or "nothing recorded yet.")
     elseif cmd == "reset" then
         s.point = nil
         ns.Popup_ResetPosition()
@@ -1320,6 +1549,6 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         end
     else
         ns.PrintStatus()
-        print_msg("commands: /tmr options, test, scan, whatsnext, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]")
+        print_msg("commands: /tmr options, test, scan, whatsnext, summary, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]")
     end
 end

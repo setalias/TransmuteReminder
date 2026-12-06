@@ -15,6 +15,11 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Shortcuts.** Right-click snoozes (20 minutes by default), middle-click or Ctrl-click dismisses. Hover to see what each click does. Drag to move.
 - **Customizable.** Style presets (Arcane, Classic Gold, Minimal, Glass), reminder text, font, text size, outline and shadow, colors, flat or classic frame, icon size, position and zoom, pulse, glow, shine or bounce animations, dim when idle, compact layout and grow direction.
 - **Alerts.** Optional sound, repeat reminder, snooze length and chat message. The sound plays once per cooldown, not again after a reload.
+- **Optional extras.** A heads-up before a cooldown is ready, a summary line at login, an always-on countdown panel, and broker text like "2 ready, next 3h 10m" for Titan Panel or ElvUI. The ones that add messages or panels are off until you turn them on.
+- **Reagents across characters.** Each character remembers its reagents, so the settings show who is short and who has spares, with a Mail button at the mailbox.
+- **Dedicated Study.** The 23 hour legacy perk is tracked like any other cooldown.
+- **Tidy.** Ignore cooldowns by name, forget characters you deleted, and recipes from dropped professions clean themselves up.
+- **Translations.** The reminder, tooltip and chat lines in German, French, Spanish, Portuguese and Russian.
 - **Stays out of the way.** Never reads or shows anything in combat. Optional hiding in instances or groups.
 - **Choose what to track.** The Timers page in the settings lists every cooldown with a checkbox to turn it off, for example Iron to Gold if you only care about Arcanite.
 - Minimap button (works with minimap button collectors like Naowh and ElvUI) and AddOn Compartment entry: left-click opens the options (with a button to preview the reminder), right-click lists your timers in chat.

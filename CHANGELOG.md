@@ -9,6 +9,14 @@
 - New look options: text size, outline and shadow; flat or classic frame with background and border colors; icon size, position (left, right, above) and zoom; Shine sweep and Bounce animations, animation speed and "stop animating after"; dim when idle; compact layout with details on hover; grow up or down; snap to grid and a Center button.
 - Left-click the minimap button, use /tmr options or the AddOn Compartment to open it. Options > AddOns has a button that opens it too.
 - Shift-right-click menu: Snooze 1 hour, and "Stop reminding about" each cooldown that's showing.
+- Heads-up before ready (15 minutes to 2 hours) and a summary at login, both off by default.
+- Always-on countdown panel, off by default (Panel page). Broker bars show "2 ready, next 3h 10m".
+- Characters page: who is short of reagents and who has spares, with a Mail button at the mailbox; saved characters with when each was last seen, a Forget button, and optional forgetting after 90 days; cleanup for recipes of dropped professions (also automatic when you open a profession).
+- The reminder is dimmer and still when only alts are ready.
+- Tracks Dedicated Study (23 hours) the first time you use it.
+- Ignore cooldowns by name (Alerts page).
+- The reminder, tooltip, panel and chat lines are translated into German, French, Spanish, Portuguese and Russian.
+- /tmr summary prints what's ready and what's next.
 - The minimap button works with minimap button collectors and broker bars (Naowh, ElvUI, Titan Panel and others) when one is installed.
 
 ## 1.1.1

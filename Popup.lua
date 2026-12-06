@@ -5,6 +5,7 @@
 -- file only draws. The choice lists below are shared with Options.lua.
 
 local ADDON_NAME, ns = ...
+local L = ns.L
 
 ns.ICON_CHOICES = {
     { key = "recipe", name = "Recipe icon (automatic)" },
@@ -115,7 +116,7 @@ function ns.short_list(list, max)
     if #list <= max then return table.concat(list, ", ") end
     local shown = {}
     for i = 1, max do shown[i] = list[i] end
-    return table.concat(shown, ", ") .. string.format(" and %d more", #list - max)
+    return L["%s and %d more"]:format(table.concat(shown, ", "), #list - max)
 end
 
 local f
@@ -225,24 +226,24 @@ function ns.FillTooltip(tt, mode)
     local s = ns.s
     if mode == "popup" then
         if s.clickCrafts then
-            tt:AddLine("Left-click: craft", 0.6, 0.8, 1)
+            tt:AddLine(L["Left-click: craft"], 0.6, 0.8, 1)
         elseif s.clickOpens then
-            tt:AddLine("Left-click: open the recipe and dismiss", 0.6, 0.8, 1)
+            tt:AddLine(L["Left-click: open the recipe and dismiss"], 0.6, 0.8, 1)
         else
-            tt:AddLine("Left-click: dismiss", 0.6, 0.8, 1)
+            tt:AddLine(L["Left-click: dismiss"], 0.6, 0.8, 1)
         end
         if s.snoozeMinutes > 0 then
-            tt:AddLine(string.format("Right-click: snooze %d minutes", s.snoozeMinutes), 0.6, 0.8, 1)
+            tt:AddLine(L["Right-click: snooze %d minutes"]:format(s.snoozeMinutes), 0.6, 0.8, 1)
         else
-            tt:AddLine("Right-click: dismiss", 0.6, 0.8, 1)
+            tt:AddLine(L["Right-click: dismiss"], 0.6, 0.8, 1)
         end
-        tt:AddLine("Shift-right-click: choose a recipe, dismiss, more", 0.6, 0.8, 1)
+        tt:AddLine(L["Shift-right-click: choose a recipe, dismiss, more"], 0.6, 0.8, 1)
     elseif mode == "minimap" then
-        tt:AddLine("Left-click: options", 0.6, 0.8, 1)
-        tt:AddLine("Right-click: timers", 0.6, 0.8, 1)
+        tt:AddLine(L["Left-click: options"], 0.6, 0.8, 1)
+        tt:AddLine(L["Right-click: timers"], 0.6, 0.8, 1)
     else
-        tt:AddLine("Left-click: options", 0.6, 0.8, 1)
-        tt:AddLine("Right-click: timers", 0.6, 0.8, 1)
+        tt:AddLine(L["Left-click: options"], 0.6, 0.8, 1)
+        tt:AddLine(L["Right-click: timers"], 0.6, 0.8, 1)
     end
 end
 
@@ -282,6 +283,15 @@ local function play_animation(mode)
     end
 end
 
+-- Full opacity, or quieter when only alts are ready (altDim).
+local function base_alpha()
+    return f.altOnly and 0.6 or 1
+end
+
+local function rest_alpha()
+    return f.dimmed and math.min(ns.s.idleAlpha, base_alpha()) or base_alpha()
+end
+
 local function is_idle()
     return f.dimmed or f.animDone
 end
@@ -294,7 +304,7 @@ local function set_animation(mode)
     f.animDone = false
     f.animToken = (f.animToken or 0) + 1
     stop_animations()
-    f:SetAlpha(f.dimmed and ns.s.idleAlpha or 1)
+    f:SetAlpha(rest_alpha())
     if mode == "none" then return end
     if not is_idle() then play_animation(mode) end
     local stop = tonumber(ns.s.animStop) or 0
@@ -304,7 +314,7 @@ local function set_animation(mode)
             if f.animToken ~= token then return end
             f.animDone = true
             stop_animations()
-            f:SetAlpha(f.dimmed and ns.s.idleAlpha or 1)
+            f:SetAlpha(rest_alpha())
         end)
     end
 end
@@ -319,7 +329,7 @@ local function schedule_dim()
         if f.idleToken ~= token or f.hovered or not f:IsShown() or ns.previewUntil then return end
         f.dimmed = true
         stop_animations()
-        f:SetAlpha(alpha)
+        f:SetAlpha(math.min(alpha, base_alpha()))
     end)
 end
 
@@ -327,8 +337,8 @@ local function wake()
     f.idleToken = (f.idleToken or 0) + 1
     if f.dimmed then
         f.dimmed = false
-        f:SetAlpha(1)
-        if not f.animDone and ns.s.animation ~= "none" then play_animation(ns.s.animation) end
+        f:SetAlpha(base_alpha())
+        if not f.animDone and not f.altOnly and ns.s.animation ~= "none" then play_animation(ns.s.animation) end
     end
 end
 
@@ -354,7 +364,7 @@ function ns.Popup_Create()
 
     -- Animation and idle state (fields set up front; see the timers below).
     f.animToken, f.idleToken = 0, 0
-    f.dimmed, f.animDone, f.hovered = false, false, false
+    f.dimmed, f.animDone, f.hovered, f.altOnly = false, false, false, false
     f.details = ""
 
     f.icon = f:CreateTexture(nil, "ARTWORK")
@@ -452,8 +462,8 @@ function ns.Popup_Create()
         else
             local state = ns.lastState
             local primary = state and state.own[1]
-            if primary and primary.itemID then
-                -- An item cooldown (Salt Shaker): there's no recipe to open.
+            if primary and (primary.itemID or primary.spellID) then
+                -- An item cooldown (Salt Shaker) or Dedicated Study: there's no recipe to open.
                 ns.Dismiss()
                 return
             end
@@ -498,7 +508,7 @@ function ns.Popup_Set(state)
 
     local primary = state.own[1] or state.alts[1]
     local named = primary and not primary.transmute
-    local mainText = named and ("Check " .. primary.name) or ns.get_message()
+    local mainText = named and L["Check %s"]:format(primary.name) or ns.get_message()
     local craft = state.own[1] and ns.CraftInfo(state.own[1]) or nil
 
     -- Lines under the main text: what a click crafts, the other ready
@@ -506,13 +516,15 @@ function ns.Popup_Set(state)
     -- can keep its color.
     local parts = {}
     if craft then
-        local verb = craft.transmute and "transmute" or "craft"
+        local name = ns.escape_pipes(craft.name)
         if craft.missing then
-            parts[#parts + 1] = "|cffff6666Missing: " .. ns.escape_pipes(ns.missing_text(craft.missing)) .. "|r"
+            parts[#parts + 1] = "|cffff6666" .. L["Missing: %s"]:format(ns.escape_pipes(ns.missing_text(craft.missing))) .. "|r"
         elseif craft.awaiting then
-            parts[#parts + 1] = "|cff66ff66Click again to " .. verb .. ": " .. ns.escape_pipes(craft.name) .. "|r"
+            local fmt = craft.transmute and L["Click again to transmute: %s"] or L["Click again to craft: %s"]
+            parts[#parts + 1] = "|cff66ff66" .. fmt:format(name) .. "|r"
         else
-            parts[#parts + 1] = "|cff66ff66Click to " .. verb .. ": " .. ns.escape_pipes(craft.name) .. "|r"
+            local fmt = craft.transmute and L["Click to transmute: %s"] or L["Click to craft: %s"]
+            parts[#parts + 1] = "|cff66ff66" .. fmt:format(name) .. "|r"
         end
     end
     local names = {}
@@ -523,7 +535,7 @@ function ns.Popup_Set(state)
     end
     if #names > 0 then
         local also = (named or craft) and state.own[1] == primary
-        parts[#parts + 1] = ns.escape_pipes((also and "Also ready: " or "Ready: ") .. ns.short_list(names, MAX_LISTED))
+        parts[#parts + 1] = ns.escape_pipes((also and L["Also ready: %s"] or L["Ready: %s"]):format(ns.short_list(names, MAX_LISTED)))
     end
     if #state.alts > 0 then
         local order, byChar = {}, {}
@@ -545,7 +557,7 @@ function ns.Popup_Set(state)
                 chunks[#chunks + 1] = c .. " (" .. #list .. ")"
             end
         end
-        parts[#parts + 1] = ns.escape_pipes("Alts: " .. ns.short_list(chunks, MAX_LISTED))
+        parts[#parts + 1] = ns.escape_pipes(L["Alts: %s"]:format(ns.short_list(chunks, MAX_LISTED)))
     end
     local subText = table.concat(parts, "\n")
     f.details = subText
@@ -561,6 +573,7 @@ function ns.Popup_Set(state)
     local iconPos = s.iconPos
     local outlineFlags = find_choice(ns.OUTLINE_CHOICES, s.textOutline).flags
     local compact = s.layout == "compact"
+    local altOnly = (state.altOnly and s.altDim and not state.preview) and true or false
     local bg, bc = s.bgColor, s.borderColor
 
     -- Skip the rebuild when nothing visible changed (the 30 second check calls this).
@@ -568,7 +581,7 @@ function ns.Popup_Set(state)
         color[1], color[2], color[3], s.bgAlpha, tostring(s.border), s.animation, borderState,
         size, iconSize, iconPos, outlineFlags, tostring(s.textShadow), tostring(s.iconZoom),
         s.frame, s.layout, s.grow, bg[1], bg[2], bg[3], bc[1], bc[2], bc[3],
-        tostring(s.animSpeed), tostring(s.animStop), tostring(s.idleAlpha) }, "\031")
+        tostring(s.animSpeed), tostring(s.animStop), tostring(s.idleAlpha), tostring(altOnly) }, "\031")
     if f.sig == sig and f:IsShown() then return end
     f.sig = sig
     if f:IsShown() then pin() end
@@ -691,7 +704,8 @@ function ns.Popup_Set(state)
     f:Show()
     if not wasShown then pin() end
     f.animMode = nil   -- size may have changed; restart so the shine spans it
-    set_animation(s.animation)
+    f.altOnly = altOnly
+    set_animation(altOnly and "none" or s.animation)
     if not wasShown and not f.hovered then schedule_dim() end
 end
 
@@ -721,6 +735,14 @@ function ns.Minimap_Update()
     end
 end
 
+-- Broker bars (Titan Panel, ElvUI and others) show this text.
+function ns.Broker_Update()
+    local obj = ns.ldbObject
+    if not obj then return end
+    local text = ns.s.brokerText and ns.BrokerText() or ADDON_NAME
+    if obj.text ~= text then obj.text = text end
+end
+
 local function minimap_click(button)
     if button == "RightButton" then
         ns.PrintStatus()
@@ -737,8 +759,9 @@ local function register_dbicon()
     local DBI = LibStub and LibStub("LibDBIcon-1.0", true)
     if not (LDB and DBI) then return false end
     local obj = LDB:NewDataObject(ADDON_NAME, {
-        type = "launcher",
+        type = "data source",
         text = ADDON_NAME,
+        label = ADDON_NAME,
         icon = LOGO_ICON,
         OnClick = function(_, button) minimap_click(button) end,
         OnTooltipShow = function(tt) ns.FillTooltip(tt, "minimap") end,
@@ -752,6 +775,8 @@ local function register_dbicon()
     db.hide = ns.s.minimapHide and true or false
     DBI:Register(ADDON_NAME, obj, db)
     ns.dbicon = DBI
+    ns.ldbObject = obj
+    ns.Broker_Update()
     return true
 end
 
