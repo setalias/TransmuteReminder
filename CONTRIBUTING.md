@@ -14,6 +14,7 @@ Settings.lua            the settings window (pages, controls)
 media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 32-bit TGA
 media/ready.tga         optional reminder icon (flask with sparkle)
 media/check, arrow, dot.tga         settings window check mark, dropdown chevron, slider thumb
+media/fade.tga                      soft left-to-right fade for nav highlights
 media/wordmark.tga                  settings header wordmark (source: media/wordmark.png, not packaged)
 tests/                  WoW API mock and test suite
 tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PARTY_NOTICES.md)
