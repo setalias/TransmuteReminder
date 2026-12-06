@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+
+- The reminder and the countdown panel show on top of the settings window while it is open (Test, Center, Reset), instead of behind it.
+
 ## 2.1.0
 
 - Transmutes show a new leaning vial with a clear background, so it looks clean on any frame color. Other cooldowns keep the game's icon.

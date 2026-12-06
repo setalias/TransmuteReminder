@@ -1310,10 +1310,14 @@ local function create()
         if page and page.tick then page.tick() end
     end)
     win:SetScript("OnHide", function()
+        ns.Popup_OverSettings(false)
+        ns.Panel_OverSettings(false)
         local page = current and pages[current]
         if page and page.onHide then page.onHide() end
     end)
     win:SetScript("OnShow", function()
+        ns.Popup_OverSettings(true)
+        ns.Panel_OverSettings(true)
         local page = current and pages[current]
         refresh_all()
         if page and page.onShow then page.onShow() end
@@ -1342,6 +1346,11 @@ local function create()
     end)
 
     win:Hide()
+end
+
+-- True while the settings window is open.
+function ns.Settings_IsShown()
+    return win ~= nil and win:IsShown()
 end
 
 function ns.Settings_Open(key)
