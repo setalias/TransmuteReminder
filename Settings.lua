@@ -3,7 +3,7 @@
 -- A standalone window (not Blizzard's settings panel) with a left nav and four
 -- pages: Timers, Alerts, Look, Clicks and more. Opens from the minimap button,
 -- /tmr options and the AddOn Compartment. Everything is drawn here with flat
--- textures; media/ holds the check mark, chevron, close X and slider dot.
+-- textures; media/ holds the check mark, chevron, slider dot and wordmark.
 --
 -- Pages are built the first time they are shown. Each control registers a
 -- refresh function, run whenever its page is shown or a setting changes.
@@ -691,8 +691,11 @@ local function create()
     end
     if UISpecialFrames then table.insert(UISpecialFrames, "TransmuteReminderSettings") end
 
+    -- The body background starts below the header, so the header's fade
+    -- shows the game behind it.
     local bg = tex(win, C.bg)
-    bg:SetAllPoints()
+    bg:SetPoint("TOPLEFT", 0, -HEADER_H)
+    bg:SetPoint("BOTTOMRIGHT")
     outline(win, C.border)
 
     -- Header (drag handle)
@@ -707,31 +710,37 @@ local function create()
         win:StopMovingOrSizing()
         save_position()
     end)
-    local hbg = tex(header, C.panel)
-    hbg:SetAllPoints()
+    -- Header background: 20% on the left, fading to solid a third of the way across.
+    local hp = C.panel
+    local hfade = tex(header, { 1, 1, 1, 1 })
+    hfade:SetPoint("TOPLEFT")
+    hfade:SetPoint("BOTTOMLEFT")
+    if hfade.SetGradient and CreateColor then
+        hfade:SetGradient("HORIZONTAL", CreateColor(hp[1], hp[2], hp[3], 0.2), CreateColor(hp[1], hp[2], hp[3], 1))
+    else
+        hfade:SetColorTexture(hp[1], hp[2], hp[3], 0.6)
+    end
+    local hbg = tex(header, hp)
+    hbg:SetPoint("TOPLEFT", hfade, "TOPRIGHT")
+    hbg:SetPoint("BOTTOMRIGHT")
+    local function fit_header()
+        local w = header:GetWidth() or 0
+        hfade:SetWidth((w > 0 and w or W) / 3)
+    end
+    fit_header()
+    header:SetScript("OnSizeChanged", fit_header)
     local hline = tex(header, C.gold, "ARTWORK")
     hline:SetHeight(1)
     hline:SetPoint("BOTTOMLEFT")
     hline:SetPoint("BOTTOMRIGHT")
     hline:SetAlpha(0.5)
 
-    -- Wordmark: 508x73 drawn in the top left of a 512x128 texture.
+    -- Wordmark: 508x71 drawn (slanted) in the top left of a 512x128 texture.
     local name = header:CreateTexture(nil, "ARTWORK")
     name:SetTexture(MEDIA .. "wordmark")
-    name:SetTexCoord(0, 508 / 512, 0, 73 / 128)
-    name:SetSize(40 * 508 / 73, 40)
+    name:SetTexCoord(0, 508 / 512, 0, 71 / 128)
+    name:SetSize(40 * 508 / 71, 40)
     name:SetPoint("LEFT", 16, 0)
-
-    local close = CreateFrame("Button", nil, header)
-    close:SetSize(28, 28)
-    close:SetPoint("RIGHT", -12, 0)
-    local x = close:CreateTexture(nil, "ARTWORK")
-    x:SetTexture(MEDIA .. "close")
-    x:SetAllPoints()
-    x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
-    close:SetScript("OnEnter", function() x:SetVertexColor(C.gold[1], C.gold[2], C.gold[3]) end)
-    close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3]) end)
-    close:SetScript("OnClick", function() win:Hide() end)
 
     -- Left nav
     local nav = CreateFrame("Frame", nil, win)
