@@ -87,12 +87,18 @@ function ns.Panel_Update()
     panel:Show()
 end
 
+-- While the settings window is open the panel sits above it (its Panel page moves and resets
+-- it); back to MEDIUM when settings close.
+function ns.Panel_OverSettings(on)
+    if panel then panel:SetFrameStrata(on and "FULLSCREEN_DIALOG" or "MEDIUM") end
+end
+
 function ns.Panel_Create()
     if panel then return end
     local s = ns.s
     panel = CreateFrame("Frame", "TransmuteReminderPanel", UIParent, "BackdropTemplate")
     panel:SetSize(W, 60)
-    panel:SetFrameStrata("MEDIUM")
+    panel:SetFrameStrata(ns.Settings_IsShown and ns.Settings_IsShown() and "FULLSCREEN_DIALOG" or "MEDIUM")
     panel:SetClampedToScreen(true)
     panel:SetMovable(true)
     panel:EnableMouse(true)

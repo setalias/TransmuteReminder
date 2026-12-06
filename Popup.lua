@@ -399,11 +399,17 @@ local function wake()
     end
 end
 
+-- While the settings window (strata DIALOG) is open the reminder sits above it, so Test and
+-- the position buttons show it on top; back to HIGH when settings close.
+function ns.Popup_OverSettings(on)
+    if f then f:SetFrameStrata(on and "FULLSCREEN_DIALOG" or "HIGH") end
+end
+
 function ns.Popup_Create()
     local s = ns.s
 
     f = CreateFrame("Button", "TransmuteReminderFrame", UIParent, "BackdropTemplate")
-    f:SetFrameStrata("HIGH")
+    f:SetFrameStrata(ns.Settings_IsShown and ns.Settings_IsShown() and "FULLSCREEN_DIALOG" or "HIGH")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
