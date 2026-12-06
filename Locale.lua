@@ -1,6 +1,6 @@
 -- TransmuteReminder: translations for the text on the reminder, its tooltip,
 -- the panel and chat lines. English is the key itself, so a missing
--- translation falls back to English. The settings window is English for now.
+-- translation falls back to English. The settings window is in English.
 
 local _, ns = ...
 

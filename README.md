@@ -1,6 +1,6 @@
 # TransmuteReminder
 
-A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute cooldown is ready. That's it.
+A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute or other profession cooldown is ready, on whichever character you are playing. Click it to craft.
 
 ## Features
 
@@ -22,7 +22,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Translations.** The reminder, tooltip and chat lines in German, French, Spanish, Portuguese and Russian.
 - **Stays out of the way.** Never reads or shows anything in combat. Optional hiding in instances or groups.
 - **Choose what to track.** The Timers page in the settings lists every cooldown with a checkbox to turn it off, for example Iron to Gold if you only care about Arcanite.
-- Minimap button (works with minimap button collectors like Naowh and ElvUI) and AddOn Compartment entry: left-click opens the options (with a button to preview the reminder), right-click lists your timers in chat.
+- Minimap button (works with minimap button collectors like Naowh and ElvUI) and AddOn Compartment entry: left-click opens the settings window (with a Test button to preview the reminder), right-click lists your timers in chat.
 
 ## Getting started
 
@@ -37,9 +37,10 @@ Settings have their own window: left-click the minimap button or type `/tmr opti
 | Command | What it does |
 | --- | --- |
 | `/tmr` | Show every tracked cooldown, including your other characters |
-| `/tmr options` | Open the options panel |
+| `/tmr options` | Open the settings window |
 | `/tmr test` | Preview the reminder for 10 seconds |
 | `/tmr scan` | Scan the open Alchemy window and list each transmute with its time left |
+| `/tmr summary` | One line: what is ready and what is next, on every character |
 | `/tmr whatsnext` | Show the next cooldown to finish (your alts' if this character has none) |
 | `/tmr alts` | List cooldowns on your other characters |
 | `/tmr forget <name>` | Remove a character you no longer play |
@@ -61,7 +62,7 @@ No. Open your Alchemy window and it picks up any cooldown already running.
 On Forever many transmutes share one cooldown. The addon groups them so you get one reminder per timer, not one per recipe.
 
 **Will I get reminders on characters that aren't alchemists?**
-Yes. Cooldowns are shared across your account, so any character shows the reminder when an alchemist alt is ready. You can turn this off in the options.
+Yes. Cooldowns are shared across your account, so any character shows the reminder when an alchemist alt is ready. You can turn this off on the Alerts page of the settings.
 
 **Why does the first click open my Alchemy window?**
 WoW only lets addons craft while that profession's window is open. The first click opens it to the right recipe, the second crafts, and the addon closes the window afterwards. If the window is already open, one click crafts.
