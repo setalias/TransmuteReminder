@@ -13,9 +13,9 @@
 local ADDON_NAME, ns = ...
 
 local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
-local W, H = 760, 520
-local MIN_W, MIN_H, MAX_W, MAX_H = 660, 440, 1200, 900
-local HEADER_H, NAV_W, FOOTER_H = 80, 210, 48   -- top band, left column, footer
+local W, H = 780, 560
+local MIN_W, MIN_H, MAX_W, MAX_H = 660, 500, 1200, 900
+local HEADER_H, NAV_W, FOOTER_H = 92, 220, 46   -- top band, left column, footer
 local ROW_H, PAD = 30, 20
 local CONTENT_W = W - NAV_W - 2 * PAD - 8
 
@@ -321,7 +321,7 @@ local function layout(page)
             local r = it.frame
             local block = r.label:GetStringHeight() or 14
             if r.note then block = block + 2 + (r.note:GetStringHeight() or 12) end
-            local h = math.max(ROW_H, math.ceil(block) + 12)
+            local h = math.max(ROW_H, math.ceil(block) + 10)
             r:SetHeight(h)
             r.label:ClearAllPoints()
             r.label:SetPoint("TOPLEFT", 10, -math.floor((h - block) / 2))
@@ -351,7 +351,7 @@ end
 
 local function new_page(key, title, subtitle)
     local scroll = CreateFrame("ScrollFrame", nil, win.body)
-    scroll:SetPoint("TOPLEFT", PAD, -12)
+    scroll:SetPoint("TOPLEFT", PAD, -14)
     scroll:SetPoint("BOTTOMRIGHT", -PAD, 8)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(CONTENT_W, 10)
@@ -715,7 +715,7 @@ builders.characters = function(page)
         r.text:SetPoint("TOPLEFT", 10, 0)
         r.text:SetPoint("RIGHT", r, "RIGHT", -r.rightGap, 0)
         local blockH = (r.text:GetStringHeight() or 14) + 2 + (r.note:GetStringHeight() or 12)
-        local h = math.max(ROW_H, math.ceil(blockH) + 12)
+        local h = math.max(ROW_H, math.ceil(blockH) + 10)
         r:SetHeight(h)
         r.text:SetPoint("TOPLEFT", 10, -math.floor((h - blockH) / 2))
         r:Show()
@@ -1103,12 +1103,13 @@ local function create()
     name:SetTexture(MEDIA .. "wordmark")
     name:SetTexCoord(0, 508 / 512, 0, 71 / 128)
     local wmW = NAV_W - 24
-    name:SetSize(wmW, wmW * 71 / 508)
+    local wmH = math.min(HEADER_H - 16, wmW * 71 / 508)
+    name:SetSize(wmH * 508 / 71, wmH)
     name:SetPoint("CENTER", 0, 0)
     local bline = tex(brand, C.gold, "ARTWORK")
     bline:SetHeight(1)
-    bline:SetPoint("BOTTOMLEFT", 12, 0)
-    bline:SetPoint("BOTTOMRIGHT", -12, 0)
+    bline:SetPoint("BOTTOMLEFT")
+    bline:SetPoint("BOTTOMRIGHT")
     bline:SetAlpha(0.5)
 
     -- Page header, top right: the selected page's title and subtitle (drag handle)
@@ -1119,12 +1120,13 @@ local function create()
     drag_handle(header)
     local hbg = tex(header, hp)
     hbg:SetAllPoints()
-    local hline = tex(header, C.line, "ARTWORK")
+    local hline = tex(header, C.gold, "ARTWORK")
     hline:SetHeight(1)
     hline:SetPoint("BOTTOMLEFT")
     hline:SetPoint("BOTTOMRIGHT")
+    hline:SetAlpha(0.5)
     win.title = text(header, FONT.title, C.text)
-    win.title:SetPoint("TOPLEFT", PAD + 4, -22)
+    win.title:SetPoint("BOTTOMLEFT", header, "LEFT", PAD + 4, 2)
     win.subtitle = text(header, FONT.subtitle, C.dim)
     win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
     win.subtitle:SetPoint("RIGHT", header, "RIGHT", -52, 0)
@@ -1132,7 +1134,7 @@ local function create()
     -- Close X: small and quiet; brightens a little on hover.
     local close = CreateFrame("Button", nil, header)
     close:SetSize(28, 28)
-    close:SetPoint("TOPRIGHT", -10, -10)
+    close:SetPoint("RIGHT", -10, 0)
     local x = close:CreateTexture(nil, "ARTWORK")
     x:SetTexture(MEDIA .. "close")
     x:SetSize(18, 18)
@@ -1158,8 +1160,8 @@ local function create()
     for i, def in ipairs(PAGE_LIST) do
         local b = CreateFrame("Button", nil, nav)
         b:SetHeight(30)
-        b:SetPoint("TOPLEFT", 0, -(14 + (i - 1) * 32))
-        b:SetPoint("TOPRIGHT", -1, -(14 + (i - 1) * 32))
+        b:SetPoint("TOPLEFT", 0, -(6 + (i - 1) * 31))
+        b:SetPoint("TOPRIGHT", -1, -(6 + (i - 1) * 31))
         local sel = fade(b, { C.accent[1], C.accent[2], C.accent[3], 0.45 })
         sel:SetPoint("TOPLEFT")
         sel:SetPoint("BOTTOMLEFT")
@@ -1181,7 +1183,7 @@ local function create()
         b:SetScript("OnSizeChanged", fit)
         hover:Hide()
         local label = text(b, FONT.nav, C.text)
-        label:SetPoint("LEFT", 20, 0)
+        label:SetPoint("LEFT", 18, 0)
         label:SetText(def.label)
         b.setSelected = function(on)
             sel:SetShown(on)
