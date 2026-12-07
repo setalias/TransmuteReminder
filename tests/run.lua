@@ -942,5 +942,24 @@ do
     check(ns.OpenHint():find("Alchemy, Tailoring"), "no window profession: general hint")
 end
 
+-- reminder titles: per-cooldown text, then the Look page text, then automatic
+do
+    local tm = { key = "g:1", name = "Transmute: Arcanite", transmute = true }
+    local mc = { key = "g:2", name = "Mooncloth" }
+    ns.s.message = nil
+    ns.s.cdTexts = {}
+    check(ns.title_for(tm) == "Check transmutes", "transmute: automatic title")
+    check(ns.title_for(mc) == "Check Mooncloth", "other cooldown: named title")
+    ns.s.message = "Craft time!"
+    check(ns.title_for(mc) == "Craft time!" and ns.title_for(tm) == "Craft time!", "Look page text replaces every title")
+    ns.s.cdTexts["g:2"] = "Cloth day"
+    check(ns.title_for(mc) == "Cloth day", "a cooldown's own text wins")
+    check(ns.title_for(tm) == "Craft time!", "others keep the Look page text")
+    ns.s.message = "Check transmutes"
+    check(ns.title_for(tm) == "Check transmutes" and ns.title_for({ key = "x", name = "Salt Shaker" }) == "Check Salt Shaker",
+        "saving the default text keeps titles automatic")
+    ns.s.message, ns.s.cdTexts = nil, {}
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

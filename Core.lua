@@ -227,6 +227,7 @@ local function init_db()
     s = setmetatable(acct.settings, { __index = ns.DEFAULTS })
     if type(rawget(s, "disabled")) ~= "table" then s.disabled = {} end
     if type(rawget(s, "cdIcons")) ~= "table" then s.cdIcons = {} end   -- [groupKey] = icon choice for that cooldown
+    if type(rawget(s, "cdTexts")) ~= "table" then s.cdTexts = {} end   -- [groupKey] = reminder text for that cooldown
 
     mykey = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
     me = acct.chars[mykey] or {}
@@ -297,6 +298,24 @@ local function flag_key(ckey, key) return ckey .. "|" .. key end
 function ns.get_message()
     local m = s and s.message
     if type(m) == "string" and m ~= "" then return m end
+    return ns.DEFAULT_MESSAGE
+end
+
+-- Your own reminder text from the Look page, or nil when it is automatic.
+function ns.custom_message()
+    local m = s and s.message
+    if type(m) == "string" and m ~= "" and m ~= ns.DEFAULT_MESSAGE then return m end
+    return nil
+end
+
+-- The reminder's title for a cooldown: its own text from the Timers page,
+-- else your Look page text, else "Check transmutes" or "Check <name>".
+function ns.title_for(item)
+    local own = item and s.cdTexts and s.cdTexts[item.key]
+    if type(own) == "string" and own ~= "" then return own end
+    local custom = ns.custom_message()
+    if custom then return custom end
+    if item and not item.transmute then return ns.L["Check %s"]:format(item.name) end
     return ns.DEFAULT_MESSAGE
 end
 

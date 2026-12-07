@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Your own reminder text from the Look page now replaces every title, not just "Check transmutes". Leave it empty for automatic titles like "Check Mooncloth".
+- Give any cooldown its own reminder text: click its name on the Timers page, type, and press Enter. Empty goes back to the default.
+
 ## 2.2.0
 
 - Every profession with cooldowns is supported, not just Alchemy. The Timers page lists this character's professions (Alchemy, Tailoring, Leatherworking), when each window was last read, and an Open button for any that hasn't been read yet.
