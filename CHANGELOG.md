@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Settings banner shows more clearly: its background starts at 70% on the left.
+
 ## 2.1.1
 
 - The reminder and the countdown panel show on top of the settings window while it is open (Test, Center, Reset), instead of behind it.
