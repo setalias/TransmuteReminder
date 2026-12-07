@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.2
 
 - Settings banner shows more clearly: its background starts at 70% on the left.
 
