@@ -772,6 +772,22 @@ end
 
 builders.alerts = function(page)
     local s = ns.s
+    section(page, "Notification panel")
+    row(page, "Show the notification panel", function(r)
+        return checkbox(r, function() return s.panel end, function(v) s.panel = v; ns.Update() end)
+    end, "A small always-on list of every cooldown and its time left.")
+    row(page, "Include alts", function(r)
+        return checkbox(r, function() return s.panelAlts end, function(v) s.panelAlts = v; ns.Update() end,
+            function() return s.panel end)
+    end, "Turn on the panel first.")
+    row(page, "Lock the panel", function(r)
+        return checkbox(r, function() return s.panelLocked end, function(v) s.panelLocked = v end,
+            function() return s.panel end)
+    end)
+    row(page, "Panel position", function(r)
+        return flat_button(r, "Reset", 90, function() if ns.Panel_ResetPosition then ns.Panel_ResetPosition() end end)
+    end)
+
     section(page, "Sound and snooze")
     row(page, "Sound", function(r)
         local dd = cycler(r, function() return ns.available_sounds() end,
@@ -828,22 +844,6 @@ builders.alerts = function(page)
             refresh_all()
         end)
     end, "Part of a name is enough. Separate with commas. Press Enter.")
-
-    section(page, "Notification panel")
-    row(page, "Show the notification panel", function(r)
-        return checkbox(r, function() return s.panel end, function(v) s.panel = v; ns.Update() end)
-    end, "A small always-on list of every cooldown and its time left.")
-    row(page, "Include alts", function(r)
-        return checkbox(r, function() return s.panelAlts end, function(v) s.panelAlts = v; ns.Update() end,
-            function() return s.panel end)
-    end, "Turn on the panel first.")
-    row(page, "Lock the panel", function(r)
-        return checkbox(r, function() return s.panelLocked end, function(v) s.panelLocked = v end,
-            function() return s.panel end)
-    end)
-    row(page, "Panel position", function(r)
-        return flat_button(r, "Reset", 90, function() if ns.Panel_ResetPosition then ns.Panel_ResetPosition() end end)
-    end)
 
     section(page, "Broker bars")
     row(page, "Show timers as broker text", function(r)
