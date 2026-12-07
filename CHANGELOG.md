@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A snooze lasts through a reload or relog instead of the reminder popping straight back up.
 - Your own reminder text from the Look page now replaces every title, not just "Check transmutes". Leave it empty for automatic titles like "Check Mooncloth".
 - Give any cooldown its own reminder text: click its name on the Timers page, type, and press Enter. Empty goes back to the default.
 - Tidier settings: Alerts is now Notifications and holds the old Panel page as a "Notification panel" section (five pages instead of six). All chat messages are grouped together, Look has fewer sections (presets with preview, layout with position), and the Timers page drops the What's next button (/tmr whatsnext still works).
