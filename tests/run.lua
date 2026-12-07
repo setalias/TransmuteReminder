@@ -897,5 +897,46 @@ do
     ns.s.cdIcons = {}
 end
 
+-- professions with cooldowns: read at login, marked read when their window is scanned
+do
+    M.install({ keepTime = true })
+    M.professions = { { "Alchemy", 136240, 171 }, { "Tailoring", 136249, 197 } }
+    M.openProfession = { "Alchemy", 171 }
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    ns.me.profs = nil
+    ns.read_professions()
+    local st = ns.ProfessionStatus()
+    check(#st == 2 and st[1].name == "Alchemy" and st[2].name == "Tailoring", "professions with cooldowns listed")
+    check(not st[1].scanned and not st[2].scanned, "neither read yet")
+    check(ns.OpenHint() == "Open your Alchemy and Tailoring windows once", "hint names this character's professions")
+    ns.scan(true)
+    st = ns.ProfessionStatus()
+    check(st[1].scanned and not st[2].scanned, "scanning the Alchemy window marks only Alchemy read")
+    -- the Timers page: scan button names the open window, Open reads the unread profession
+    ns.tradeOpen = true
+    local before = #M.frames
+    ns.Settings_Open("timers"); ns.Settings_Refresh()
+    local scanLabel, opener
+    for i = before + 1, #M.frames do
+        local fr = M.frames[i]
+        local label = fr.__kind == "Button" and rawget(fr, "label")
+        if label and label.__text == "Scan Alchemy window" then scanLabel = true end
+        if label and label.__text == "Open" and fr.__shown then opener = fr end
+    end
+    check(scanLabel, "scan button names the open profession window")
+    check(opener ~= nil, "an Open button shows for the unread profession")
+    if opener then opener.__scripts["OnClick"](opener, "LeftButton") end
+    check(M.openedSkill == 197, "Open opens the Tailoring window")
+    ns.tradeOpen = false
+    -- Leatherworking: the Salt Shaker is read from bags, no window to open
+    M.professions = { { "Leatherworking", 136247, 165 }, { "Mining", 136248, 186 } }
+    M.fire(ns, "SKILL_LINES_CHANGED")
+    st = ns.ProfessionStatus()
+    check(#st == 1 and st[1].name == "Leatherworking" and st[1].item, "Leatherworking listed as a bag item, Mining left out")
+    check(ns.ProfessionStatus()[1].name ~= "Alchemy", "dropped professions are forgotten")
+    check(ns.OpenHint():find("Alchemy, Tailoring"), "no window profession: general hint")
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

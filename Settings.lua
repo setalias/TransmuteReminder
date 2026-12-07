@@ -550,7 +550,7 @@ builders.timers = function(page)
     local rows = {}
     local none = text(page.content, FONT.label, C.dim)
     none:SetPoint("TOPLEFT", 10, -(startY + 8))
-    none:SetText("Nothing yet. Open your Alchemy window once on each alchemist.")
+    none:SetText("Nothing yet. " .. ns.OpenHint() .. " on each crafter.")
 
     local function show()
         local list = all_timers()
@@ -610,7 +610,8 @@ builders.timers = function(page)
         for i = #list + 1, #rows do rows[i]:Hide() end
         local n = math.max(1, #list)
         page.timersEnd = startY + n * (ROW_H + 2)
-        page.content:SetHeight(page.timersEnd + 70)
+        local profH = page.showProfessions and page.showProfessions() or 0
+        page.content:SetHeight(page.timersEnd + 70 + profH)
         if page.actions then
             page.actions:ClearAllPoints()
             page.actions:SetPoint("TOPLEFT", 0, -(page.timersEnd + 14))
@@ -619,8 +620,8 @@ builders.timers = function(page)
 
     local actions = CreateFrame("Frame", nil, page.content)
     actions:SetSize(CONTENT_W, 56)
-    local scan = flat_button(actions, "Scan Alchemy window", 170, function() ns.scan(true); show() end)
-    scan:SetPoint("LEFT", 0, 0)
+    local scan = flat_button(actions, "Scan profession window", 200, function() ns.scan(true); show() end)
+    scan:SetPoint("TOPLEFT", 0, -15)
     local nxt = flat_button(actions, "What's next", 120, function() ns.WhatsNext() end)
     nxt:SetPoint("LEFT", scan, "RIGHT", 10, 0)
     local hint = text(actions, FONT.note, C.dim)
@@ -629,6 +630,81 @@ builders.timers = function(page)
     hint:SetPoint("RIGHT", page.content, "RIGHT", -10, 0)
     hint:SetText("Untick a cooldown to stop its reminders.")
     page.actions = actions
+
+    -- This character's professions with cooldowns: when each window was last
+    -- read, with an Open button for any that still needs reading.
+    local profHead = text(actions, FONT.section, C.gold)
+    profHead:SetPoint("TOPLEFT", 0, -88)
+    profHead:SetText("THIS CHARACTER'S PROFESSIONS")
+    local profAside = text(actions, FONT.note, C.dim)
+    profAside:SetPoint("BOTTOMLEFT", profHead, "BOTTOMRIGHT", 10, 0)
+    profAside:SetText("open each window once so its cooldowns are read")
+    local profLine = tex(actions, C.line, "ARTWORK")
+    profLine:SetHeight(1)
+    profLine:SetPoint("TOPLEFT", profHead, "BOTTOMLEFT", 0, -6)
+    profLine:SetPoint("RIGHT", page.content, "RIGHT", 0, 0)
+    local profRows = {}
+    local canOpen = C_TradeSkillUI and C_TradeSkillUI.OpenTradeSkill and true or false
+
+    local function prof_row(i)
+        local r = profRows[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, actions)
+        r:SetHeight(ROW_H)
+        r:SetPoint("TOPLEFT", 0, -(108 + (i - 1) * (ROW_H + 2)))
+        r:SetPoint("RIGHT", page.content, "RIGHT", 0, 0)
+        local bg = tex(r, C.row)
+        bg:SetAllPoints()
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(22, 22)
+        r.icon:SetPoint("LEFT", 8, 0)
+        r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        r.name = text(r, FONT.label, C.text)
+        r.name:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
+        r.status = text(r, FONT.small, C.dim)
+        r.status:SetPoint("LEFT", r.name, "RIGHT", 12, 0)
+        r.open = flat_button(r, "Open", 70, function()
+            if r.skillLine then ns.OpenProfessionWindow(r.skillLine) end
+        end)
+        r.open:SetPoint("RIGHT", -8, 0)
+        profRows[i] = r
+        return r
+    end
+
+    -- Draws the rows and returns the height they add to the page.
+    page.showProfessions = function()
+        local open = ns.tradeOpen and ns.open_profession and ns.open_profession()
+        scan.label:SetText(open and ("Scan " .. open .. " window") or "Scan profession window")
+        local list = ns.ProfessionStatus()
+        local now = GetServerTime()
+        profHead:SetShown(#list > 0)
+        profAside:SetShown(#list > 0)
+        profLine:SetShown(#list > 0)
+        for i, p in ipairs(list) do
+            local r = prof_row(i)
+            r.skillLine = p.skillLine
+            r.icon:SetTexture(p.icon or (MEDIA .. "icon"))
+            r.name:SetText(ns.escape_pipes(p.name))
+            local color, status = C.dim, "Not read yet"
+            if p.item then
+                local salt = ns.me.cooldowns["i:" .. ns.SALT_SHAKER]
+                status = salt and "Salt Shaker read from your bags"
+                    or "Keep your Salt Shaker in your bags, no window needed"
+            elseif p.scanned then
+                local ago = now - p.scanned
+                status = ago < 60 and "Read just now" or ("Read " .. ns.format_duration(ago) .. " ago")
+            else
+                color = C.gold
+            end
+            r.status:SetText(status)
+            r.status:SetTextColor(color[1], color[2], color[3])
+            r.open:SetShown(canOpen and not p.item and not p.scanned)
+            r:Show()
+        end
+        for i = #list + 1, #profRows do profRows[i]:Hide() end
+        actions:SetHeight(#list > 0 and (108 + #list * (ROW_H + 2)) or 56)
+        return #list > 0 and (40 + #list * (ROW_H + 2)) or 0
+    end
 
     refreshers[#refreshers + 1] = show
     page.tick = show
@@ -1080,7 +1156,7 @@ builders.more = function(page)
     local help = text(page.content, FONT.small, C.dim)
     help:SetText("/tmr  your timers and every command\n/tmr test  preview the reminder\n"
         .. "/tmr summary  what's ready and what's next\n"
-        .. "/tmr scan  read the open Alchemy window\n/tmr options  open this window")
+        .. "/tmr scan  read the open profession window\n/tmr options  open this window")
     block(page, help, 90, { x = 10, pad = 4, full = true })
 end
 

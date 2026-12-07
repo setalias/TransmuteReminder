@@ -189,6 +189,16 @@ function M.install(opts)
         { id = 888, name = "Transmute: Not Learned", icon = 135008, learned = false },
     }
     M.linked = false
+    -- professions: { name, icon, skillLine } for slots 1 and 2; openProfession = { name, skillLine }
+    M.professions = { { "Alchemy", 136240, 171 }, { "Tailoring", 136249, 197 } }
+    M.openProfession = { "Alchemy", 171 }
+    GetProfessions = function()
+        return M.professions[1] and 1 or nil, M.professions[2] and 2 or nil
+    end
+    GetProfessionInfo = function(i)
+        local p = M.professions[i]
+        if p then return p[1], p[2], 300, 300, 0, 0, p[3] end
+    end
     M.recipeCooldowns = {}  -- recipeID -> seconds remaining
     M.opened = nil
     C_TradeSkillUI = {
@@ -204,6 +214,10 @@ function M.install(opts)
         end,
         GetRecipeCooldown = function(id) return M.recipeCooldowns[id] end,
         OpenRecipe = function(id) M.opened = id end,
+        OpenTradeSkill = function(skillLine) M.openedSkill = skillLine; return true end,
+        GetBaseProfessionInfo = function()
+            return { professionID = M.openProfession and M.openProfession[2], professionName = M.openProfession and M.openProfession[1] }
+        end,
         GetRecipeSchematic = function(id)
             -- Arcanite: 1 Thorium Bar (12359) + 1 Arcane Crystal (12363) -> Arcanite Bar (12360)
             if id == 111 then
