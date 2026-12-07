@@ -1175,18 +1175,16 @@ end
 builders.more = function(page)
     local s = ns.s
     section(page, "Clicks")
-    row(page, "Left-click crafts", function(r)
+    row(page, "Left-click opens the recipe", function(r)
+        return checkbox(r, function() return s.clickOpens end, function(v) s.clickOpens = v end)
+    end, "Opens the profession window with the recipe selected. Off: left-click dismisses.")
+    row(page, "Shift-left-click crafts", function(r)
         return checkbox(r, function() return s.clickCrafts end, function(v)
             s.clickCrafts = v
             ns.awaitingCraft = nil
             ns.Update()
-            refresh_all()
         end)
-    end, "The first click opens the profession if it's closed.")
-    row(page, "Otherwise, left-click opens the recipe", function(r)
-        return checkbox(r, function() return s.clickOpens end, function(v) s.clickOpens = v end,
-            function() return not s.clickCrafts end)
-    end)
+    end, "The first shift-click opens the profession if it's closed.")
 
     section(page, "Minimap")
     row(page, "Minimap button", function(r)

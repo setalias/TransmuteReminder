@@ -78,7 +78,7 @@ M.linked = false
 M.advance(3600 + 5); M.runTimers()
 check(popup().__shown, "popup shown when Iron to Gold is ready")
 check(ns.lastState.own[1].key == "g:222", "Iron to Gold is the ready item")
-check(popup().sub.__text:find("Click to transmute: Iron to Gold", 1, true), "sub line names what a click crafts: " .. tostring(popup().sub.__text))
+check(popup().sub.__text:find("Shift-click to transmute: Iron to Gold", 1, true), "sub line names what a click crafts: " .. tostring(popup().sub.__text))
 M.printed = {}
 slash("whatsnext")
 check(printed("ready now: Iron to Gold."), "whatsnext reports ready items")
@@ -142,22 +142,27 @@ scan({ [111] = 60, [777] = 60, [222] = 600 })
 M.advance(70); M.runTimers()
 check(popup().__shown and ns.lastState.own[1].key == "g:111", "Arcanite group ready")
 local onclick = popup().__scripts["OnClick"]
+local function shiftclick() M.shift = true; onclick(popup(), "LeftButton"); M.shift = false end
 
 -- ===== Click to craft =====
 M.bags = { [12359] = 1, [12363] = 1 }   -- Thorium Bar, Arcane Crystal
 check(ns.me.recipes[111].output == 12360 and #ns.me.recipes[111].reagents == 2, "scan stored result item and reagents")
 ns.Update()
-check(popup().sub.__text:find("Click to transmute: Item12360", 1, true), "craft line names the result item")
+check(popup().sub.__text:find("Shift-click to transmute: Item12360", 1, true), "craft line names the result item")
 check(popup().icon.__texture == 900000 + 12360 or true, "result item icon")
--- window closed: first click opens it to the recipe
+-- plain left-click opens the profession window to the recipe and leaves the reminder up
 M.fire(ns, "TRADE_SKILL_CLOSE")
 M.opened = nil; M.crafted = {}
-try("left click opens", function() onclick(popup(), "LeftButton") end)
-check(M.opened == 111 and #M.crafted == 0, "first click opens the recipe without crafting")
-check(popup().__shown and popup().sub.__text:find("Click again to transmute", 1, true), "box asks for a second click")
--- window opens; second click crafts
+try("plain left click", function() onclick(popup(), "LeftButton") end)
+check(M.opened == 111 and #M.crafted == 0 and popup().__shown, "left-click opens the recipe, no craft, reminder stays")
+-- window closed: first shift-click opens it to the recipe
+M.opened = nil
+try("shift click opens", shiftclick)
+check(M.opened == 111 and #M.crafted == 0, "first shift-click opens the recipe without crafting")
+check(popup().__shown and popup().sub.__text:find("Shift-click again to transmute", 1, true), "box asks for a second click")
+-- window opens; second shift-click crafts
 M.fire(ns, "TRADE_SKILL_SHOW")
-try("left click crafts", function() onclick(popup(), "LeftButton") end)
+try("shift click crafts", shiftclick)
 check(M.crafted[1] == 111, "second click crafts Arcanite")
 -- the cast lands: window we opened closes, cooldown moves on
 M.spellCooldowns = { [111] = { GetTime(), 130000 }, [777] = { GetTime(), 130000 } }
@@ -178,7 +183,7 @@ ns.Update()
 check(popup().sub.__text:find("Missing: Item12363 (0/1)", 1, true), "missing reagent shown")
 M.opened = nil; M.crafted = {}; M.printed = {}
 M.fire(ns, "TRADE_SKILL_SHOW")
-try("click with missing reagents", function() onclick(popup(), "LeftButton") end)
+try("click with missing reagents", shiftclick)
 check(#M.crafted == 0 and M.opened == 111 and printed("missing reagents"), "no craft without reagents")
 M.fire(ns, "TRADE_SKILL_CLOSE")
 M.bags = { [12359] = 1, [12363] = 1, [7080] = 1 }
@@ -198,19 +203,22 @@ check(buttons["Snooze 20 minutes"] and buttons["Dismiss"], "menu has snooze and 
 check(buttons["Snooze 1 hour"] and buttons["Stop reminding about Arcanite"], "menu has snooze 1 hour and stop reminding")
 try("pick water to air", function() radios[2].b() end)
 check(ns.GetPick("g:111") == 777 and ns.me.picks["g:111"] == 777, "pick saved")
-check(popup().sub.__text:find("Click to transmute: Item7082", 1, true), "box shows the new pick")
+check(popup().sub.__text:find("Shift-click to transmute: Item7082", 1, true), "box shows the new pick")
 M.fire(ns, "TRADE_SKILL_SHOW"); M.crafted = {}
-try("craft pick", function() onclick(popup(), "LeftButton") end)
-check(M.crafted[1] == 777, "left-click crafts the picked recipe")
+try("craft pick", shiftclick)
+check(M.crafted[1] == 777, "shift-left-click crafts the picked recipe")
 M.fire(ns, "TRADE_SKILL_CLOSE")
 
--- crafting off: left-click opens the recipe and dismisses
+-- crafting off: shift-click only opens; opening off: left-click dismisses
 ns.s.clickCrafts = false; ns.Update()
-check(not popup().sub.__text:find("Click to", 1, true), "no craft line when crafting is off")
-M.opened = nil
-try("left click open", function() onclick(popup(), "LeftButton") end)
-check(M.opened == 111 and not popup().__shown, "left click opens the recipe and dismisses")
-ns.s.clickCrafts = true
+check(not popup().sub.__text:find("click to", 1, true), "no craft line when crafting is off")
+M.opened = nil; M.crafted = {}
+try("shift click with crafting off", shiftclick)
+check(M.opened == 777 and #M.crafted == 0, "shift-click with crafting off just opens the recipe")
+ns.s.clickOpens = false
+try("left click dismiss", function() onclick(popup(), "LeftButton") end)
+check(not popup().__shown, "left-click dismisses when opening is off")
+ns.s.clickCrafts, ns.s.clickOpens = true, true
 M.ticker()
 check(not popup().__shown, "stays dismissed")
 M.advance(600); M.runTimers()
@@ -700,7 +708,7 @@ M.tooltipLines = {}
 ns.FillTooltip(GameTooltip, "popup")
 local hints = 0
 for _, l in ipairs(M.tooltipLines) do if l:find("click", 1, true) or l:find("Click", 1, true) then hints = hints + 1 end end
-check(hints == 3, "three click lines in the reminder tooltip: " .. hints)
+check(hints == 4, "four click lines in the reminder tooltip: " .. hints)
 local tip = table.concat(M.tooltipLines, "\n")
 check(tip:find("Right-click: snooze 20 minutes", 1, true) and tip:find("Shift-right-click", 1, true), "tooltip names the clicks")
 

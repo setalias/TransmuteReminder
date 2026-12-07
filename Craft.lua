@@ -186,7 +186,15 @@ local function missing_text(missing)
 end
 ns.missing_text = missing_text
 
--- Left-click on the reminder. Returns true if it handled the click.
+-- Left-click on the reminder: opens the profession window with the chosen
+-- recipe selected. Returns true if it opened.
+function ns.OpenPick(item)
+    if InCombatLockdown() or not item or item.fake or item.char then return false end
+    local id = ns.GetPick(item.key)
+    return id and open_recipe(id) or false
+end
+
+-- Shift-left-click on the reminder. Returns true if it handled the click.
 function ns.Craft(item)
     if InCombatLockdown() then return true end
     local info = ns.CraftInfo(item)

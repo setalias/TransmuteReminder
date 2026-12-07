@@ -1,6 +1,6 @@
 # TransmuteReminder
 
-A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute or other profession cooldown is ready, on whichever character you are playing. Click it to craft.
+A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute or other profession cooldown is ready, on whichever character you are playing. Click it to open the recipe, Shift-click to craft.
 
 ## Features
 
@@ -9,7 +9,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Works for cooldowns started before install.** Open each profession window once (Alchemy, Tailoring) and the addon reads every cooldown from the game.
 - **Every profession with cooldowns.** Alchemy transmutes, Tailoring cloth like Mooncloth, and the Leatherworking Salt Shaker (read from your bags, no window needed). The Timers page lists this character's professions, when each window was last read, and an Open button for any it still needs.
 - **Alts.** Cooldowns are saved account-wide, so any character, even one without Alchemy, reminds you when an alchemist alt has something ready. Dismiss a reminder once and it's gone on every character.
-- **Click to craft.** When a cooldown is ready the reminder turns green and shows what it will craft, with the result item's icon. Left-click crafts it. If your profession window is closed, the first click opens it to the recipe and the second click crafts, then the window closes again.
+- **Click to open, Shift-click to craft.** When a cooldown is ready the reminder shows what it will craft, with the result item's icon. Left-click opens your profession window with that recipe selected. Shift-left-click crafts it; if the window is closed, the first Shift-click opens it and the second crafts, then the window closes again.
 - **Pick your transmute.** Shift-right-click to choose which recipe to craft for each cooldown, for example Arcanite or Earth to Water. Your choice is remembered. The menu also has Snooze, Snooze 1 hour, Dismiss, Stop reminding about a cooldown, and Open profession.
 - **Reagent check.** If you're short on reagents the reminder turns red and lists what's missing, so you don't waste a click.
 - **Shortcuts.** Right-click snoozes (20 minutes by default), middle-click or Ctrl-click dismisses. Hover to see what each click does. Drag to move.
@@ -64,8 +64,8 @@ On Forever many transmutes share one cooldown. The addon groups them so you get 
 **Will I get reminders on characters that aren't alchemists?**
 Yes. Cooldowns are shared across your account, so any character shows the reminder when an alchemist alt is ready. You can turn this off on the Notifications page of the settings.
 
-**Why does the first click open my profession window?**
-WoW only lets addons craft while that profession's window is open. The first click opens it to the right recipe, the second crafts, and the addon closes the window afterwards. If the window is already open, one click crafts.
+**Why does the first Shift-click open my profession window?**
+WoW only lets addons craft while that profession's window is open. The first Shift-click opens it to the right recipe, the second crafts, and the addon closes the window afterwards. If the window is already open, one Shift-click crafts.
 
 **Will viewing a guildmate's profession mess up my timers?**
 No. Other players' professions are never read.
