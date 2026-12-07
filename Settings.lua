@@ -628,6 +628,11 @@ builders.timers = function(page)
                 r.time = text(r, FONT.label, C.text)
                 r.time:SetJustifyH("RIGHT")
                 r.time:SetPoint("RIGHT", -44, 0)
+                -- Shows the reminder for just this cooldown, with its icon and text.
+                r.test = flat_button(r, "Test", 46, function() if r.item then ns.Preview(r.item) end end)
+                r.test:SetHeight(20)
+                r.test.label:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", FONT.note, "")
+                r.test:SetPoint("RIGHT", -150, 0)
                 r.check = checkbox(r, function() return not s.disabled[r.key] end, function(v)
                     s.disabled[r.key] = (not v) or nil
                     ns.Update()
