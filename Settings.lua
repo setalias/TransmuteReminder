@@ -1086,7 +1086,7 @@ builders.look = function(page)
     row(page, "Reminder text", function(r)
         return editbox(r, 220, ns.MAX_MESSAGE_LENGTH, function() return ns.get_message() end,
             function(t) ns.set_message(t) end)
-    end, "Replaces every reminder title. Empty goes back to automatic titles like \"Check Mooncloth\". Press Enter to save.")
+    end, "Replaces every reminder title except custom titles set in the Timers menu. Empty reverts to automatic titles based on profession. Press Enter to save.")
     pick(ns.DISPLAY_CHOICES, "display", nil, nil, "Show")
     pick(ns.FONT_CHOICES, "font", nil, nil, "Font")
     row(page, "Text size", function(r)
