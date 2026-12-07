@@ -1294,7 +1294,10 @@ local SAMPLES = { "Transmute: Arcanite", "Transmute: Iron to Gold", "Transmute: 
 function ns.preview_state(mode)
     local own = ns.ready_own()
     local alts = {}
-    if mode == "several" or mode == "alts" then
+    local one = ns.previewItem
+    if one then
+        own = { { key = one.key, name = one.name, icon = one.icon, transmute = one.transmute, fake = true } }
+    elseif mode == "several" or mode == "alts" then
         own = {}
         local n = mode == "several" and #SAMPLES or 1
         for i = 1, n do
@@ -1312,8 +1315,9 @@ function ns.preview_state(mode)
     return { own = own, alts = alts, preview = true }
 end
 
-function ns.Preview()
+function ns.Preview(item)
     if not s then return end
+    ns.previewItem = item
     ns.previewUntil = GetTime() + PREVIEW_SECONDS
     C_Timer.After(PREVIEW_SECONDS + 0.5, ns.Update)
     ns.Update()
@@ -1408,7 +1412,7 @@ function ns.Update()
     if ns.Broker_Update then ns.Broker_Update() end
     if ns.Panel_Update then ns.Panel_Update() end
     early_warnings()
-    if ns.previewUntil and GetTime() >= ns.previewUntil then ns.previewUntil = nil end
+    if ns.previewUntil and GetTime() >= ns.previewUntil then ns.previewUntil, ns.previewItem = nil, nil end
 
     -- In combat with hiding on, do the minimum and stop.
     if s.hideCombat and InCombatLockdown() then

@@ -961,5 +961,30 @@ do
     ns.s.message, ns.s.cdTexts = nil, {}
 end
 
+-- each Timers row has a Test button that previews just that cooldown
+do
+    local me = ns.acct.chars[ns.mykey]
+    me.cooldowns["g:row"] = { name = "Mooncloth", expiry = 1 }
+    ns.Settings_Open("timers"); ns.Settings_Refresh()
+    local hit
+    for i = 1, #M.frames do
+        local fr = M.frames[i]
+        local label = fr.__kind == "Button" and rawget(fr, "label")
+        if label and label.__text == "Test" and fr.__scripts["OnClick"] then
+            ns.previewItem = nil
+            fr.__scripts["OnClick"](fr, "LeftButton")
+            if ns.previewItem and ns.previewItem.key then hit = ns.previewItem break end
+        end
+    end
+    check(hit ~= nil, "a row's Test previews that cooldown")
+    if hit then
+        local st = ns.preview_state("single")
+        check(#st.own == 1 and st.own[1].key == hit.key and st.own[1].fake, "the preview shows only that cooldown")
+    end
+    ns.Preview()
+    check(ns.previewItem == nil, "the main Test previews as before")
+    me.cooldowns["g:row"] = nil
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
