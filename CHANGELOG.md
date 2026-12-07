@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Every profession with cooldowns is supported, not just Alchemy. The Timers page lists this character's professions (Alchemy, Tailoring, Leatherworking), when each window was last read, and an Open button for any that hasn't been read yet.
+- The scan button names the window that is open ("Scan Tailoring window"), and works for any profession.
+- Leatherworking shows that the Salt Shaker is read from your bags, so there's no window to open.
+- Hints and messages say which windows to open instead of always "Alchemy".
+
 ## 2.1.2
 
 - Settings banner shows more clearly: its background starts at 70% on the left.

@@ -470,7 +470,7 @@ function ns.StatusLines()
     local own = ns.own_items()
     local alts = ns.alt_items()
     if #own == 0 and #alts == 0 then
-        return { "No cooldowns recorded yet. Open your Alchemy window on an alchemist to start tracking." }
+        return { "No cooldowns recorded yet. Open your profession windows (Alchemy, Tailoring) once on each crafter to start tracking." }
     end
     for _, it in ipairs(own) do
         lines[#lines + 1] = status_line(it, now, true)
@@ -865,6 +865,92 @@ local function on_cast(spellID)
 end
 
 ---------------------------------------------------------------------------
+-- Professions
+-- Which of this character's professions have cooldowns, and when each one's
+-- window was last read. Shown on the Timers page so nothing is left unread.
+---------------------------------------------------------------------------
+
+-- Skill lines with cooldowns: Alchemy (transmutes), Tailoring (Mooncloth and
+-- other cloth) and Leatherworking (the Salt Shaker, an item in your bags).
+ns.COOLDOWN_PROFESSIONS = { [171] = "recipes", [197] = "recipes", [165] = "item" }
+ns.SALT_SHAKER = 15846
+
+-- Reads this character's two main professions into me.profs[name].
+function ns.read_professions()
+    if type(GetProfessions) ~= "function" or type(GetProfessionInfo) ~= "function" then return end
+    local ok, first, second = pcall(GetProfessions)
+    if not ok then return end
+    me.profs = me.profs or {}
+    local seen = {}
+    for _, index in ipairs({ first or false, second or false }) do
+        if index then
+            local okInfo, name, icon, _, _, _, _, skillLine = pcall(GetProfessionInfo, index)
+            if okInfo and type(name) == "string" and not is_secret(name) then
+                seen[name] = true
+                local p = me.profs[name] or {}
+                p.icon, p.skillLine = icon, skillLine
+                me.profs[name] = p
+            end
+        end
+    end
+    for name in pairs(me.profs) do
+        if not seen[name] then me.profs[name] = nil end
+    end
+end
+
+-- Name and skill line of the profession window that is open, or nil.
+local function open_profession()
+    local ui = C_TradeSkillUI
+    if not (ui and ui.GetBaseProfessionInfo) then return nil end
+    local ok, info = pcall(ui.GetBaseProfessionInfo)
+    if not ok or type(info) ~= "table" then return nil end
+    local profs = me.profs or {}
+    for _, name in ipairs({ info.professionName, info.parentProfessionName }) do
+        if type(name) == "string" and not is_secret(name) and profs[name] then return name, profs[name].skillLine end
+    end
+    local name = info.parentProfessionName or info.professionName
+    if type(name) ~= "string" or is_secret(name) or name == "" then return nil end
+    return name, info.parentProfessionID or info.professionID
+end
+ns.open_profession = open_profession
+
+-- This character's professions that have cooldowns (or ever showed one), for
+-- the Timers page: { name, icon, skillLine, item, scanned }, sorted by name.
+function ns.ProfessionStatus()
+    local list = {}
+    for name, p in pairs(me.profs or {}) do
+        local kind = ns.COOLDOWN_PROFESSIONS[p.skillLine]
+        if kind or p.hasCooldowns then
+            list[#list + 1] = { name = name, icon = p.icon, skillLine = p.skillLine,
+                item = kind == "item", scanned = p.scanned }
+        end
+    end
+    table.sort(list, function(a, b) return a.name < b.name end)
+    return list
+end
+
+-- "Open your Alchemy and Tailoring windows once" for this character, or a
+-- general line when it has no profession with cooldowns.
+function ns.OpenHint()
+    local names = {}
+    for _, p in ipairs(ns.ProfessionStatus()) do
+        if not p.item then names[#names + 1] = p.name end
+    end
+    if #names == 0 then return "Open the window of a profession with cooldowns (Alchemy, Tailoring) once" end
+    if #names == 1 then return "Open your " .. names[1] .. " window once" end
+    return "Open your " .. table.concat(names, " and ") .. " windows once"
+end
+
+-- Opens a profession's window from the Timers page. Returns true if the game took it.
+function ns.OpenProfessionWindow(skillLine)
+    if InCombatLockdown() or not skillLine then return false end
+    local ui = C_TradeSkillUI
+    if not (ui and ui.OpenTradeSkill) then return false end
+    local ok, opened = pcall(ui.OpenTradeSkill, skillLine)
+    return ok and opened ~= false
+end
+
+---------------------------------------------------------------------------
 -- Profession window scan
 -- Picks up cooldowns that started before install. Needs the profession window
 -- open, and only scans your own professions.
@@ -955,12 +1041,23 @@ function ns.scan(manual)
 
     local results = collect()
 
+    local profName, skillLine = open_profession()
+    if profName then
+        me.profs = me.profs or {}
+        local p = me.profs[profName] or { skillLine = skillLine }
+        p.scanned = GetServerTime()
+        for _, r in ipairs(results) do
+            if r.remaining then p.hasCooldowns = true end
+        end
+        me.profs[profName] = p
+    end
+
     if manual then
         if #results == 0 then
             if #ns.alt_items() > 0 then
                 print_msg("no profession cooldowns found on this character. /tmr alts lists your other characters.")
             else
-                print_msg("no profession cooldowns found. Open your Alchemy window on an alchemist first.")
+                print_msg("no profession cooldowns found. Open the window of a profession with cooldowns (Alchemy, Tailoring) first.")
             end
             return
         end
@@ -1127,7 +1224,7 @@ function ns.WhatsNext()
         print_msg(string.format("next: %s in %s (%s).", label(nextItem),
             ns.format_duration(nextItem.expiry - now), time_label(nextItem.expiry)))
     else
-        print_msg("nothing recorded yet. Open your Alchemy window on an alchemist first.")
+        print_msg("nothing recorded yet. Open your profession windows (Alchemy, Tailoring) once on each crafter.")
     end
 end
 
@@ -1373,6 +1470,8 @@ events:SetScript("OnEvent", function(self, event, ...)
         self:RegisterEvent("TRADE_SKILL_SHOW")
         self:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
         self:RegisterEvent("TRADE_SKILL_CLOSE")
+        self:RegisterEvent("SKILL_LINES_CHANGED")
+        pcall(ns.read_professions)
 
         for _, c in pairs(ns.acct.chars) do
             for _, e in pairs(c.cooldowns or {}) do
@@ -1406,6 +1505,9 @@ events:SetScript("OnEvent", function(self, event, ...)
     elseif event == "TRADE_SKILL_CLOSE" then
         ns.OnTradeSkillClosed()
 
+    elseif event == "SKILL_LINES_CHANGED" then
+        if not InCombatLockdown() then pcall(ns.read_professions) end
+
     else
         -- PLAYER_REGEN_DISABLED, PLAYER_REGEN_ENABLED, PLAYER_ENTERING_WORLD, ZONE_CHANGED_NEW_AREA, GROUP_ROSTER_UPDATE
         ns.Update()
@@ -1429,7 +1531,7 @@ function ns.Welcome()
         for _, c in pairs(acct.chars) do
             if type(c.cooldowns) == "table" and next(c.cooldowns) then return end
         end
-        print_msg("thanks for installing! Open your Alchemy window once on each alchemist so the addon can read your cooldowns. "
+        print_msg("thanks for installing! Open your profession windows (Alchemy, Tailoring) once on each crafter so the addon can read your cooldowns. "
             .. "A reminder then pops up when one is ready, on any of your characters.")
         print_msg("/tmr shows your cooldowns, /tmr test previews the reminder, /tmr options opens the settings.")
     end)
@@ -1549,7 +1651,7 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
             end
             print_msg("  C_TradeSkillUI present: " .. tostring(C_TradeSkillUI ~= nil))
             print_msg("  issecretvalue present: " .. tostring(issecretvalue ~= nil))
-            print_msg("  tip: open your Alchemy window and run /tmr scan to see what the game reports.")
+            print_msg("  tip: open your profession window and run /tmr scan to see what the game reports.")
         end
     else
         ns.PrintStatus()

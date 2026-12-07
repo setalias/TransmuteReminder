@@ -6,8 +6,8 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 
 - **Reminder only when ready.** A small frame appears when a cooldown ends and lists what is ready.
 - **Knows which transmutes share a cooldown.** On Forever the Arcanite group (Arcanite and the elemental transmutes) is one timer, while Iron to Gold and Mithril to Truesilver each have their own. Each gets its own reminder.
-- **Works for cooldowns started before install.** Open your Alchemy window once and the addon reads every cooldown from the game.
-- **Other profession cooldowns too.** Any recipe on cooldown, such as Primal Mooncloth, is tracked when you open that profession. Item cooldowns like the Salt Shaker are tracked while the item is in your bags.
+- **Works for cooldowns started before install.** Open each profession window once (Alchemy, Tailoring) and the addon reads every cooldown from the game.
+- **Every profession with cooldowns.** Alchemy transmutes, Tailoring cloth like Mooncloth, and the Leatherworking Salt Shaker (read from your bags, no window needed). The Timers page lists this character's professions, when each window was last read, and an Open button for any it still needs.
 - **Alts.** Cooldowns are saved account-wide, so any character, even one without Alchemy, reminds you when an alchemist alt has something ready. Dismiss a reminder once and it's gone on every character.
 - **Click to craft.** When a cooldown is ready the reminder turns green and shows what it will craft, with the result item's icon. Left-click crafts it. If your profession window is closed, the first click opens it to the recipe and the second click crafts, then the window closes again.
 - **Pick your transmute.** Shift-right-click to choose which recipe to craft for each cooldown, for example Arcanite or Earth to Water. Your choice is remembered. The menu also has Snooze, Snooze 1 hour, Dismiss, Stop reminding about a cooldown, and Open profession.
@@ -27,7 +27,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 ## Getting started
 
 1. Install the addon and log in.
-2. Open your Alchemy window once on each alchemist. This records the current cooldowns.
+2. Open each profession window with cooldowns (Alchemy, Tailoring) once on each character. This records the current cooldowns. The Timers page in the settings shows which ones are still unread.
 3. Play as normal on any character. The reminder appears when a cooldown ends, whichever character you're on.
 
 Settings have their own window: left-click the minimap button or type `/tmr options`.
@@ -39,7 +39,7 @@ Settings have their own window: left-click the minimap button or type `/tmr opti
 | `/tmr` | Show every tracked cooldown, including your other characters |
 | `/tmr options` | Open the settings window |
 | `/tmr test` | Preview the reminder for 10 seconds |
-| `/tmr scan` | Scan the open Alchemy window and list each transmute with its time left |
+| `/tmr scan` | Scan the open profession window and list each cooldown recipe with its time left |
 | `/tmr summary` | One line: what is ready and what is next, on every character |
 | `/tmr whatsnext` | Show the next cooldown to finish (your alts' if this character has none) |
 | `/tmr alts` | List cooldowns on your other characters |
@@ -56,7 +56,7 @@ Settings have their own window: left-click the minimap button or type `/tmr opti
 ## FAQ
 
 **Do I need the addon installed when I cast the transmute?**
-No. Open your Alchemy window and it picks up any cooldown already running.
+No. Open that profession's window and it picks up any cooldown already running.
 
 **Why does Arcanite show as one reminder when I know several transmutes?**
 On Forever many transmutes share one cooldown. The addon groups them so you get one reminder per timer, not one per recipe.
@@ -64,7 +64,7 @@ On Forever many transmutes share one cooldown. The addon groups them so you get 
 **Will I get reminders on characters that aren't alchemists?**
 Yes. Cooldowns are shared across your account, so any character shows the reminder when an alchemist alt is ready. You can turn this off on the Alerts page of the settings.
 
-**Why does the first click open my Alchemy window?**
+**Why does the first click open my profession window?**
 WoW only lets addons craft while that profession's window is open. The first click opens it to the right recipe, the second crafts, and the addon closes the window afterwards. If the window is already open, one click crafts.
 
 **Will viewing a guildmate's profession mess up my timers?**
