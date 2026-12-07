@@ -1180,7 +1180,7 @@ local function create()
     local bfade = tex(brand, { 1, 1, 1, 1 })
     bfade:SetAllPoints()
     if bfade.SetGradient and CreateColor then
-        bfade:SetGradient("HORIZONTAL", CreateColor(hp[1], hp[2], hp[3], 0.2), CreateColor(hp[1], hp[2], hp[3], 1))
+        bfade:SetGradient("HORIZONTAL", CreateColor(hp[1], hp[2], hp[3], 0.7), CreateColor(hp[1], hp[2], hp[3], 1))
     else
         bfade:SetColorTexture(hp[1], hp[2], hp[3], 0.6)
     end
