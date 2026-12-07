@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
 
 - A snooze lasts through a reload or relog instead of the reminder popping straight back up.
 - Your own reminder text from the Look page now replaces every title, not just "Check transmutes". Leave it empty for automatic titles like "Check Mooncloth".
