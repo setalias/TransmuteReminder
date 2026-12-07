@@ -986,5 +986,29 @@ do
     me.cooldowns["g:row"] = nil
 end
 
+-- dependent options unlock as soon as their parent is ticked; old Panel page opens Notifications
+do
+    ns.s.panel = false
+    local before = #M.frames
+    ns.Settings_Open("panel"); ns.Settings_Refresh()
+    check(ns.s.settingsPage == "alerts", "the old Panel page opens Notifications")
+    local parent, child
+    for i = before + 1, #M.frames do
+        local fr = M.frames[i]
+        local rf = rawget(fr, "rowFrame")
+        if rf and rf.label then
+            if rf.label.__text == "Show the notification panel" then parent = fr end
+            if rf.label.__text == "Include alts" then child = fr end
+        end
+    end
+    check(parent and child, "panel options found on Notifications")
+    if parent and child then
+        check(child.__alpha == 0.35, "Include alts is locked while the panel is off")
+        parent.__scripts["OnClick"](parent)
+        check(ns.s.panel == true and child.__alpha == 1, "ticking the panel unlocks Include alts right away")
+        parent.__scripts["OnClick"](parent)
+    end
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
