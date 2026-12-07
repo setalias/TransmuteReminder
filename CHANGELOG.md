@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Left-click the reminder to open your profession window with the recipe selected; Shift-left-click crafts. Left-click no longer crafts by accident, and the reminder stays up after opening so you can craft from it.
+- Fixed: a cooldown named in the title (like "Check Mooncloth") was also listed again under it.
+
 ## 2.3.0
 
 - A snooze lasts through a reload or relog instead of the reminder popping straight back up.
