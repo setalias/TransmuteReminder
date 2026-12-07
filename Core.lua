@@ -1499,7 +1499,10 @@ events:SetScript("OnEvent", function(self, event, ...)
         on_cast(spellID)
 
     elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_LIST_UPDATE" then
-        if event == "TRADE_SKILL_SHOW" then ns.tradeOpen = true end
+        if event == "TRADE_SKILL_SHOW" then
+            ns.tradeOpen = true
+            if ns.Settings_Behind then ns.Settings_Behind(true) end
+        end
         queue_scan()
 
     elseif event == "TRADE_SKILL_CLOSE" then

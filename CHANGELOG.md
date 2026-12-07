@@ -6,6 +6,7 @@
 - The scan button names the window that is open ("Scan Tailoring window"), and works for any profession.
 - Leatherworking shows that the Salt Shaker is read from your bags, so there's no window to open.
 - Hints and messages say which windows to open instead of always "Alchemy".
+- A profession window opens on top of the settings window instead of behind it.
 
 ## 2.1.2
 

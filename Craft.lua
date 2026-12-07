@@ -230,6 +230,7 @@ end
 
 function ns.OnTradeSkillClosed()
     ns.tradeOpen = false
+    if ns.Settings_Behind then ns.Settings_Behind(false) end
     ns.awaitingCraft = nil
     ns.openedForCraft = nil
     ns.Update()
