@@ -570,8 +570,7 @@ function ns.Popup_Set(state)
     local s = ns.s
 
     local primary = state.own[1] or state.alts[1]
-    local named = primary and not primary.transmute
-    local mainText = named and L["Check %s"]:format(primary.name) or ns.get_message()
+    local mainText = ns.title_for(primary)
     local craft = state.own[1] and ns.CraftInfo(state.own[1]) or nil
 
     -- Lines under the main text: what a click crafts, the other ready
