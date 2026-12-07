@@ -928,6 +928,10 @@ do
     check(opener ~= nil, "an Open button shows for the unread profession")
     if opener then opener.__scripts["OnClick"](opener, "LeftButton") end
     check(M.openedSkill == 197, "Open opens the Tailoring window")
+    M.fire(ns, "TRADE_SKILL_SHOW")
+    check(_G.TransmuteReminderSettings.__strata == "LOW", "settings window goes behind an open profession window")
+    M.fire(ns, "TRADE_SKILL_CLOSE")
+    check(_G.TransmuteReminderSettings.__strata == "DIALOG", "and comes back to the front when it closes")
     ns.tradeOpen = false
     -- Leatherworking: the Salt Shaker is read from bags, no window to open
     M.professions = { { "Leatherworking", 136247, 165 }, { "Mining", 136248, 186 } }

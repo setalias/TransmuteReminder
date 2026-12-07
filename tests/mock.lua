@@ -34,6 +34,7 @@ function M.method(self, k, ...)
     if k == "GetBottom" then return 379 end
     if k == "SetPoint" then self.__point = a; return end
     if k == "SetAlpha" then self.__alpha = a[1]; return end
+    if k == "SetFrameStrata" then self.__strata = a[1]; return end
     if k == "SetSize" then self.__size = a; return end
     if k == "GetEffectiveScale" then return 1 end
     if k == "GetWidth" then return 140 end

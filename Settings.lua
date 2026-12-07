@@ -1435,8 +1435,15 @@ function ns.Settings_Open(key)
         return
     end
     if not win then create() end
+    ns.Settings_Behind(ns.tradeOpen)
     win:Show()
     select_page(key or current or ns.s.settingsPage or "timers")
+end
+
+-- While a profession window is open this window sits below it, so both can
+-- stay up without one covering the other.
+function ns.Settings_Behind(on)
+    if win then win:SetFrameStrata(on and "LOW" or "DIALOG") end
 end
 
 function ns.Settings_Toggle()
