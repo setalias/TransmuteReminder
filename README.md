@@ -15,7 +15,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Shortcuts.** Right-click snoozes (20 minutes by default), middle-click or Ctrl-click dismisses. Hover to see what each click does. Drag to move.
 - **Customizable.** Style presets (Arcane, Classic Gold, Minimal, Glass), reminder text, font, text size, outline and shadow, colors, flat or classic frame, icon size, position and zoom, pulse, glow, shine or bounce animations, dim when idle, compact layout and grow direction.
 - **Alerts.** Optional sound, repeat reminder, snooze length and chat message. The sound plays once per cooldown, not again after a reload.
-- **Optional extras.** A heads-up before a cooldown is ready, a summary line at login, an always-on countdown panel, and broker text like "2 ready, next 3h 10m" for Titan Panel or ElvUI. The ones that add messages or panels are off until you turn them on.
+- **Optional extras.** A heads-up before a cooldown is ready, a summary line at login, an always-on notification panel, and broker text like "2 ready, next 3h 10m" for Titan Panel or ElvUI. The ones that add messages or panels are off until you turn them on.
 - **Reagents across characters.** Each character remembers its reagents, so the settings show who is short and who has spares, with a Mail button at the mailbox.
 - **Dedicated Study.** The 23 hour legacy perk is tracked like any other cooldown.
 - **Tidy.** Ignore cooldowns by name, forget characters you deleted, and recipes from dropped professions clean themselves up.
@@ -62,7 +62,7 @@ No. Open that profession's window and it picks up any cooldown already running.
 On Forever many transmutes share one cooldown. The addon groups them so you get one reminder per timer, not one per recipe.
 
 **Will I get reminders on characters that aren't alchemists?**
-Yes. Cooldowns are shared across your account, so any character shows the reminder when an alchemist alt is ready. You can turn this off on the Alerts page of the settings.
+Yes. Cooldowns are shared across your account, so any character shows the reminder when an alchemist alt is ready. You can turn this off on the Notifications page of the settings.
 
 **Why does the first click open my profession window?**
 WoW only lets addons craft while that profession's window is open. The first click opens it to the right recipe, the second crafts, and the addon closes the window afterwards. If the window is already open, one click crafts.

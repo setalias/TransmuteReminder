@@ -128,16 +128,23 @@ local function checkbox(parent, get, set, enabled)
         mark:SetShown(on)
         b:SetAlpha(active and 1 or 0.35)
         b:SetEnabled(active)
+        -- A row whose option depends on another is dimmed with it.
+        if b.rowFrame then
+            b.rowFrame.label:SetAlpha(active and 1 or 0.45)
+            if b.rowFrame.note then b.rowFrame.note:SetAlpha(active and 1 or 0.45) end
+        end
     end
     b:SetScript("OnClick", function()
         set(not get())
-        show()
+        -- Other options may depend on this one, so refresh them all.
+        refresh_all()
     end)
     b:SetScript("OnEnter", function() paint(C.gold) end)
     b:SetScript("OnLeave", function() paint(C.border) end)
     refreshers[#refreshers + 1] = show
     b.show = show
     b.isCheck = true
+    b.rowFrame = false
     return b
 end
 
@@ -465,6 +472,8 @@ local function row(page, label, make, note)
         control:SetPoint("RIGHT", r, "RIGHT", -10, 0)
         -- Clicking anywhere on a checkbox row toggles it.
         if control.isCheck then
+            control.rowFrame = r
+            control.show()
             r:SetScript("OnMouseUp", function()
                 if control:IsEnabled() then control:Click() end
             end)
@@ -819,18 +828,15 @@ builders.alerts = function(page)
             refresh_all()
         end)
     end, "Part of a name is enough. Separate with commas. Press Enter.")
-end
 
-builders.panel = function(page)
-    local s = ns.s
-    section(page, "Countdown panel")
-    row(page, "Show the countdown panel", function(r)
+    section(page, "Notification panel")
+    row(page, "Show the notification panel", function(r)
         return checkbox(r, function() return s.panel end, function(v) s.panel = v; ns.Update() end)
     end, "A small always-on list of every cooldown and its time left.")
     row(page, "Include alts", function(r)
         return checkbox(r, function() return s.panelAlts end, function(v) s.panelAlts = v; ns.Update() end,
             function() return s.panel end)
-    end)
+    end, "Turn on the panel first.")
     row(page, "Lock the panel", function(r)
         return checkbox(r, function() return s.panelLocked end, function(v) s.panelLocked = v end,
             function() return s.panel end)
@@ -1208,9 +1214,8 @@ end
 
 local PAGE_LIST = {
     { key = "timers", label = "Timers", title = "Timers", subtitle = "Every cooldown on every character." },
-    { key = "alerts", label = "Alerts", title = "Alerts", subtitle = "Sound, snooze and when the reminder shows." },
+    { key = "alerts", label = "Notifications", title = "Notifications", subtitle = "Sound, chat messages, the notification panel and when the reminder shows." },
     { key = "look", label = "Look", title = "Look", subtitle = "How the reminder looks. It stays on screen while you edit." },
-    { key = "panel", label = "Panel", title = "Panel", subtitle = "An always-on countdown list and broker text." },
     { key = "characters", label = "Characters", title = "Characters", subtitle = "Reagents across characters, and saved characters." },
     { key = "more", label = "Clicks and more", title = "Clicks and more", subtitle = "Clicks, the minimap button and commands." },
 }
@@ -1225,6 +1230,7 @@ local function select_page(key)
         old.scroll:Hide()
         if old.onHide and old.key ~= key then old.onHide() end
     end
+    if key == "panel" then key = "alerts" end   -- the Panel page is now part of Notifications
     local def
     for _, p in ipairs(PAGE_LIST) do
         if p.key == key then def = p end

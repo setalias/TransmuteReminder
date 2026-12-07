@@ -1,5 +1,5 @@
--- TransmuteReminder: the always-on countdown panel ("Show the countdown
--- panel" on the Panel page, off by default).
+-- TransmuteReminder: the always-on notification panel ("Show the notification
+-- panel" on the Notifications page, off by default).
 --
 -- A small list of every tracked cooldown and its time left, in the flat style
 -- of the settings window. Drag to move unless locked.
@@ -87,7 +87,7 @@ function ns.Panel_Update()
     panel:Show()
 end
 
--- While the settings window is open the panel sits above it (its Panel page moves and resets
+-- While the settings window is open the panel sits above it (its Notifications page moves and resets
 -- it); back to MEDIUM when settings close.
 function ns.Panel_OverSettings(on)
     if panel then panel:SetFrameStrata(on and "FULLSCREEN_DIALOG" or "MEDIUM") end
