@@ -1180,7 +1180,7 @@ function ns.Dismiss()
     for _, it in ipairs(ns.ready_alts()) do
         ns.acct.dismissed[flag_key(it.charKey, it.key)] = it.expiry
     end
-    ns.snoozeUntil = nil
+    ns.snoozeUntil, ns.acct.snoozeUntil = nil, nil
     ns.previewUntil = nil
     ns.Update()
 end
@@ -1192,7 +1192,9 @@ function ns.Snooze(minutes)
         ns.Dismiss()
         return
     end
+    -- Saved, so a snooze lasts through a reload or relog.
     ns.snoozeUntil = GetServerTime() + minutes * 60
+    ns.acct.snoozeUntil = ns.snoozeUntil
     ns.previewUntil = nil
     -- After a snooze the ready cooldowns alert again.
     for _, it in ipairs(ns.ready_own()) do ns.acct.alerted[flag_key(mykey, it.key)] = nil end
@@ -1438,7 +1440,7 @@ function ns.Update()
     end
     local alts = s.remindAlts and ns.ready_alts() or {}
     local snoozed = ns.snoozeUntil and now < ns.snoozeUntil
-    if ns.snoozeUntil and not snoozed then ns.snoozeUntil = nil end
+    if ns.snoozeUntil and not snoozed then ns.snoozeUntil, ns.acct.snoozeUntil = nil, nil end
 
     local show = (#own > 0 or #alts > 0) and allowed_now() and not snoozed
     if not show then
@@ -1500,6 +1502,14 @@ events:SetScript("OnEvent", function(self, event, ...)
             for _, e in pairs(c.cooldowns or {}) do
                 if type(e.expiry) == "number" then ns.schedule(e.expiry) end
             end
+        end
+        -- A snooze from before the reload still holds.
+        local snooze = ns.acct.snoozeUntil
+        if type(snooze) == "number" and snooze > GetServerTime() then
+            ns.snoozeUntil = snooze
+            C_Timer.After(snooze - GetServerTime() + 1, ns.Update)
+        else
+            ns.acct.snoozeUntil = nil
         end
         C_Timer.NewTicker(CHECK_INTERVAL, ns.Update)
         ns.Update()

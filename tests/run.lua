@@ -1010,5 +1010,17 @@ do
     end
 end
 
+-- a snooze lasts through a reload
+do
+    ns.Snooze(20)
+    local untilT = ns.snoozeUntil
+    M.install({ keepTime = true })
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    check(ns.snoozeUntil == untilT, "snooze restored after a reload")
+    M.advance(21 * 60); ns.Update()
+    check(ns.snoozeUntil == nil and ns.acct.snoozeUntil == nil, "and cleared once it runs out")
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
