@@ -673,23 +673,22 @@ builders.timers = function(page)
     actions:SetSize(CONTENT_W, 56)
     local scan = flat_button(actions, "Scan profession window", 200, function() ns.scan(true); show() end)
     scan:SetPoint("TOPLEFT", 0, -15)
-    local nxt = flat_button(actions, "What's next", 120, function() ns.WhatsNext() end)
-    nxt:SetPoint("LEFT", scan, "RIGHT", 10, 0)
     local hint = text(actions, FONT.note, C.dim)
-    -- Its own line under the buttons, so a narrow window doesn't cut it off.
-    hint:SetPoint("TOPLEFT", scan, "BOTTOMLEFT", 2, -10)
+    -- Beside the button; wraps instead of running off a narrow window.
+    hint:SetPoint("LEFT", scan, "RIGHT", 14, 0)
     hint:SetPoint("RIGHT", page.content, "RIGHT", -10, 0)
+    hint:SetWordWrap(true)
     hint:SetText("Untick a cooldown to stop its reminders.")
     page.actions = actions
 
     -- This character's professions with cooldowns: when each window was last
     -- read, with an Open button for any that still needs reading.
     local profHead = text(actions, FONT.section, C.gold)
-    profHead:SetPoint("TOPLEFT", 0, -88)
+    profHead:SetPoint("TOPLEFT", 0, -64)
     profHead:SetText("THIS CHARACTER'S PROFESSIONS")
     local profAside = text(actions, FONT.note, C.dim)
     profAside:SetPoint("BOTTOMLEFT", profHead, "BOTTOMRIGHT", 10, 0)
-    profAside:SetText("open each window once so its cooldowns are read")
+    profAside:SetText("open each window once")
     local profLine = tex(actions, C.line, "ARTWORK")
     profLine:SetHeight(1)
     profLine:SetPoint("TOPLEFT", profHead, "BOTTOMLEFT", 0, -6)
@@ -702,7 +701,7 @@ builders.timers = function(page)
         if r then return r end
         r = CreateFrame("Frame", nil, actions)
         r:SetHeight(ROW_H)
-        r:SetPoint("TOPLEFT", 0, -(108 + (i - 1) * (ROW_H + 2)))
+        r:SetPoint("TOPLEFT", 0, -(84 + (i - 1) * (ROW_H + 2)))
         r:SetPoint("RIGHT", page.content, "RIGHT", 0, 0)
         local bg = tex(r, C.row)
         bg:SetAllPoints()
@@ -753,8 +752,8 @@ builders.timers = function(page)
             r:Show()
         end
         for i = #list + 1, #profRows do profRows[i]:Hide() end
-        actions:SetHeight(#list > 0 and (108 + #list * (ROW_H + 2)) or 56)
-        return #list > 0 and (40 + #list * (ROW_H + 2)) or 0
+        actions:SetHeight(#list > 0 and (84 + #list * (ROW_H + 2)) or 56)
+        return #list > 0 and (16 + #list * (ROW_H + 2)) or 0
     end
 
     refreshers[#refreshers + 1] = show
@@ -764,7 +763,7 @@ end
 
 builders.alerts = function(page)
     local s = ns.s
-    section(page, "Alerts")
+    section(page, "Sound and snooze")
     row(page, "Sound", function(r)
         local dd = cycler(r, function() return ns.available_sounds() end,
             function() return s.sound end,
@@ -779,9 +778,6 @@ builders.alerts = function(page)
         return slider(r, 0, 30, 1, function() return s.repeatMinutes end,
             function(v) s.repeatMinutes = v end, "%d min")
     end, "Plays the sound again while a cooldown is ready. 0 is off.")
-    row(page, "Chat message when ready", function(r)
-        return checkbox(r, function() return s.chat end, function(v) s.chat = v end)
-    end)
 
     section(page, "When to show")
     row(page, "Hide in combat", function(r)
@@ -800,11 +796,14 @@ builders.alerts = function(page)
         return checkbox(r, function() return s.altDim end, function(v) s.altDim = v; ns.Update() end)
     end, "Dimmer and still, since you can't craft it here.")
 
-    section(page, "Extra heads-ups")
+    section(page, "Chat messages", "all off by default")
+    row(page, "When a cooldown is ready", function(r)
+        return checkbox(r, function() return s.chat end, function(v) s.chat = v end)
+    end)
     row(page, "Heads-up before ready", function(r)
         return dropdown(r, function() return ns.EARLY_CHOICES end,
             function() return s.earlyWarn end, function(k) s.earlyWarn = k end, 160)
-    end, "One chat line per cooldown. Off by default.")
+    end, "One line per cooldown, a while before it's ready.")
     row(page, "Summary at login", function(r)
         return checkbox(r, function() return s.loginSummary end, function(v) s.loginSummary = v end)
     end, "One chat line: what's ready and what's next, on every character.")
@@ -1058,7 +1057,7 @@ builders.look = function(page)
         end, note)
     end
 
-    section(page, "Style presets")
+    section(page, "Presets")
     row(page, "Start from a look", function(r)
         local holder = CreateFrame("Frame", nil, r)
         local bw, gap = 92, 6
@@ -1074,8 +1073,6 @@ builders.look = function(page)
         end
         return holder
     end, "Sets colors, frame, text and animation. Tweak anything after.")
-
-    section(page, "Preview")
     row(page, "Show in the preview", function(r)
         return cycler(r, function() return ns.PREVIEW_CHOICES end,
             function() return ns.previewMode or "single" end,
@@ -1135,14 +1132,12 @@ builders.look = function(page)
             function(v) s.idleAlpha = v; changed() end, "%.2f")
     end, "Opacity 5 seconds after the mouse leaves. 1.00 never dims. Not in the preview.")
 
-    section(page, "Layout")
+    section(page, "Layout and position")
     pick(ns.LAYOUT_CHOICES, "layout", 220, nil, "Details")
     row(page, "Grow", function(r)
         return cycler(r, function() return ns.GROW_CHOICES end, function() return s.grow end,
             function(k) s.grow = k; ns.Popup_Repin(); changed() end, 120)
     end, "The other edge stays where you put it.")
-
-    section(page, "Position")
     toggle("Lock position", "locked")
     toggle("Snap to grid", "snap", "Lines up on an 8 pixel grid when you let go.")
     row(page, "Move", function(r)

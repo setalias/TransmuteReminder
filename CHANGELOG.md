@@ -4,6 +4,7 @@
 
 - Your own reminder text from the Look page now replaces every title, not just "Check transmutes". Leave it empty for automatic titles like "Check Mooncloth".
 - Give any cooldown its own reminder text: click its name on the Timers page, type, and press Enter. Empty goes back to the default.
+- Tidier settings: the Alerts page groups all chat messages together, Look has fewer sections (presets with preview, layout with position), and the Timers page drops the What's next button (/tmr whatsnext still works).
 - Each row on the Timers page has a small Test button that shows the reminder for just that cooldown, with its icon and text.
 
 ## 2.2.0
