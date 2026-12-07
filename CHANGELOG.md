@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
 
 - Every profession with cooldowns is supported, not just Alchemy. The Timers page lists this character's professions (Alchemy, Tailoring, Leatherworking), when each window was last read, and an Open button for any that hasn't been read yet.
 - The scan button names the window that is open ("Scan Tailoring window"), and works for any profession.
