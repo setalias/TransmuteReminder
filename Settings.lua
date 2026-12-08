@@ -746,6 +746,9 @@ local function build_more(page)
             ns.Minimap_Update()
         end)
 
+    page:Toggle("minimapSwap", "Swap the minimap button's clicks",
+        "On: left-click opens this window and right-click scans. Also for the AddOn Compartment entry.")
+
     page:Section("Commands")
     page:Table({
         { "/tmr", "your timers and every command" },
