@@ -2,7 +2,8 @@
 -- panel" on the Notifications page, off by default).
 --
 -- A small list of every tracked cooldown and its time left, in the flat style
--- of the settings window. Drag to move unless locked.
+-- of the settings window. Drag to move unless locked. A ready cooldown of this
+-- character can be clicked to open its recipe, or Shift-clicked to craft it.
 
 local _, ns = ...
 local L = ns.L
@@ -27,13 +28,28 @@ local function items()
     return list
 end
 
+-- What a click on a row would do: "open" for one of this character's ready
+-- recipe cooldowns (the same rule as the reminder), else nil.
+local function row_action(it)
+    if not it or not it.ready or it.char then return nil end
+    return ns.LeftAction(it) == "open" and "open" or nil
+end
+
+-- One row: icon, name, time left. A ready cooldown of this character is
+-- clickable like the reminder: click opens its recipe, Shift-click crafts it.
+-- Dragging a row moves the panel.
 local function row(i)
     local r = rows[i]
     if r then return r end
-    r = CreateFrame("Frame", nil, panel)
+    r = CreateFrame("Button", nil, panel)
     r:SetHeight(ROW_H)
     r:SetPoint("TOPLEFT", PAD, -(22 + (i - 1) * ROW_H))
     r:SetPoint("TOPRIGHT", -PAD, -(22 + (i - 1) * ROW_H))
+    r.hover = r:CreateTexture(nil, "BACKGROUND")
+    r.hover:SetColorTexture(1, 1, 1, 0.06)
+    r.hover:SetPoint("TOPLEFT", -4, 0)
+    r.hover:SetPoint("BOTTOMRIGHT", 4, 0)
+    r.hover:Hide()
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(14, 14)
     r.icon:SetPoint("LEFT")
@@ -45,6 +61,35 @@ local function row(i)
     r.name:SetPoint("RIGHT", r.time, "LEFT", -6, 0)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
+    r:RegisterForClicks("LeftButtonUp")
+    r:RegisterForDrag("LeftButton")
+    r:SetScript("OnDragStart", function()
+        if not ns.s.panelLocked then panel:StartMoving() end
+    end)
+    r:SetScript("OnDragStop", function()
+        panel:StopMovingOrSizing()
+        save_position()
+    end)
+    r:SetScript("OnClick", function(self)
+        local it = self.item
+        if row_action(it) ~= "open" then return end
+        if IsShiftKeyDown() and ns.Craft(it) then return end
+        ns.OpenPick(it)
+    end)
+    r:SetScript("OnEnter", function(self)
+        local it = self.item
+        if row_action(it) ~= "open" then return end
+        self.hover:Show()
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:AddLine(ns.short_label(it), 1, 0.82, 0)
+        GameTooltip:AddLine(L["Left-click: open the recipe"], 0.6, 0.8, 1)
+        if ns.CraftInfo(it) then GameTooltip:AddLine(L["Shift-left-click: craft"], 0.6, 0.8, 1) end
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function(self)
+        self.hover:Hide()
+        GameTooltip:Hide()
+    end)
     rows[i] = r
     return r
 end
@@ -67,6 +112,7 @@ function ns.Panel_Update()
     local n = math.min(#list, MAX_ROWS)
     for i = 1, n do
         local it, r = list[i], row(i)
+        r.item = it
         local icon = ns.ListIcon(it)
         r.icon:SetTexture(icon)
         if ns.IsGameIcon(icon) then r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else r.icon:SetTexCoord(0, 1, 0, 1) end

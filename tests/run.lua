@@ -5,7 +5,7 @@ local realprint = print
 local M = require("mock")
 
 local FILES = { "Libs/LibStub/LibStub.lua", "Libs/ForeverKit/Kit.lua", "Libs/ForeverKit/Items.lua", "Libs/ForeverKit/Settings.lua", "Libs/ForeverKit/Panel.lua",
-    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Commands.lua" }
+    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Commands.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
@@ -538,27 +538,60 @@ M.tooltipLines = {}
 try("tooltip", function() ns.FillTooltip(GameTooltip, "popup") end)
 check(#M.tooltipLines > 3, "tooltip filled")
 
--- ===== First-run welcome =====
+-- ===== First-login card =====
+local function welcome() return _G.TransmuteReminderWelcome end
 M.charName = nil
 M.install()
+_G.TransmuteReminderWelcome = nil
 TransmuteReminderAccountDB = nil
+M.professions = { { "Alchemy", 136240, 171 }, { "Tailoring", 136249, 197 } }
 ns = M.load(FILES)
+M.combat = true
 M.fire(ns, "PLAYER_LOGIN")
+M.printed = {}
 M.advance(6); M.runTimers()
-check(printed("thanks for installing"), "welcome on first run")
+check(welcome() == nil, "no card while in combat")
+M.combat = false
+M.advance(6); M.runTimers()
+check(welcome() and welcome().__shown, "the card shows on the first login, once out of combat")
+check(#M.printed == 0, "and nothing is printed to chat")
+do
+    local opens, names = 0, {}
+    for _, fr in ipairs(M.frames) do
+        local label = fr.__kind == "Button" and rawget(fr, "label")
+        if label and label.__text == "Open" and fr.__shown then opens = opens + 1 end
+    end
+    check(opens == 2, "one Open button per unread profession: " .. opens)
+    -- reading a window updates the card
+    M.openProfession = { "Alchemy", 171 }
+    scan({ [111] = 130000 })
+    opens = 0
+    for _, fr in ipairs(M.frames) do
+        local label = fr.__kind == "Button" and rawget(fr, "label")
+        if label and label.__text == "Open" and fr.__shown then opens = opens + 1 end
+    end
+    check(opens == 1, "a scanned profession loses its Open button: " .. opens)
+    M.openProfession = nil
+    ns.me.cooldowns = {}
+end
+welcome():Hide()
+slash("welcome")
+check(welcome().__shown, "/tmr welcome shows it again")
+M.professions = nil
 M.printed = {}
 M.install({ keepTime = true })
+_G.TransmuteReminderWelcome = nil
 ns = M.load(FILES)
 M.fire(ns, "PLAYER_LOGIN")
 M.advance(6); M.runTimers()
-check(not printed("thanks for installing"), "welcome only once")
--- an upgrade with cooldowns already saved gets no welcome
+check(welcome() == nil, "the card shows only once")
+-- an upgrade with cooldowns already saved gets no card
 M.install()
 TransmuteReminderAccountDB = { version = 2, chars = { ["Ayla-Area 52"] = { cooldowns = { ["g:1"] = { name = "X", expiry = 1 } } } } }
 ns = M.load(FILES)
 M.fire(ns, "PLAYER_LOGIN")
 M.advance(6); M.runTimers()
-check(not printed("thanks for installing"), "no welcome when upgrading")
+check(welcome() == nil, "no card when upgrading")
 
 -- ===== Old per-character dismissals carry over =====
 M.install()
@@ -781,6 +814,42 @@ local pnl = _G.TransmuteReminderPanel
 check(pnl and not pnl.__shown, "panel hidden by default")
 ns.s.panel = true; ns.Update()
 check(pnl.__shown, "panel shown when turned on")
+-- a ready cooldown of this character is clickable: click opens the recipe; others do nothing
+do
+    local me = ns.acct.chars[ns.mykey]
+    local keep = me.cooldowns
+    me.cooldowns = {
+        ["g:901"] = { name = "Mooncloth", expiry = 1, recipeID = 901 },
+        ["g:902"] = { name = "Transmute: Arcanite", expiry = GetServerTime() + 5000, recipeID = 902, transmute = true },
+    }
+    ns.Update()
+    local ready, waiting
+    for _, fr in ipairs(M.frames) do
+        local it = fr.__kind == "Button" and rawget(fr, "item")
+        if it and fr.__scripts["OnClick"] and fr.__shown then
+            if it.key == "g:901" then ready = fr elseif it.key == "g:902" then waiting = fr end
+        end
+    end
+    check(ready and waiting, "panel rows are buttons")
+    if ready and waiting then
+        M.opened = nil
+        waiting.__scripts["OnClick"](waiting, "LeftButton")
+        check(M.opened == nil, "a row still on cooldown does nothing when clicked")
+        ready.__scripts["OnClick"](ready, "LeftButton")
+        check(M.opened == 901, "clicking a ready row opens its recipe")
+        M.tooltipLines = {}
+        ready.__scripts["OnEnter"](ready)
+        check(table.concat(M.tooltipLines, "|"):find("Left-click: open the recipe", 1, true), "its tooltip says so")
+        ready.__scripts["OnLeave"](ready)
+        ns.s.clickOpens = false
+        M.opened = nil
+        ready.__scripts["OnClick"](ready, "LeftButton")
+        check(M.opened == nil, "with opening turned off the row does nothing")
+        ns.s.clickOpens = nil
+    end
+    me.cooldowns = keep
+    ns.Dismiss()
+end
 ns.s.panel = false; ns.Update()
 check(not pnl.__shown, "panel hidden again")
 

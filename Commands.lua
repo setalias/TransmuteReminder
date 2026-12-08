@@ -1,4 +1,4 @@
--- TransmuteReminder: the first-run welcome and the /tmr slash commands.
+-- TransmuteReminder: the /tmr slash commands.
 
 local _, ns = ...
 local print_msg = ns.print
@@ -9,25 +9,6 @@ ns.OnInit(function() s, me, mykey = ns.s, ns.me, ns.mykey end)
 ---------------------------------------------------------------------------
 -- Slash commands
 ---------------------------------------------------------------------------
-
--- First run: one short message saying how to start. Players upgrading from an
--- earlier version already have cooldowns saved and see nothing.
-function ns.Welcome()
-    local acct = ns.acct
-    if acct.welcomed then return end
-    acct.welcomed = true
-    for _, c in pairs(acct.chars) do
-        if type(c.cooldowns) == "table" and next(c.cooldowns) then return end
-    end
-    C_Timer.After(5, function()
-        for _, c in pairs(acct.chars) do
-            if type(c.cooldowns) == "table" and next(c.cooldowns) then return end
-        end
-        print_msg("thanks for installing! Open your profession windows (Alchemy, Tailoring) once on each crafter so the addon can read your cooldowns. "
-            .. "A reminder then pops up when one is ready, on any of your characters.")
-        print_msg("/tmr shows your cooldowns, /tmr test previews the reminder, /tmr options opens the settings.")
-    end)
-end
 
 local function find_char(query)
     query = query:lower()
@@ -48,6 +29,8 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         ns.Preview()
     elseif cmd == "options" or cmd == "config" then
         if ns.OpenOptions then ns.OpenOptions() end
+    elseif cmd == "welcome" then
+        ns.Welcome_Show()
     elseif cmd == "scan" then
         ns.scan(true)
     elseif cmd == "whatsnext" or cmd == "next" then

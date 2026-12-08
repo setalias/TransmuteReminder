@@ -30,4 +30,5 @@ Reagents.lua
 Panel.lua
 Options.lua
 Settings.lua
+Welcome.lua
 Commands.lua

@@ -447,6 +447,11 @@ function ns.Popup_Create()
         f.tools:Hide()
         schedule_dim()
     end
+    -- The strip takes the mouse itself, so leaving through the gap between
+    -- the buttons still counts as leaving.
+    f.tools:EnableMouse(true)
+    f.tools:SetScript("OnEnter", hover_on)
+    f.tools:SetScript("OnLeave", hover_off)
     local function tool(texture, size, x, tip, onclick)
         local b = CreateFrame("Button", nil, f.tools)
         b:SetSize(16, 16)

@@ -23,6 +23,7 @@ function M.method(self, k, ...)
     if k == "GetStringHeight" then return 14 end
     if k == "Show" then self.__shown = true; return end
     if k == "Hide" then self.__shown = false; return end
+    if k == "SetShown" then self.__shown = a[1] and true or false; return end
     if k == "IsShown" or k == "IsVisible" then return self.__shown end
     if k == "HasFocus" then return self.__focus or false end
     if k == "GetFrameLevel" then return 5 end

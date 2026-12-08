@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the reminder's border keeps your Border color. It used to turn green or red whenever a recipe was picked, so the setting looked broken. The colored line under the title still says what a click crafts or what is missing.
+- Fixed: the tooltip now says what a left-click really does. For the Salt Shaker, Dedicated Study and alts' cooldowns it says dismiss instead of promising to open a recipe.
+- Small snooze and close buttons fade in above the reminder while the mouse is over it (Clicks and more > Buttons on hover).
+- First login shows a small card with this character's professions and an Open button for each, instead of chat lines. /tmr welcome shows it again.
+- Ready cooldowns on the notification panel can be clicked: click opens the recipe, Shift-click crafts, same as the reminder.
+- Look page: the preview sits in a strip at the top of the page instead of over the settings. "Show in place" puts it where the reminder really appears.
+- Settings regrouped: what to track is on Timers, alt options are on Characters, snooze length is with the clicks.
+- Options that depend on another one grey out their whole row, on every kind of control.
+
 ## 2.3.1
 
 - Left-click the reminder to open your profession window with the recipe selected; Shift-left-click crafts. Left-click no longer crafts by accident, and the reminder stays up after opening so you can craft from it.

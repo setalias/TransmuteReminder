@@ -21,7 +21,7 @@
 -- lists, presets, icons), Popup.lua (reminder, tooltip), Minimap.lua (minimap
 -- button, broker text), Reagents.lua (reagents across characters), Panel.lua
 -- (countdown panel), Options.lua (Options > AddOns entry), Settings.lua
--- (settings window), Commands.lua (/tmr). Shared state lives on the addon
+-- (settings window), Welcome.lua (first-login card), Commands.lua (/tmr). Shared state lives on the addon
 -- namespace (ns).
 
 local _, ns = ...
