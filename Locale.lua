@@ -11,6 +11,8 @@ local T = {}
 ns.LOCALES = T
 
 T.deDE = {
+    ["Left-click: scan and list timers"] = "Linksklick: scannen und Timer auflisten",
+    ["Right-click: options"] = "Rechtsklick: Optionen",
     ["Click: close the preview"] = "Klick: Vorschau schließen",
     ["Middle-click: dismiss"] = "Mittelklick: ausblenden",
     ["Dismiss"] = "Ausblenden",
@@ -47,6 +49,8 @@ T.deDE = {
 }
 
 T.frFR = {
+    ["Left-click: scan and list timers"] = "Clic gauche : analyser et lister les minuteurs",
+    ["Right-click: options"] = "Clic droit : options",
     ["Click: close the preview"] = "Clic : fermer l'aperçu",
     ["Middle-click: dismiss"] = "Clic molette : masquer",
     ["Dismiss"] = "Masquer",
@@ -83,6 +87,8 @@ T.frFR = {
 }
 
 T.esES = {
+    ["Left-click: scan and list timers"] = "Clic izquierdo: escanear y listar temporizadores",
+    ["Right-click: options"] = "Clic derecho: opciones",
     ["Click: close the preview"] = "Clic: cerrar la vista previa",
     ["Middle-click: dismiss"] = "Clic central: ocultar",
     ["Dismiss"] = "Ocultar",
@@ -120,6 +126,8 @@ T.esES = {
 T.esMX = T.esES
 
 T.ptBR = {
+    ["Left-click: scan and list timers"] = "Clique esquerdo: escanear e listar temporizadores",
+    ["Right-click: options"] = "Clique direito: opções",
     ["Click: close the preview"] = "Clique: fechar a prévia",
     ["Middle-click: dismiss"] = "Clique do meio: ocultar",
     ["Dismiss"] = "Ocultar",
@@ -156,6 +164,8 @@ T.ptBR = {
 }
 
 T.ruRU = {
+    ["Left-click: scan and list timers"] = "Левый клик: сканировать и показать таймеры",
+    ["Right-click: options"] = "Правый клик: настройки",
     ["Click: close the preview"] = "Клик: закрыть предпросмотр",
     ["Middle-click: dismiss"] = "Средний клик: скрыть",
     ["Dismiss"] = "Скрыть",

@@ -173,11 +173,11 @@ function ns.FillTooltip(tt, mode)
         end
         tt:AddLine(L["Shift-right-click: choose a recipe, dismiss, more"], 0.6, 0.8, 1)
     elseif mode == "minimap" then
-        tt:AddLine(L["Left-click: options"], 0.6, 0.8, 1)
-        tt:AddLine(L["Right-click: timers"], 0.6, 0.8, 1)
+        tt:AddLine(L["Left-click: scan and list timers"], 0.6, 0.8, 1)
+        tt:AddLine(L["Right-click: options"], 0.6, 0.8, 1)
     else
-        tt:AddLine(L["Left-click: options"], 0.6, 0.8, 1)
-        tt:AddLine(L["Right-click: timers"], 0.6, 0.8, 1)
+        tt:AddLine(L["Left-click: scan and list timers"], 0.6, 0.8, 1)
+        tt:AddLine(L["Right-click: options"], 0.6, 0.8, 1)
     end
 end
 
