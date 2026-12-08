@@ -40,8 +40,11 @@ end
 
 -- Left-click scans: it reads the open profession window, or just lists your
 -- timers when none is open. Right-click opens the settings window.
+-- "Swap the minimap button's clicks" turns the two around.
 local function minimap_click(button)
-    if button == "RightButton" then
+    local right = button == "RightButton"
+    if ns.s.minimapSwap then right = not right end
+    if right then
         if ns.Settings_Toggle then ns.Settings_Toggle() end
     elseif ns.tradeOpen then
         ns.scan(true)

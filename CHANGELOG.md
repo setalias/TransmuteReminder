@@ -8,7 +8,7 @@
 - First login shows a small card with this character's professions and an Open button for each, instead of chat lines. /tmr welcome shows it again.
 - Ready cooldowns on the notification panel can be clicked: click opens the recipe, Shift-click crafts, same as the reminder.
 - Look page: the preview sits in a strip at the top of the page instead of over the settings. "Show in place" puts it where the reminder really appears.
-- Minimap button: left-click now scans the open profession window and lists your timers; right-click opens the settings. (They were the other way round.)
+- Minimap button: left-click now scans the open profession window and lists your timers; right-click opens the settings. To get the old clicks back, tick "Swap the minimap button's clicks" under Clicks and more.
 - Settings regrouped: what to track is on Timers, alt options are on Characters, snooze length is with the clicks.
 - Options that depend on another one grey out their whole row, on every kind of control.
 

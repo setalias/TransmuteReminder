@@ -11,6 +11,7 @@ local T = {}
 ns.LOCALES = T
 
 T.deDE = {
+    ["Right-click: scan and list timers"] = "Rechtsklick: scannen und Timer auflisten",
     ["Left-click: scan and list timers"] = "Linksklick: scannen und Timer auflisten",
     ["Right-click: options"] = "Rechtsklick: Optionen",
     ["Click: close the preview"] = "Klick: Vorschau schließen",
@@ -49,6 +50,7 @@ T.deDE = {
 }
 
 T.frFR = {
+    ["Right-click: scan and list timers"] = "Clic droit : analyser et lister les minuteurs",
     ["Left-click: scan and list timers"] = "Clic gauche : analyser et lister les minuteurs",
     ["Right-click: options"] = "Clic droit : options",
     ["Click: close the preview"] = "Clic : fermer l'aperçu",
@@ -87,6 +89,7 @@ T.frFR = {
 }
 
 T.esES = {
+    ["Right-click: scan and list timers"] = "Clic derecho: escanear y listar temporizadores",
     ["Left-click: scan and list timers"] = "Clic izquierdo: escanear y listar temporizadores",
     ["Right-click: options"] = "Clic derecho: opciones",
     ["Click: close the preview"] = "Clic: cerrar la vista previa",
@@ -126,6 +129,7 @@ T.esES = {
 T.esMX = T.esES
 
 T.ptBR = {
+    ["Right-click: scan and list timers"] = "Clique direito: escanear e listar temporizadores",
     ["Left-click: scan and list timers"] = "Clique esquerdo: escanear e listar temporizadores",
     ["Right-click: options"] = "Clique direito: opções",
     ["Click: close the preview"] = "Clique: fechar a prévia",
@@ -164,6 +168,7 @@ T.ptBR = {
 }
 
 T.ruRU = {
+    ["Right-click: scan and list timers"] = "Правый клик: сканировать и показать таймеры",
     ["Left-click: scan and list timers"] = "Левый клик: сканировать и показать таймеры",
     ["Right-click: options"] = "Правый клик: настройки",
     ["Click: close the preview"] = "Клик: закрыть предпросмотр",

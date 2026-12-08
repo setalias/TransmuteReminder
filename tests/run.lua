@@ -534,6 +534,21 @@ M.printed = {}
 mb.__scripts["OnClick"](mb, "RightButton")
 check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "minimap right-click opens the settings")
 ns.SettingsWindow:Close()
+-- "Swap the minimap button's clicks" turns them around, tooltip included
+ns.s.minimapSwap = true
+M.printed = {}
+mb.__scripts["OnClick"](mb, "LeftButton")
+check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "swapped: left-click opens the settings")
+ns.SettingsWindow:Close()
+mb.__scripts["OnClick"](mb, "RightButton")
+check(#M.printed == #ns.StatusLines(), "swapped: right-click lists timers")
+M.tooltipLines = {}
+ns.FillTooltip(GameTooltip, "minimap")
+check(table.concat(M.tooltipLines, "|"):find("Left-click: options", 1, true), "swapped: the tooltip says so")
+ns.s.minimapSwap = nil
+M.tooltipLines = {}
+ns.FillTooltip(GameTooltip, "minimap")
+check(table.concat(M.tooltipLines, "|"):find("Left-click: scan and list timers", 1, true), "default tooltip: left-click scans")
 do
     local scans, real = 0, ns.scan
     ns.scan = function(manual) if manual then scans = scans + 1 end end
