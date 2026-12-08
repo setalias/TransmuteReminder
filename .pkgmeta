@@ -19,3 +19,4 @@ ignore:
   - media/logo.svg
   - media/banner.png
   - media/art
+  - Libs/ForeverKit/SOURCE

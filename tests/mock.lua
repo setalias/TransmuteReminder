@@ -4,6 +4,8 @@ local M = {}
 local function newobj(kind)
     local o = { __kind = kind, __scripts = {}, __text = "", __shown = true, __checked = false, __value = 0 }
     return setmetatable(o, { __index = function(t, k)
+        -- Fields the kit sets on some controls and tests for on others: absent means nil.
+        if k == "Refresh" or k == "Paint" or k == "isCheck" or k == "slider" or k == "steps" then return nil end
         if type(k) == "string" and k:sub(1, 2) ~= "__" then
             return function(self, ...) return M.method(self, k, ...) end
         end
@@ -141,6 +143,8 @@ function M.install(opts)
     ColorPickerFrame = newobj("ColorPickerFrame")
     ColorPickerFrame.SetupColorPickerAndShow = function(self, info) M.pickerInfo = info end
 
+    LibStub = nil            -- each load starts with a fresh kit
+    UISpecialFrames = {}
     M.frames = {}
     CreateFrame = function(kind, name, parent, template)
         local o = newobj(kind)

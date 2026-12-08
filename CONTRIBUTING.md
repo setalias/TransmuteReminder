@@ -21,8 +21,10 @@ Settings.lua            the settings window (pages, controls)
 Commands.lua            first-run welcome and the /tmr slash commands
 media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 32-bit TGA
 media/ready.tga         optional reminder icon (flask with sparkle)
-media/check, arrow, close, dot.tga  settings window check mark, dropdown chevron, close X, slider thumb
-media/fade.tga                      soft left-to-right fade for nav highlights
+media/close.tga, fade.tga           close X on the reminder's hover button, soft fade for the shine
+Libs/ForeverKit/                    the shared window kit (settings window, controls). Never edit it here:
+                                    change it in setalias/ForeverKit and run its tools/sync-to.sh
+Libs/LibStub/                       the library version stub the kit loads through
 media/banner.tga                    settings window banner (source: media/banner.png, not packaged)
 tests/                  WoW API mock and test suite
 tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PARTY_NOTICES.md)
@@ -31,7 +33,8 @@ tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PART
 - **Run the tests:** `lua5.1 tests/run.lua` from the repo root. It loads the addon against a mock of the WoW API.
 - **Lint:** `luacheck Locale.lua Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Commands.lua` (config in `.luacheckrc`).
 - **Forever API check:** `node tools/forever-api/api-lint.js .` checks every `C_X.Function` and event name against Forever's API. Functions Forever has but leaves out of its docs go in `tools/forever-api/extra-api.json` with the reason.
-- **CI:** GitHub Actions runs all three on every push and pull request.
+- **Kit check:** `tools/check-kit.sh` checks that `Libs/ForeverKit` is an exact copy of the ForeverKit commit named in `Libs/ForeverKit/SOURCE`.
+- **CI:** GitHub Actions runs all four on every push and pull request.
 - **Local testing in game:** copy the TOC, the `.lua` files and the `media` folder (except `logo.png`, `logo.svg` and `banner.png`) into `World of Warcraft\_forever_\Interface\AddOns\TransmuteReminder\`, then restart the game. After that, changes to existing files only need `/reload`; new files need a restart.
 
 ## Releasing

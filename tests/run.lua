@@ -4,7 +4,8 @@ math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 local realprint = print
 local M = require("mock")
 
-local FILES = { "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Commands.lua" }
+local FILES = { "Libs/LibStub/LibStub.lua", "Libs/ForeverKit/Kit.lua", "Libs/ForeverKit/Items.lua", "Libs/ForeverKit/Settings.lua", "Libs/ForeverKit/Panel.lua",
+    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Commands.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
@@ -675,8 +676,9 @@ do
         Show = function() shown = true end,
     }
     M.install({ keepTime = true })
-    LibStub = function(lib) if lib == "LibDataBroker-1.1" then return LDB end if lib == "LibDBIcon-1.0" then return DBI end end
     ns = M.load(FILES)
+    LibStub.libs["LibDataBroker-1.1"], LibStub.minors["LibDataBroker-1.1"] = LDB, 1
+    LibStub.libs["LibDBIcon-1.0"], LibStub.minors["LibDBIcon-1.0"] = DBI, 1
     M.fire(ns, "PLAYER_LOGIN")
     check(registered and registered.name == "TransmuteReminder" and ns.minimapButton == nil, "registered with LibDBIcon, no own button")
     check(registered.db.minimapPos == 215 and registered.db.hide == false, "LibDBIcon gets the saved position")
@@ -1020,22 +1022,73 @@ do
     local before = #M.frames
     ns.Settings_Open("panel"); ns.Settings_Refresh()
     check(ns.s.settingsPage == "alerts", "the old Panel page opens Notifications")
-    local parent, child
-    for i = before + 1, #M.frames do
-        local fr = M.frames[i]
-        local rf = rawget(fr, "rowFrame")
-        if rf and rf.label then
-            if rf.label.__text == "Show the notification panel" then parent = fr end
-            if rf.label.__text == "Include alts" then child = fr end
-        end
+    local parent, child, reset
+    for _, item in ipairs(ns.SettingsWindow.pages.alerts.items) do
+        local label = item.frame and rawget(item.frame, "label")
+        if label and label.__text == "Show the notification panel" then parent = item.control end
+        if label and label.__text == "Include alts" then child = item.control end
+        if label and label.__text == "Panel position" then reset = item end
     end
     check(parent and child, "panel options found on Notifications")
     if parent and child then
         check(child.__alpha == 0.35, "Include alts is locked while the panel is off")
         parent.__scripts["OnClick"](parent)
         check(ns.s.panel == true and child.__alpha == 1, "ticking the panel unlocks Include alts right away")
+        check(reset and reset.control.__alpha == 1 and rawget(reset.frame, "label").__alpha == 1,
+            "and the Reset button's row with it")
         parent.__scripts["OnClick"](parent)
     end
+end
+
+-- settings moved to where they belong
+do
+    local function labels(key)
+        ns.Settings_Open(key)
+        local set = {}
+        for _, item in ipairs(ns.SettingsWindow.pages[key].items) do
+            local label = item.frame and rawget(item.frame, "label")
+            if label then set[label.__text] = true end
+        end
+        return set
+    end
+    local timers, alerts, chars, more = labels("timers"), labels("alerts"), labels("characters"), labels("more")
+    check(timers["Dedicated Study"] and timers["Ignore cooldowns named"] and timers["Hours to assume"],
+        "what to track sits on Timers")
+    check(chars["Remind about your other characters"] and chars["Quieter when only alts are ready"],
+        "alt options sit on Characters")
+    check(more["Snooze length"] and more["Buttons on hover"], "snooze length sits with the clicks")
+    check(not alerts["Dedicated Study"] and not alerts["Snooze length"] and not alerts["Remind about your other characters"],
+        "Notifications keeps only panel, sound, when to show, chat and broker")
+end
+
+-- the Look page docks the preview in its pinned strip; position buttons show it in place
+do
+    ns.Settings_Open("look")
+    local page = ns.SettingsWindow.pages.look
+    local f = popup()
+    check(page.pinned ~= nil and rawget(f, "dock") == page.pinned, "the preview is docked on the Look page")
+    check(f.__point[1] == "CENTER" and f.__point[2] == page.pinned, "docked in the middle of the strip")
+    ns.s.point = { "TOPLEFT", "BOTTOMLEFT", 10, 20 }
+    for _, fr in ipairs(M.frames) do
+        local label = fr.__kind == "Button" and rawget(fr, "label")
+        if label and label.__text == "Show in place" then fr.__scripts["OnClick"](fr) break end
+    end
+    check(rawget(f, "dock") == false and f.__point[1] == "TOPLEFT" and f.__point[3] == "BOTTOMLEFT",
+        "Show in place puts it back at its saved spot")
+    ns.Settings_Open("timers")
+    ns.Settings_Open("look")
+    check(rawget(f, "dock") == page.pinned, "coming back to Look docks it again")
+    ns.SettingsWindow:Close()
+    _G.TransmuteReminderSettings.__scripts["OnHide"](_G.TransmuteReminderSettings)
+    check(rawget(f, "dock") == false and ns.previewUntil == nil, "closing the window undocks and ends the preview")
+    ns.s.point = nil
+end
+
+-- the window is drawn in TransmuteReminder's colors, and the kit keeps its own
+do
+    local Kit = LibStub("ForeverKit-1")
+    check(ns.SettingsWindow.colors.accent[1] == 0.55 and Kit.COLORS.accent[1] ~= 0.55, "own palette over the kit's")
+    check(ns.SettingsWindow.colors.gold ~= nil and ns.SettingsWindow.colors.box[3] == 0.06, "missing colors come from the kit")
 end
 
 -- a snooze lasts through a reload
