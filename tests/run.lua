@@ -706,11 +706,31 @@ ns.Popup_Set(nil)
 ns.s.snoozeMinutes = nil   -- back to the default
 M.tooltipLines = {}
 ns.FillTooltip(GameTooltip, "popup")
-local hints = 0
-for _, l in ipairs(M.tooltipLines) do if l:find("click", 1, true) or l:find("Click", 1, true) then hints = hints + 1 end end
-check(hints == 4, "four click lines in the reminder tooltip: " .. hints)
+local function click_lines()
+    local n = 0
+    for _, l in ipairs(M.tooltipLines) do if l:find("click", 1, true) or l:find("Click", 1, true) then n = n + 1 end end
+    return n
+end
+-- Nothing of ours is ready: a left-click would dismiss, and the hover buttons cover snooze.
 local tip = table.concat(M.tooltipLines, "\n")
-check(tip:find("Right-click: snooze 20 minutes", 1, true) and tip:find("Shift-right-click", 1, true), "tooltip names the clicks")
+check(click_lines() == 2, "two click lines with hover buttons on: " .. click_lines())
+check(tip:find("Left-click: dismiss", 1, true) and tip:find("Shift-right-click", 1, true)
+    and not tip:find("Right-click: snooze", 1, true), "tooltip leaves snooze to the hover buttons")
+ns.s.hoverButtons = false
+M.tooltipLines = {}
+ns.FillTooltip(GameTooltip, "popup")
+tip = table.concat(M.tooltipLines, "\n")
+check(tip:find("Right-click: snooze 20 minutes", 1, true) and tip:find("Middle-click: dismiss", 1, true),
+    "tooltip names snooze and dismiss without hover buttons")
+ns.s.hoverButtons = nil
+-- The tooltip and the click agree: items and alts dismiss, a recipe opens.
+check(ns.LeftAction({ key = "i:15846", itemID = 15846 }) == "dismiss", "Salt Shaker: left-click dismisses")
+check(ns.LeftAction({ key = "s:dedicated", spellID = 1 }) == "dismiss", "Dedicated Study: left-click dismisses")
+check(ns.LeftAction({ key = "g:111", recipeID = 111, char = "Alt" }) == "dismiss", "an alt's cooldown: left-click dismisses")
+check(ns.LeftAction({ key = "g:111", recipeID = 111 }) == "open", "a recipe cooldown: left-click opens")
+ns.s.clickOpens = false
+check(ns.LeftAction({ key = "g:111", recipeID = 111 }) == "dismiss", "opening turned off: left-click dismisses")
+ns.s.clickOpens = nil
 
 -- ===== Opt-in extras =====
 M.install()
