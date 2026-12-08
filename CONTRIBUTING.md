@@ -7,13 +7,18 @@ Notes for working on TransmuteReminder. Bug reports and pull requests are welcom
 ```
 TransmuteReminder.toc   addon metadata and load order
 Locale.lua              translations (reminder, tooltip, panel, chat); English is the key
-Core.lua                cooldown tracking, grouping, item cooldowns, events, slash commands
+Core.lua                saved data, defaults, small helpers, events
+Track.lua               cooldown tracking, grouping, item cooldowns, professions, scans
+Alerts.lua              alerts, snooze, preview, summaries, deciding what shows
 Craft.lua               click-to-craft, recipe picks, reagent checks, right-click menu
-Popup.lua               reminder window, tooltip, minimap button
+Look.lua                choice lists, presets, which icon and font a cooldown uses
+Popup.lua               reminder window and its tooltip
+Minimap.lua             minimap button, broker text, AddOn Compartment entry
 Reagents.lua            reagents across characters, mail to an alt
 Panel.lua               optional always-on countdown panel
 Options.lua             slim Options > AddOns entry that opens the settings window
 Settings.lua            the settings window (pages, controls)
+Commands.lua            first-run welcome and the /tmr slash commands
 media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 32-bit TGA
 media/ready.tga         optional reminder icon (flask with sparkle)
 media/check, arrow, close, dot.tga  settings window check mark, dropdown chevron, close X, slider thumb
@@ -24,7 +29,7 @@ tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PART
 ```
 
 - **Run the tests:** `lua5.1 tests/run.lua` from the repo root. It loads the addon against a mock of the WoW API.
-- **Lint:** `luacheck Locale.lua Core.lua Craft.lua Popup.lua Reagents.lua Panel.lua Options.lua Settings.lua` (config in `.luacheckrc`).
+- **Lint:** `luacheck Locale.lua Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Commands.lua` (config in `.luacheckrc`).
 - **Forever API check:** `node tools/forever-api/api-lint.js .` checks every `C_X.Function` and event name against Forever's API. Functions Forever has but leaves out of its docs go in `tools/forever-api/extra-api.json` with the reason.
 - **CI:** GitHub Actions runs all three on every push and pull request.
 - **Local testing in game:** copy the TOC, the `.lua` files and the `media` folder (except `logo.png`, `logo.svg` and `banner.png`) into `World of Warcraft\_forever_\Interface\AddOns\TransmuteReminder\`, then restart the game. After that, changes to existing files only need `/reload`; new files need a restart.

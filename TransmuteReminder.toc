@@ -13,9 +13,14 @@
 
 Locale.lua
 Core.lua
+Track.lua
+Alerts.lua
 Craft.lua
+Look.lua
 Popup.lua
+Minimap.lua
 Reagents.lua
 Panel.lua
 Options.lua
 Settings.lua
+Commands.lua

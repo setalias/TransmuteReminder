@@ -4,7 +4,7 @@ math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 local realprint = print
 local M = require("mock")
 
-local FILES = { "Locale.lua", "Core.lua", "Craft.lua", "Popup.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua" }
+local FILES = { "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Commands.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
