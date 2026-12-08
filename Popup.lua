@@ -25,6 +25,7 @@ local f
 -- down, the bottom-left corner when it grows up. Then the saved spot stays put
 -- however tall the reminder gets.
 local function pin(snap)
+    if f.dock then return end   -- docked in the Look page's preview strip
     local l, t, b = f:GetLeft(), f:GetTop(), f:GetBottom()
     if not (l and t and b) then return end
     local up = ns.s.grow == "up"
@@ -38,6 +39,7 @@ local function pin(snap)
 end
 
 local function save_position(snap)
+    if f.dock then return end
     pin(snap)
     local point, _, relPoint, x, y = f:GetPoint()
     ns.s.point = { point, relPoint, x, y }
@@ -64,6 +66,37 @@ function ns.Popup_Center()
     save_position()
 end
 
+-- Largest size the reminder shows at in the preview strip, so it fits.
+local DOCK_MAX_SCALE = 1.3
+
+-- Puts the reminder back at its saved spot and size.
+local function restore_position()
+    f:SetScale(ns.get_scale())
+    local p = ns.s.point
+    f:ClearAllPoints()
+    if p then
+        f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    else
+        default_position()
+    end
+end
+
+-- Docks the reminder in the middle of frame (the preview strip on the Look
+-- page), where it can't be dragged and its saved spot is left alone. nil puts
+-- it back where it belongs.
+function ns.Popup_Dock(frame)
+    frame = frame or false
+    if not f or f.dock == frame then return end
+    f.dock = frame
+    if frame then
+        f:SetScale(math.min(ns.get_scale(), DOCK_MAX_SCALE))
+        f:ClearAllPoints()
+        f:SetPoint("CENTER", frame, "CENTER", 0, -4)
+    else
+        restore_position()
+    end
+end
+
 -- Re-pins after the grow direction changes.
 function ns.Popup_Repin()
     if f and f:GetLeft() then save_position() end
@@ -72,6 +105,10 @@ end
 -- Changes the size of the reminder while keeping it centered where it was.
 function ns.Popup_ApplyScale()
     if not f then return end
+    if f.dock then
+        f:SetScale(math.min(ns.get_scale(), DOCK_MAX_SCALE))
+        return
+    end
     local scale = ns.get_scale()
     local cx, cy = f:GetCenter()
     local old = f:GetEffectiveScale()
@@ -269,6 +306,7 @@ function ns.Popup_Create()
     f.animToken, f.idleToken = 0, 0
     f.dimmed, f.animDone, f.hovered, f.altOnly = false, false, false, false
     f.details = ""
+    f.dock = false   -- the frame it is docked in while the Look page previews it
 
     f.icon = f:CreateTexture(nil, "ARTWORK")
 
@@ -345,7 +383,7 @@ function ns.Popup_Create()
     f.bounceMove:SetSmoothing("OUT")
 
     f:SetScript("OnDragStart", function(self)
-        if not ns.s.locked then self:StartMoving() end
+        if not ns.s.locked and not self.dock then self:StartMoving() end
     end)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
