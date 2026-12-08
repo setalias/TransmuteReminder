@@ -91,6 +91,7 @@ ns.DEFAULTS = {
     remindAlts = true,
     clickOpens = true,         -- left-click opens the profession window to the chosen recipe
     clickCrafts = true,        -- shift-left-click crafts the chosen recipe
+    hoverButtons = true,       -- small snooze and close buttons fade in while the mouse is over the reminder
     hours = 36,                -- manual cooldown, used when the game reports none and none was seen before
     debug = false,
 }

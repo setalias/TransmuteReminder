@@ -109,7 +109,8 @@ end
 local FALLBACK_ICON = "Interface\\Icons\\Trade_Alchemy"
 local LOGO_ICON = "Interface\\AddOns\\TransmuteReminder\\media\\icon"
 local FLAT = "Interface\\Buttons\\WHITE8x8"
-local FADE = "Interface\\AddOns\\TransmuteReminder\\media\\fade"
+local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
+local FADE = MEDIA .. "fade"
 local PAD, GAP = 12, 8
 local SNAP = 8          -- grid size for snapping, in pixels
 local IDLE_DELAY = 5    -- seconds without the mouse before the reminder dims
@@ -265,6 +266,17 @@ function ns.Popup_ApplyScale()
     end
 end
 
+-- What a plain left-click on the reminder does for this cooldown: "open" the
+-- recipe, or "dismiss" when there is nothing to open (an item cooldown such as
+-- the Salt Shaker, Dedicated Study, an alt's cooldown, or opening turned off).
+-- The click handler and the tooltip both ask here, so they always agree.
+function ns.LeftAction(primary)
+    if not ns.s.clickOpens or not primary or primary.fake or primary.char then return "dismiss" end
+    if primary.itemID or primary.spellID then return "dismiss" end
+    if ns.GetPick(primary.key) or primary.recipeID then return "open" end
+    return "dismiss"
+end
+
 ---------------------------------------------------------------------------
 -- Tooltip (shared with the minimap button and the AddOn Compartment)
 ---------------------------------------------------------------------------
@@ -279,21 +291,30 @@ function ns.FillTooltip(tt, mode)
         tt:AddLine(line, 1, 1, 1, true)
     end
     tt:AddLine(" ")
-    -- What each click does.
+    -- What each click does: only what a click would really do right now.
     local s = ns.s
     if mode == "popup" then
-        if s.clickOpens then
+        if ns.previewUntil then
+            tt:AddLine(L["Click: close the preview"], 0.6, 0.8, 1)
+            return
+        end
+        local primary = ns.lastState and ns.lastState.own[1]
+        if ns.LeftAction(primary) == "open" then
             tt:AddLine(L["Left-click: open the recipe"], 0.6, 0.8, 1)
         else
             tt:AddLine(L["Left-click: dismiss"], 0.6, 0.8, 1)
         end
-        if s.clickCrafts then
+        if ns.CraftInfo(primary) then
             tt:AddLine(L["Shift-left-click: craft"], 0.6, 0.8, 1)
         end
-        if s.snoozeMinutes > 0 then
-            tt:AddLine(L["Right-click: snooze %d minutes"]:format(s.snoozeMinutes), 0.6, 0.8, 1)
-        else
-            tt:AddLine(L["Right-click: dismiss"], 0.6, 0.8, 1)
+        -- The buttons that fade in on hover already say snooze and dismiss.
+        if not s.hoverButtons then
+            if s.snoozeMinutes > 0 then
+                tt:AddLine(L["Right-click: snooze %d minutes"]:format(s.snoozeMinutes), 0.6, 0.8, 1)
+                tt:AddLine(L["Middle-click: dismiss"], 0.6, 0.8, 1)
+            else
+                tt:AddLine(L["Right-click: dismiss"], 0.6, 0.8, 1)
+            end
         end
         tt:AddLine(L["Shift-right-click: choose a recipe, dismiss, more"], 0.6, 0.8, 1)
     elseif mode == "minimap" then
@@ -526,32 +547,100 @@ function ns.Popup_Create()
         else
             local state = ns.lastState
             local primary = state and state.own[1]
-            if primary and (primary.itemID or primary.spellID) then
-                -- An item cooldown (Salt Shaker) or Dedicated Study: there's no recipe to open.
-                ns.Dismiss()
-                return
-            end
             -- Shift-left-click crafts; a plain left-click opens the profession
             -- window with the recipe selected and leaves the reminder up.
             if IsShiftKeyDown() and ns.Craft(primary) then return end
-            if ns.s.clickOpens then
-                if not (ns.OpenPick(primary) or ns.OpenProfession()) then ns.Dismiss() end
-                return
-            end
+            if ns.LeftAction(primary) == "open" and (ns.OpenPick(primary) or ns.OpenProfession()) then return end
             ns.Dismiss()
         end
     end)
+    -- Hover buttons: a small snooze and a close button that fade in above the
+    -- top right corner while the mouse is over the reminder ("Buttons on hover").
+    f.tools = CreateFrame("Frame", nil, f)
+    f.tools:SetSize(36, 18)
+    f.tools:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, -1)
+    f.tools:SetAlpha(0)
+    f.tools:Hide()
+    f.toolsFade = f.tools:CreateAnimationGroup()
+    local fadeIn = f.toolsFade:CreateAnimation("Alpha")
+    fadeIn:SetFromAlpha(0)
+    fadeIn:SetToAlpha(1)
+    fadeIn:SetDuration(0.25)
+    fadeIn:SetSmoothing("OUT")
+    f.toolsFade:SetScript("OnFinished", function() f.tools:SetAlpha(1) end)
+
+    local function over()
+        return f:IsMouseOver() or (f.tools:IsShown() and f.tools:IsMouseOver())
+    end
+    local function hover_on()
+        if not f.hovered then
+            f.hovered = true
+            wake()
+            if ns.s.hoverButtons and not f.tools:IsShown() then
+                f.tools:SetAlpha(0)
+                f.tools:Show()
+                f.toolsFade:Play()
+            end
+        end
+    end
+    local function hover_off()
+        -- Moving between the reminder and its buttons is still hovering.
+        if over() then return end
+        f.hovered = false
+        f.toolsFade:Stop()
+        f.tools:Hide()
+        schedule_dim()
+    end
+    local function tool(texture, size, x, tip, onclick)
+        local b = CreateFrame("Button", nil, f.tools)
+        b:SetSize(16, 16)
+        b:SetPoint("RIGHT", x, 0)
+        local bg = b:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(0, 0, 0, 0.55)
+        local g = b:CreateTexture(nil, "ARTWORK")
+        g:SetTexture(texture)
+        g:SetSize(size, size)
+        g:SetPoint("CENTER")
+        g:SetVertexColor(1, 1, 1, 0.7)
+        b:SetScript("OnEnter", function(self)
+            hover_on()
+            g:SetVertexColor(1, 0.82, 0.3, 1)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(tip(), 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function()
+            g:SetVertexColor(1, 1, 1, 0.7)
+            GameTooltip:Hide()
+            hover_off()
+        end)
+        b:SetScript("OnClick", function()
+            GameTooltip:Hide()
+            if ns.previewUntil then
+                ns.previewUntil = nil
+                ns.Update()
+            else
+                onclick()
+            end
+        end)
+        return b
+    end
+    f.closeBtn = tool(MEDIA .. "close", 10, 0, function() return L["Dismiss"] end, function() ns.Dismiss() end)
+    f.snoozeBtn = tool(MEDIA .. "cd_hourglass", 14, -18, function()
+        local m = ns.s.snoozeMinutes
+        return m > 0 and L["Snooze %d minutes"]:format(m) or L["Dismiss"]
+    end, function() ns.Snooze() end)
+
     f:SetScript("OnEnter", function(self)
-        self.hovered = true
-        wake()
+        hover_on()
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         ns.FillTooltip(GameTooltip, "popup")
         GameTooltip:Show()
     end)
-    f:SetScript("OnLeave", function(self)
-        self.hovered = false
-        schedule_dim()
+    f:SetScript("OnLeave", function()
         GameTooltip:Hide()
+        hover_off()
     end)
     f:SetScript("OnHide", function(self)
         self.animMode = nil
@@ -559,6 +648,8 @@ function ns.Popup_Create()
         self.dimmed = false
         self.animToken = (self.animToken or 0) + 1
         self.idleToken = (self.idleToken or 0) + 1
+        self.hovered = false
+        self.tools:Hide()
         stop_animations()
         self:SetAlpha(1)
     end)
@@ -636,7 +727,6 @@ function ns.Popup_Set(state)
     local color = s.textColor
     local path = font_path()
     local texture = icon_texture(primary, craft)
-    local borderState = craft and (craft.missing and "missing" or "craft") or "none"
     local size = math.max(10, math.min(32, tonumber(s.textSize) or 18))
     local iconSize = math.max(16, math.min(64, tonumber(s.iconSize) or 28))
     local iconPos = s.iconPos
@@ -647,7 +737,7 @@ function ns.Popup_Set(state)
 
     -- Skip the rebuild when nothing visible changed (the 30 second check calls this).
     local sig = table.concat({ mainText, subText, s.display, tostring(texture), path,
-        color[1], color[2], color[3], s.bgAlpha, tostring(s.border), s.animation, borderState,
+        color[1], color[2], color[3], s.bgAlpha, tostring(s.border), s.animation,
         size, iconSize, iconPos, outlineFlags, tostring(s.textShadow), tostring(s.iconZoom),
         s.frame, s.layout, s.grow, bg[1], bg[2], bg[3], bc[1], bc[2], bc[3],
         tostring(s.animSpeed), tostring(s.animStop), tostring(s.idleAlpha), tostring(altOnly) }, "\031")
@@ -745,17 +835,11 @@ function ns.Popup_Set(state)
         })
     end
     f:SetBackdropColor(bg[1], bg[2], bg[3], s.bgAlpha)
-    -- Green border when a click will craft, red when reagents are missing.
-    local edge
-    if borderState == "craft" then
-        edge = { 0.3, 1, 0.3 }
-    elseif borderState == "missing" then
-        edge = { 1, 0.35, 0.35 }
-    else
-        edge = bc
-    end
+    -- The border keeps the player's color. Whether a click crafts or reagents
+    -- are missing is said by the colored line under the title.
+    local edge = bc
     f:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
-    if borderState == "none" and not flat and bc[1] == 1 and bc[2] == 1 and bc[3] == 1 then
+    if not flat and bc[1] == 1 and bc[2] == 1 and bc[3] == 1 then
         f.glow:SetBackdropBorderColor(1, 0.82, 0.1, 1)
     else
         f.glow:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)

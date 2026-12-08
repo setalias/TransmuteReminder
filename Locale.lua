@@ -11,6 +11,10 @@ local T = {}
 ns.LOCALES = T
 
 T.deDE = {
+    ["Click: close the preview"] = "Klick: Vorschau schließen",
+    ["Middle-click: dismiss"] = "Mittelklick: ausblenden",
+    ["Dismiss"] = "Ausblenden",
+    ["Snooze %d minutes"] = "%d Minuten schlummern",
     ["Check transmutes"] = "Transmutationen prüfen",
     ["Check %s"] = "%s prüfen",
     ["Missing: %s"] = "Fehlt: %s",
@@ -43,6 +47,10 @@ T.deDE = {
 }
 
 T.frFR = {
+    ["Click: close the preview"] = "Clic : fermer l'aperçu",
+    ["Middle-click: dismiss"] = "Clic molette : masquer",
+    ["Dismiss"] = "Masquer",
+    ["Snooze %d minutes"] = "Rappel dans %d minutes",
     ["Check transmutes"] = "Vérifier les transmutations",
     ["Check %s"] = "Vérifier %s",
     ["Missing: %s"] = "Manque : %s",
@@ -75,6 +83,10 @@ T.frFR = {
 }
 
 T.esES = {
+    ["Click: close the preview"] = "Clic: cerrar la vista previa",
+    ["Middle-click: dismiss"] = "Clic central: ocultar",
+    ["Dismiss"] = "Ocultar",
+    ["Snooze %d minutes"] = "Posponer %d minutos",
     ["Check transmutes"] = "Revisar transmutaciones",
     ["Check %s"] = "Revisar %s",
     ["Missing: %s"] = "Falta: %s",
@@ -108,6 +120,10 @@ T.esES = {
 T.esMX = T.esES
 
 T.ptBR = {
+    ["Click: close the preview"] = "Clique: fechar a prévia",
+    ["Middle-click: dismiss"] = "Clique do meio: ocultar",
+    ["Dismiss"] = "Ocultar",
+    ["Snooze %d minutes"] = "Adiar %d minutos",
     ["Check transmutes"] = "Verificar transmutações",
     ["Check %s"] = "Verificar %s",
     ["Missing: %s"] = "Faltando: %s",
@@ -140,6 +156,10 @@ T.ptBR = {
 }
 
 T.ruRU = {
+    ["Click: close the preview"] = "Клик: закрыть предпросмотр",
+    ["Middle-click: dismiss"] = "Средний клик: скрыть",
+    ["Dismiss"] = "Скрыть",
+    ["Snooze %d minutes"] = "Отложить на %d мин.",
     ["Check transmutes"] = "Проверь трансмутации",
     ["Check %s"] = "Проверь: %s",
     ["Missing: %s"] = "Не хватает: %s",
