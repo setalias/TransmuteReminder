@@ -38,13 +38,18 @@ function ns.Broker_Update()
     if obj.text ~= text then obj.text = text end
 end
 
+-- Left-click scans: it reads the open profession window, or just lists your
+-- timers when none is open. Right-click opens the settings window.
 local function minimap_click(button)
     if button == "RightButton" then
+        if ns.Settings_Toggle then ns.Settings_Toggle() end
+    elseif ns.tradeOpen then
+        ns.scan(true)
+    else
         ns.PrintStatus()
-    elseif ns.Settings_Toggle then
-        ns.Settings_Toggle()
     end
 end
+ns.minimap_click = minimap_click
 
 -- When another addon has loaded LibDataBroker and LibDBIcon (Naowh, ElvUI,
 -- Titan Panel and others bundle them), register through them so minimap
@@ -127,11 +132,7 @@ end
 ---------------------------------------------------------------------------
 
 function TransmuteReminder_OnAddonCompartmentClick(_, button)
-    if button == "RightButton" then
-        ns.PrintStatus()
-    elseif ns.Settings_Toggle then
-        ns.Settings_Toggle()
-    end
+    minimap_click(button)
 end
 
 function TransmuteReminder_OnAddonCompartmentEnter(_, menuButtonFrame)

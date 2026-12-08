@@ -739,7 +739,7 @@ local function build_more(page)
         0, 60, 5, function() return s.snoozeMinutes end, function(v) s.snoozeMinutes = v end, fmt("%d min"))
 
     page:Section("Minimap")
-    page:Check("Minimap button", "Left-click opens this window, right-click lists your timers.",
+    page:Check("Minimap button", "Left-click scans the open profession window and lists your timers. Right-click opens this window.",
         function() return not s.minimapHide end,
         function(v)
             s.minimapHide = not v

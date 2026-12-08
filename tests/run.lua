@@ -525,9 +525,24 @@ try("minimap", function()
     mb.__scripts["OnClick"](mb, "LeftButton"); mb.__scripts["OnClick"](mb, "RightButton")
     mb.__scripts["OnEnter"](mb); mb.__scripts["OnLeave"](mb)
 end)
+if ns.SettingsWindow:IsShown() then ns.SettingsWindow:Close() end
+M.printed = {}
+ns.tradeOpen = false
+mb.__scripts["OnClick"](mb, "LeftButton")
+check(#M.printed == #ns.StatusLines(), "minimap left-click lists timers in chat")
 M.printed = {}
 mb.__scripts["OnClick"](mb, "RightButton")
-check(#M.printed == #ns.StatusLines(), "minimap right-click lists timers in chat")
+check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "minimap right-click opens the settings")
+ns.SettingsWindow:Close()
+do
+    local scans, real = 0, ns.scan
+    ns.scan = function(manual) if manual then scans = scans + 1 end end
+    ns.tradeOpen = true
+    mb.__scripts["OnClick"](mb, "LeftButton")
+    ns.tradeOpen = false
+    ns.scan = real
+    check(scans == 1, "with a profession window open, left-click scans it")
+end
 try("compartment right click", function() TransmuteReminder_OnAddonCompartmentClick("TransmuteReminder", "RightButton") end)
 try("compartment", function()
     TransmuteReminder_OnAddonCompartmentClick()
@@ -716,8 +731,8 @@ do
     check(registered and registered.name == "TransmuteReminder" and ns.minimapButton == nil, "registered with LibDBIcon, no own button")
     check(registered.db.minimapPos == 215 and registered.db.hide == false, "LibDBIcon gets the saved position")
     M.printed = {}
-    registered.obj.OnClick(nil, "RightButton")
-    check(#M.printed > 0, "LibDBIcon right-click lists timers")
+    registered.obj.OnClick(nil, "LeftButton")
+    check(#M.printed > 0, "LibDBIcon left-click lists timers")
     slash("minimap")
     check(shown == false, "/tmr minimap hides the LibDBIcon button")
     slash("minimap")
