@@ -35,6 +35,7 @@ function ns.Options_Create()
 
     ns.Options_Refresh = function()
         if ns.Settings_Refresh then ns.Settings_Refresh() end
+        if ns.Welcome_Refresh then ns.Welcome_Refresh() end
     end
 
     settings_category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)

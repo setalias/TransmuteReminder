@@ -32,6 +32,8 @@ local C = {
     green = { 0.45, 0.90, 0.45, 1 },
 }
 
+ns.COLORS = C
+
 local S -- the window, made at the bottom of this file
 
 ---------------------------------------------------------------------------
