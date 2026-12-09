@@ -1,7 +1,7 @@
 -- TransmuteReminder: the settings window.
 --
 -- Built on ForeverKit (Libs/ForeverKit/Settings.lua), the window kit shared
--- with setalias's other addons: the banner and page list on the left, the
+-- with the other Forever addons: the banner and page list on the left, the
 -- selected page's title and settings on the right. This file only says what
 -- is on each page, in TransmuteReminder's own colors. Five pages: Timers,
 -- Notifications, Look, Characters, Clicks and more. Opens from the minimap
