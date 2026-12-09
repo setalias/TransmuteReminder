@@ -533,13 +533,15 @@ check(#M.printed == #ns.StatusLines(), "minimap left-click lists timers in chat"
 M.printed = {}
 mb.__scripts["OnClick"](mb, "RightButton")
 check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "minimap right-click opens the settings")
-ns.SettingsWindow:Close()
+mb.__scripts["OnClick"](mb, "RightButton")
+check(not ns.SettingsWindow:IsShown(), "the same click again closes them")
 -- "Swap the minimap button's clicks" turns them around, tooltip included
 ns.s.minimapSwap = true
 M.printed = {}
 mb.__scripts["OnClick"](mb, "LeftButton")
 check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "swapped: left-click opens the settings")
-ns.SettingsWindow:Close()
+mb.__scripts["OnClick"](mb, "LeftButton")
+check(not ns.SettingsWindow:IsShown(), "swapped: left-click again closes them")
 mb.__scripts["OnClick"](mb, "RightButton")
 check(#M.printed == #ns.StatusLines(), "swapped: right-click lists timers")
 M.tooltipLines = {}
