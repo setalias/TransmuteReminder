@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0
 
 - Fixed: the reminder's border keeps your Border color. It used to turn green or red whenever a recipe was picked, so the setting looked broken. The colored line under the title still says what a click crafts or what is missing.
 - Fixed: the tooltip now says what a left-click really does. For the Salt Shaker, Dedicated Study and alts' cooldowns it says dismiss instead of promising to open a recipe.
