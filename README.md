@@ -22,7 +22,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 - **Translations.** The reminder, tooltip and chat lines in German, French, Spanish, Portuguese and Russian.
 - **Stays out of the way.** Never reads or shows anything in combat. Optional hiding in instances or groups.
 - **Choose what to track.** The Timers page in the settings lists every cooldown with a checkbox to turn it off, for example Iron to Gold if you only care about Arcanite. Click a cooldown's icon there to give it its own.
-- Minimap button (works with minimap button collectors like Naowh and ElvUI) and AddOn Compartment entry: left-click opens the settings window (with a Test button to preview the reminder), right-click lists your timers in chat.
+- Minimap button (works with minimap button collectors like Naowh and ElvUI) and AddOn Compartment entry: left-click scans the open profession window and lists your timers, right-click opens the settings window (with a Test button to preview the reminder). A setting swaps the two.
 
 ## Getting started
 
@@ -30,7 +30,7 @@ A WoW: Forever addon that pops up a "Check transmutes" reminder when a transmute
 2. Open each profession window with cooldowns (Alchemy, Tailoring) once on each character. This records the current cooldowns. The Timers page in the settings shows which ones are still unread.
 3. Play as normal on any character. The reminder appears when a cooldown ends, whichever character you're on.
 
-Settings have their own window: left-click the minimap button or type `/tmr options`.
+Settings have their own window: right-click the minimap button or type `/tmr options`.
 
 ## Commands
 
