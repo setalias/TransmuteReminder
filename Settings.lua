@@ -361,6 +361,26 @@ ns.profession_row, ns.fill_profession_row = profession_row, fill_profession_row
 
 local function build_timers(page)
     local s = ns.s
+    page:Section("What to track")
+    toggle(page, "dedicatedStudy", "Track Dedicated Study",
+        "The 23 hour legacy perk. Its timer shows up the next time you use it.")
+    toggle(page, "longCooldowns", "Other long cooldowns",
+        "Any spell or bag item with a cooldown of 20 hours or more, like Mage's Study or the Snowmaster 9000. Picked up when you use it.",
+        function(v) if v then ns.find_long_items() end end)
+    page:Edit("Ignore cooldowns named", "Part of a name is enough. Separate with commas. Press Enter.",
+        function() return s.ignore or "" end,
+        function(t)
+            s.ignore = t
+            ns.Update()
+            refresh()
+        end, 220, 200)
+    page:Edit("Hours to assume", "Used only when the game doesn't report a cooldown.",
+        function() return tostring(s.hours) end,
+        function(t)
+            local n = tonumber(t)
+            if n and n > 0 then s.hours = n end
+        end, 60, 5)
+
     page:Section("Your cooldowns", "click an icon or name to customize")
     local timers = row_list(page, {
         list = all_timers,
@@ -399,25 +419,6 @@ local function build_timers(page)
         fill = fill_profession_row,
         empty = function() return "No professions with cooldowns on this character." end,
     })
-
-    page:Section("What to track")
-    toggle(page, "dedicatedStudy", "Dedicated Study", "The 23 hour legacy perk. Picked up the next time you use it.")
-    toggle(page, "longCooldowns", "Other long cooldowns",
-        "Any spell or bag item with a cooldown of 20 hours or more, like Mage's Study or the Snowmaster 9000. Picked up when you use it.",
-        function(v) if v then ns.find_long_items() end end)
-    page:Edit("Ignore cooldowns named", "Part of a name is enough. Separate with commas. Press Enter.",
-        function() return s.ignore or "" end,
-        function(t)
-            s.ignore = t
-            ns.Update()
-            refresh()
-        end, 220, 200)
-    page:Edit("Hours to assume", "Used only when the game doesn't report a cooldown.",
-        function() return tostring(s.hours) end,
-        function(t)
-            local n = tonumber(t)
-            if n and n > 0 then s.hours = n end
-        end, 60, 5)
 
     page:Section("Your own cooldowns", "spell or item IDs")
     local function add(kind)

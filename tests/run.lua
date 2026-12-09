@@ -1153,12 +1153,12 @@ do
         return set
     end
     local timers, alerts, chars, more = labels("timers"), labels("alerts"), labels("characters"), labels("more")
-    check(timers["Dedicated Study"] and timers["Ignore cooldowns named"] and timers["Hours to assume"],
+    check(timers["Track Dedicated Study"] and timers["Ignore cooldowns named"] and timers["Hours to assume"],
         "what to track sits on Timers")
     check(chars["Remind about your other characters"] and chars["Quieter when only alts are ready"],
         "alt options sit on Characters")
     check(more["Snooze length"] and more["Buttons on hover"], "snooze length sits with the clicks")
-    check(not alerts["Dedicated Study"] and not alerts["Snooze length"] and not alerts["Remind about your other characters"],
+    check(not alerts["Track Dedicated Study"] and not alerts["Snooze length"] and not alerts["Remind about your other characters"],
         "Notifications keeps only panel, sound, when to show, chat and broker")
 end
 

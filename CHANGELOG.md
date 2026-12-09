@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Timers page: "What to track" is now at the top, with Track Dedicated Study first, so it's easy to find.
 - More cooldowns: the Snowmaster 9000, plus any spell or bag item with a cooldown of 20 hours or more (Mage's Study, daily items), picked up the first time you use it. Timers > Other long cooldowns turns it off.
 - Your own cooldowns: add spell or item IDs on the Timers page. Several IDs separated by commas share one timer.
 - Custom sound: pick "Custom sound" and type a game sound file ID or the path of your own .ogg or .mp3 file (Notifications > Sound).
