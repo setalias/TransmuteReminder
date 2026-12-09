@@ -2,7 +2,7 @@
 --
 -- Cooldown records and lists, reading cooldowns from the game, grouping
 -- recipes that share a timer, casts, item cooldowns (Salt Shaker), Dedicated
--- Study, this character's professions and the profession window scan.
+-- Study, other long cooldowns, your own cooldowns, this character's professions and the profession window scan.
 -- Nothing here reads the game while you are in combat.
 
 local _, ns = ...
@@ -94,6 +94,7 @@ end
 local function wanted(key, e)
     if s.disabled[key] or type(e.expiry) ~= "number" then return false end
     if key == DEDICATED_KEY and not s.dedicatedStudy then return false end
+    if e.long and not s.longCooldowns then return false end
     return not ns.is_ignored(e.name or key)
 end
 ns.wanted = wanted
@@ -243,6 +244,7 @@ function ns.set_cooldown(key, name, expiry, source, extra, quiet)
     ns.acct.alerted[flag_key(mykey, key)] = nil
     ns.schedule(expiry)
     ns.Update()
+    if ns.Guild_Changed then ns.Guild_Changed(key) end
     if quiet then
         if ns.Options_Refresh then ns.Options_Refresh() end
         return
@@ -460,6 +462,7 @@ end
 
 local ITEM_COOLDOWNS = {
     [15846] = { name = "Salt Shaker", hours = 72 },   -- Leatherworking: Salt to Refined Deeprock Salt
+    [17716] = { name = "Snowmaster 9000", hours = 24 }, -- Engineering: one snowball a day
 }
 ns.ITEM_COOLDOWNS = ITEM_COOLDOWNS
 
@@ -491,16 +494,44 @@ local function item_spell(itemID)
     return nil
 end
 
--- Reads each tracked item in your bags. Quiet unless announce is set (after use).
-function ns.check_items(announce)
-    if not s or InCombatLockdown() then return end
+-- Every item to read: { [itemID] = { key, name, hours, long } }. The known
+-- list, long cooldowns found in your bags (while that option is on) and your
+-- own item IDs from the Timers page. Your own entries can share one timer.
+local function items_to_read()
+    local list = {}
     for itemID, info in pairs(ITEM_COOLDOWNS) do
+        list[itemID] = { key = "i:" .. itemID, name = info.name, hours = info.hours }
+    end
+    if s.longCooldowns and type(me.longItems) == "table" then
+        for itemID, hours in pairs(me.longItems) do
+            if not list[itemID] then list[itemID] = { key = "i:" .. itemID, hours = hours, long = true } end
+        end
+    end
+    for _, c in ipairs(ns.custom_list()) do
+        if c.kind == "item" then
+            for _, id in ipairs(c.ids) do
+                list[id] = { key = ns.custom_key(c), name = c.name, custom = true }
+            end
+        end
+    end
+    return list
+end
+
+-- Reads each tracked item in your bags. Quiet unless announce is set (after
+-- use). usedSpell is the spell just cast: only its item gets the known length
+-- when the game reports no cooldown.
+function ns.check_items(announce, usedSpell)
+    if not s or InCombatLockdown() then return end
+    for itemID, info in pairs(items_to_read()) do
         if has_item(itemID) then
-            local key = "i:" .. itemID
+            local key = info.key
             local e = me.cooldowns[key]
-            local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)) or info.name
+            local name = (info.custom and info.name)
+                or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID))
+                or info.name or ("item " .. itemID)
             local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
-            local extra = { icon = icon, itemID = itemID, count = 1 }
+            local extra = { icon = icon, itemID = itemID, count = 1, long = info.long or nil,
+                custom = info.custom or nil }
             local remaining, duration = item_cooldown(itemID)
             if remaining then
                 local expiry = GetServerTime() + remaining
@@ -508,7 +539,7 @@ function ns.check_items(announce)
                     extra.duration = duration
                     ns.set_cooldown(key, name, expiry, "read from the item", extra, not announce)
                 end
-            elseif announce then
+            elseif announce and info.hours and usedSpell and item_spell(itemID) == usedSpell then
                 -- Just used, but the game gave no cooldown: use the known length.
                 extra.estimated = true
                 ns.set_cooldown(key, name, GetServerTime() + info.hours * 3600,
@@ -519,10 +550,170 @@ function ns.check_items(announce)
 end
 
 local function is_item_spell(spellID)
-    for itemID in pairs(ITEM_COOLDOWNS) do
+    for itemID in pairs(items_to_read()) do
         if item_spell(itemID) == spellID then return true end
     end
     return false
+end
+
+---------------------------------------------------------------------------
+-- Other long cooldowns: any spell you cast or item in your bags with a
+-- cooldown of 20 hours or more (Mage's Study, a daily item). Found when you
+-- use it, then read like the known ones. Off with s.longCooldowns.
+---------------------------------------------------------------------------
+
+local LONG_COOLDOWN = 20 * 3600
+
+-- Looks through your bags for items cooling down for 20 hours or more and
+-- remembers them in me.longItems, then reads them.
+function ns.find_long_items(announce)
+    if not s or not s.longCooldowns or InCombatLockdown() then return end
+    local cont = C_Container
+    if not (cont and cont.GetContainerNumSlots and cont.GetContainerItemID and cont.GetContainerItemCooldown) then return end
+    me.longItems = me.longItems or {}
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        local okN, slots = pcall(cont.GetContainerNumSlots, bag)
+        for slot = 1, (okN and type(slots) == "number") and slots or 0 do
+            local okID, itemID = pcall(cont.GetContainerItemID, bag, slot)
+            if okID and type(itemID) == "number" and not ITEM_COOLDOWNS[itemID] and not me.longItems[itemID] then
+                local ok, start, duration = pcall(cont.GetContainerItemCooldown, bag, slot)
+                if ok and type(start) == "number" and type(duration) == "number"
+                    and not is_secret(start) and not is_secret(duration)
+                    and start > 0 and duration >= LONG_COOLDOWN then
+                    me.longItems[itemID] = math.floor(duration / 3600 + 0.5)
+                end
+            end
+        end
+    end
+    ns.check_items(announce)
+end
+
+-- After a cast nothing else claimed: a spell with a 20 hour or longer
+-- cooldown is remembered in me.longSpells and tracked from now on.
+local function track_long_spell(spellID, announce)
+    local expiry, duration = read_expiry(spellID)
+    if not expiry or not duration or duration < LONG_COOLDOWN then return false end
+    me.longSpells = me.longSpells or {}
+    me.longSpells[spellID] = true
+    local key = "s:" .. spellID
+    local e = me.cooldowns[key]
+    if announce or not e or math.abs(e.expiry - expiry) > TOLERANCE then
+        ns.set_cooldown(key, get_spell_name(spellID) or ("spell " .. spellID), expiry, "read from game",
+            { icon = get_spell_texture(spellID), spellID = spellID, count = 1, duration = duration, long = true },
+            not announce)
+    end
+    return true
+end
+
+-- At login: re-reads the long spells found before (quiet).
+function ns.read_long_spells()
+    if not s.longCooldowns or type(me.longSpells) ~= "table" then return end
+    for spellID in pairs(me.longSpells) do track_long_spell(spellID, false) end
+end
+
+---------------------------------------------------------------------------
+-- Your own cooldowns: spell or item IDs added on the Timers page, saved
+-- account-wide in s.custom = { { kind = "spell"|"item", ids = { ... }, name } }.
+-- Several IDs in one entry share one timer.
+---------------------------------------------------------------------------
+
+function ns.custom_list()
+    return type(s.custom) == "table" and s.custom or {}
+end
+
+function ns.custom_key(c)
+    return (c.kind == "item" and "ci:" or "cs:") .. tostring(c.ids[1])
+end
+
+-- The entry a spell ID belongs to, or nil.
+local function custom_spell(spellID)
+    for _, c in ipairs(ns.custom_list()) do
+        if c.kind == "spell" then
+            for _, id in ipairs(c.ids) do if id == spellID then return c end end
+        end
+    end
+    return nil
+end
+
+local function track_custom_spell(c, spellID, announce)
+    local expiry, duration = read_expiry(spellID)
+    if not expiry then return end
+    local key = ns.custom_key(c)
+    local e = me.cooldowns[key]
+    if announce or not e or math.abs(e.expiry - expiry) > TOLERANCE then
+        ns.set_cooldown(key, c.name or get_spell_name(spellID) or ("spell " .. spellID), expiry, "read from game",
+            { icon = get_spell_texture(spellID), spellID = spellID, count = 1, duration = duration, custom = true },
+            not announce)
+    end
+end
+
+-- At login: reads each of your own spells this character knows (quiet).
+function ns.read_custom_spells()
+    for _, c in ipairs(ns.custom_list()) do
+        if c.kind == "spell" then
+            for _, id in ipairs(c.ids) do track_custom_spell(c, id, false) end
+        end
+    end
+end
+
+-- Parses "123, 456" into { 123, 456 }; nil when any part is not a number.
+function ns.parse_ids(text)
+    local ids = {}
+    for part in tostring(text or ""):gmatch("[^,%s]+") do
+        local n = tonumber(part)
+        if not n or n <= 0 or n ~= math.floor(n) then return nil end
+        ids[#ids + 1] = n
+    end
+    return #ids > 0 and ids or nil
+end
+
+-- Adds your own cooldown from the text typed on the Timers page. Returns
+-- true, or false and the reason.
+function ns.AddCustom(kind, text)
+    local ids = ns.parse_ids(text)
+    if not ids then return false, "type one or more numbers, separated by commas." end
+    local name
+    for _, id in ipairs(ids) do
+        local found
+        if kind == "spell" then
+            found = get_spell_name(id)
+        else
+            found = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
+                or (C_Item and C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(id) and ("item " .. id))
+        end
+        if type(found) ~= "string" or is_secret(found) then
+            return false, string.format("the game doesn't know %s %d.", kind, id)
+        end
+        name = name or found
+    end
+    for _, c in ipairs(ns.custom_list()) do
+        for _, have in ipairs(c.ids) do
+            for _, id in ipairs(ids) do
+                if c.kind == kind and have == id then
+                    return false, string.format("%s %d is already on the list.", kind, id)
+                end
+            end
+        end
+    end
+    if type(rawget(s, "custom")) ~= "table" then s.custom = {} end
+    local c = { kind = kind, ids = ids, name = name }
+    table.insert(s.custom, c)
+    if kind == "item" then ns.check_items(false) else ns.read_custom_spells() end
+    ns.Update()
+    return true
+end
+
+-- Removes your own cooldown number i and its timer on every character.
+function ns.RemoveCustom(i)
+    local c = ns.custom_list()[i]
+    if not c then return end
+    local key = ns.custom_key(c)
+    table.remove(s.custom, i)
+    for _, ch in pairs(ns.acct.chars) do
+        if type(ch.cooldowns) == "table" then ch.cooldowns[key] = nil end
+    end
+    ns.prune_flags()
+    ns.Update()
 end
 
 ---------------------------------------------------------------------------
@@ -593,13 +784,26 @@ function ns.on_cast(spellID)
         C_Timer.After(1.5, function() track_dedicated(spellID, true) end)
         return
     end
+    local custom = custom_spell(spellID)
+    if custom then
+        C_Timer.After(1.5, function() track_custom_spell(custom, spellID, true) end)
+        return
+    end
     if is_item_spell(spellID) then
-        C_Timer.After(1.5, function() ns.check_items(true) end)
+        C_Timer.After(1.5, function() ns.check_items(true, spellID) end)
         return
     end
     if me.recipes[spellID] or is_transmute(spellID, name) then
         -- Give the game a moment to apply the cooldown before reading it.
         C_Timer.After(1.5, function() after_cast(spellID) end)
+        return
+    end
+    -- Anything else: a spell or bag item with a cooldown of 20 hours or more.
+    if s.longCooldowns then
+        C_Timer.After(1.5, function()
+            if InCombatLockdown() then return end
+            if not track_long_spell(spellID, true) then ns.find_long_items(true) end
+        end)
     end
 end
 

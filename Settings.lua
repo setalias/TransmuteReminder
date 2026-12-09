@@ -402,6 +402,9 @@ local function build_timers(page)
 
     page:Section("What to track")
     toggle(page, "dedicatedStudy", "Dedicated Study", "The 23 hour legacy perk. Picked up the next time you use it.")
+    toggle(page, "longCooldowns", "Other long cooldowns",
+        "Any spell or bag item with a cooldown of 20 hours or more, like Mage's Study or the Snowmaster 9000. Picked up when you use it.",
+        function(v) if v then ns.find_long_items() end end)
     page:Edit("Ignore cooldowns named", "Part of a name is enough. Separate with commas. Press Enter.",
         function() return s.ignore or "" end,
         function(t)
@@ -415,6 +418,46 @@ local function build_timers(page)
             local n = tonumber(t)
             if n and n > 0 then s.hours = n end
         end, 60, 5)
+
+    page:Section("Your own cooldowns", "spell or item IDs")
+    local function add(kind)
+        return function(text)
+            if (text or ""):match("^%s*$") then return end
+            local ok, why = ns.AddCustom(kind, text)
+            if not ok then ns.print(why) end
+            refresh()
+        end
+    end
+    page:Edit("Add spell IDs", "Several IDs separated by commas share one timer. Press Enter.",
+        function() return "" end, add("spell"), 160, 60)
+    page:Edit("Add item IDs", "Read while the item is in your bags. Press Enter.",
+        function() return "" end, add("item"), 160, 60)
+    row_list(page, {
+        wraps = true,
+        list = function()
+            local list = {}
+            for i, c in ipairs(ns.custom_list()) do list[i] = { index = i, c = c } end
+            return list
+        end,
+        make = function(parent)
+            local r = text_row(parent, 102)
+            r.remove = Kit.FlatButton(r, "Remove", 80, function()
+                if r.index then
+                    ns.RemoveCustom(r.index)
+                    refresh()
+                end
+            end)
+            r.remove:SetPoint("RIGHT", -10, 0)
+            return r
+        end,
+        fill = function(r, it)
+            r.index = it.index
+            r.text:SetText(ns.escape_pipes(it.c.name or "?"))
+            local ids = {}
+            for i, id in ipairs(it.c.ids) do ids[i] = tostring(id) end
+            r.note:SetText(string.format("%s %s", it.c.kind == "item" and "Item" or "Spell", table.concat(ids, ", ")))
+        end,
+    })
 
     -- Countdowns tick while the page is open, without rebuilding the page.
     page.Tick = function()
@@ -444,6 +487,14 @@ local function build_alerts(page)
     page:Cycler("Sound", nil, function() return entries(ns.available_sounds()) end,
         function() return s.sound end,
         function(k) s.sound = k; ns.play_sound(k) end, 180)
+    page:Edit("Custom sound", "A game sound file ID, or a file such as Interface\\AddOns\\MySounds\\ready.ogg. A new file needs a game restart.",
+        function() return s.soundFile or "" end,
+        function(t)
+            s.soundFile = (t or ""):match("^%s*(.-)%s*$")
+            if s.soundFile ~= "" and not ns.play_custom_sound() then
+                ns.print("that sound didn't play. Check the number or the path, and that game sound is on.")
+            end
+        end, 220, 200, function() return s.sound == "custom" end)
     page:Slider("Repeat every", "Plays the sound again while a cooldown is ready. 0 is off.", 0, 30, 1,
         function() return s.repeatMinutes end, function(v) s.repeatMinutes = v end, fmt("%d min"))
 
@@ -673,6 +724,41 @@ local function build_characters(page)
     })
     page.needs = needs
 
+    page:Section("Guild", "off by default")
+    toggle(page, "guildSync", "Share cooldowns with your guild",
+        "Guildmates who also run TransmuteReminder see your timers and you see theirs. Small hidden messages, never in combat or instances.",
+        function(v) if v then ns.Guild_Start() end end)
+    row_list(page, {
+        list = function() return s.guildSync and ns.GuildItems() or {} end,
+        make = function(parent)
+            local r = text_row(parent, 90)
+            r.time = Kit.Text(r, 12, C.text)
+            r.time:SetJustifyH("RIGHT")
+            r.time:SetPoint("RIGHT", -12, 0)
+            r.text:SetPoint("LEFT", 10, 0)
+            return r
+        end,
+        fill = function(r, it)
+            local color = it.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[it.class]
+            local who = color and string.format("|cff%02x%02x%02x%s|r", color.r * 255, color.g * 255, color.b * 255,
+                ns.escape_pipes(it.char)) or ns.escape_pipes(it.char)
+            r.text:SetText(who .. "  " .. ns.escape_pipes(it.name))
+            r.note:SetText("")
+            if it.ready then
+                r.time:SetText("Ready")
+                r.time:SetTextColor(C.green[1], C.green[2], C.green[3])
+            else
+                r.time:SetText(ns.format_duration(it.expiry - GetServerTime()))
+                r.time:SetTextColor(C.text[1], C.text[2], C.text[3])
+            end
+        end,
+        empty = function()
+            if not s.guildSync then return "Turned off." end
+            if not ns.guild_name() then return "This character isn't in a guild." end
+            return "Nothing yet. Guildmates show up here once they log in with the addon and sync turned on."
+        end,
+    })
+
     page:Section("Saved characters")
     row_list(page, {
         wraps = true,
@@ -754,6 +840,7 @@ local function build_more(page)
         { "/tmr", "your timers and every command" },
         { "/tmr test", "preview the reminder" },
         { "/tmr summary", "what's ready and what's next" },
+        { "/tmr guild", "your guildmates' cooldowns" },
         { "/tmr scan", "read the open profession window" },
         { "/tmr options", "open this window" },
     })

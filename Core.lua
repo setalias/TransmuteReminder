@@ -21,7 +21,8 @@
 -- lists, presets, icons), Popup.lua (reminder, tooltip), Minimap.lua (minimap
 -- button, broker text), Reagents.lua (reagents across characters), Panel.lua
 -- (countdown panel), Options.lua (Options > AddOns entry), Settings.lua
--- (settings window), Welcome.lua (first-login card), Commands.lua (/tmr). Shared state lives on the addon
+-- (settings window), Welcome.lua (first-login card), Guild.lua (guild sync),
+-- Commands.lua (/tmr). Shared state lives on the addon
 -- namespace (ns).
 
 local _, ns = ...
@@ -72,9 +73,12 @@ ns.DEFAULTS = {
     reagentCheck = true,       -- remember reagents on each character and say who is short
     altDim = true,             -- quieter reminder when only alts are ready
     dedicatedStudy = true,     -- track the Dedicated Study legacy perk
+    longCooldowns = true,      -- any spell or bag item with a cooldown of 20 hours or more
+    guildSync = false,         -- share cooldowns with guildmates who run the addon (Guild.lua)
     ignore = "",               -- comma separated parts of cooldown names to ignore
     autoForget = false,        -- forget characters not seen for FORGET_DAYS
     sound = "none",
+    soundFile = "",            -- the "custom" sound: a game sound file ID or a file path
     repeatMinutes = 0,         -- 0 = do not repeat
     snoozeMinutes = 20,        -- 0 = right-click dismisses
     chat = false,
@@ -348,7 +352,12 @@ events:SetScript("OnEvent", function(self, event, ...)
         C_Timer.NewTicker(CHECK_INTERVAL, ns.Update)
         ns.Update()
         ns.Welcome()
-        C_Timer.After(5, ns.check_items)
+        C_Timer.After(5, function()
+            ns.check_items()
+            ns.find_long_items()
+            ns.read_long_spells()
+            ns.read_custom_spells()
+        end)
         if me.dedicatedID then
             C_Timer.After(5, function() ns.track_dedicated(me.dedicatedID, false) end)
         end

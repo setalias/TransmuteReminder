@@ -37,6 +37,8 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         ns.WhatsNext()
     elseif cmd == "summary" then
         print_msg(ns.SummaryLine() or "nothing recorded yet.")
+    elseif cmd == "guild" then
+        ns.Guild_Print()
     elseif cmd == "reset" then
         s.point = nil
         ns.Popup_ResetPosition()
@@ -130,7 +132,7 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         end
     else
         ns.PrintStatus()
-        print_msg("commands: /tmr options, test, scan, whatsnext, summary, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]")
+        print_msg("commands: /tmr options, test, scan, whatsnext, summary, guild, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]")
     end
 end
 

@@ -5,7 +5,7 @@ local realprint = print
 local M = require("mock")
 
 local FILES = { "Libs/LibStub/LibStub.lua", "Libs/ForeverKit/Kit.lua", "Libs/ForeverKit/Items.lua", "Libs/ForeverKit/Settings.lua", "Libs/ForeverKit/Panel.lua",
-    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Commands.lua" }
+    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Guild.lua", "Commands.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
@@ -1202,6 +1202,114 @@ do
     check(ns.snoozeUntil == untilT, "snooze restored after a reload")
     M.advance(21 * 60); ns.Update()
     check(ns.snoozeUntil == nil and ns.acct.snoozeUntil == nil, "and cleared once it runs out")
+end
+
+
+-- ===== Other long cooldowns, your own cooldowns, custom sound, guild sync =====
+do
+    M.install()
+    TransmuteReminderAccountDB = nil
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    -- A spell nothing else claims, with a 24 hour cooldown, is tracked.
+    M.spells[9001] = "Study"
+    M.spellCooldowns[9001] = { GetTime(), 86400 }
+    M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 9001)
+    M.advance(2); M.runTimers()
+    local st = ns.me.cooldowns["s:9001"]
+    check(st and st.long and st.name == "Study", "a 24 hour spell is tracked as a long cooldown")
+    check(ns.me.longSpells and ns.me.longSpells[9001], "and remembered for next login")
+    -- A short one is not.
+    M.spells[9002] = "Blink"
+    M.spellCooldowns[9002] = { GetTime(), 15 * 3600 }
+    M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 9002)
+    M.advance(2); M.runTimers()
+    check(ns.me.cooldowns["s:9002"] == nil, "a 15 hour spell is not")
+    -- Turning the option off hides it.
+    ns.s.longCooldowns = false
+    check(not has_key(ns.own_items(), "s:9001"), "long cooldowns off: not listed")
+    ns.s.longCooldowns = true
+    check(has_key(ns.own_items(), "s:9001"), "back on: listed")
+
+    -- A bag item cooling down for a day is found.
+    C_Container.GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end
+    C_Container.GetContainerItemID = function(bag, slot) return slot == 1 and 17716 or (slot == 2 and 5000) or nil end
+    C_Container.GetContainerItemCooldown = function(bag, slot)
+        if slot == 2 then return GetTime(), 30 * 3600, 1 end
+        return 0, 0, 1
+    end
+    M.bags[5000] = 1
+    M.itemCooldowns[5000] = { GetTime(), 30 * 3600 }
+    ns.find_long_items()
+    check(ns.me.longItems[5000] == 30 and ns.me.cooldowns["i:5000"] and ns.me.cooldowns["i:5000"].long,
+        "a bag item with a 30 hour cooldown is found and read")
+    -- The Snowmaster 9000 is on the known list.
+    M.bags[17716] = 1
+    M.itemCooldowns[17716] = { GetTime(), 86400 }
+    ns.check_items()
+    check(ns.me.cooldowns["i:17716"] ~= nil, "Snowmaster 9000 read from bags")
+
+    -- Your own cooldowns: two spells share one timer.
+    M.spells[7001], M.spells[7002] = "Thing A", "Thing B"
+    check(ns.parse_ids("7001, 7002")[2] == 7002 and ns.parse_ids("12x") == nil, "ID list parsing")
+    local ok = ns.AddCustom("spell", "7001, 7002")
+    check(ok and #ns.s.custom == 1 and ns.s.custom[1].name == "Thing A", "custom spells added")
+    check(not ns.AddCustom("spell", "7002"), "duplicate refused")
+    check(not ns.AddCustom("spell", "123456"), "unknown spell refused")
+    M.spellCooldowns[7002] = { GetTime(), 4 * 3600 }
+    M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 7002)
+    M.advance(2); M.runTimers()
+    check(ns.me.cooldowns["cs:7001"] ~= nil, "casting the second ID moves the shared timer")
+    check(ns.AddCustom("item", "6000"), "custom item added")
+    M.bags[6000] = 1
+    M.itemCooldowns[6000] = { GetTime(), 7200 }
+    ns.check_items()
+    check(ns.me.cooldowns["ci:6000"] ~= nil, "custom item read from bags")
+    ns.RemoveCustom(1)
+    check(ns.me.cooldowns["cs:7001"] == nil and #ns.s.custom == 1, "removing drops its timer")
+
+    -- Custom sound plays a file ID or a path.
+    local played
+    PlaySoundFile = function(f) played = f; return true end
+    ns.s.soundFile = "567890"
+    check(ns.play_sound("custom") and played == 567890, "custom sound by file ID")
+    ns.s.soundFile = "Interface\\AddOns\\Mine\\ready.ogg"
+    ns.play_sound("custom")
+    check(played == "Interface\\AddOns\\Mine\\ready.ogg", "custom sound by path")
+
+    -- Guild sync: off ignores messages; on stores guildmates, never your own characters.
+    IsInGuild = function() return true end
+    GetGuildInfo = function() return "Gold Club" end
+    strsplit = strsplit or function(sep, str)
+        local out = {}
+        for part in (str .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
+        return unpack(out)
+    end
+    local msg = table.concat({ "C", "Bree-Area 52", "MAGE", "g:111", tostring(GetServerTime() + 3600), "Transmute: Arcanite" }, "\t")
+    ns.Guild_OnMessage(msg, "Bree-Area 52")
+    check(#ns.GuildItems() == 0, "sync off: guild messages ignored")
+    ns.s.guildSync = true
+    ns.Guild_OnMessage(msg, "Bree-Area 52")
+    local g = ns.GuildItems()
+    check(#g == 1 and g[1].char == "Bree" and g[1].class == "MAGE" and not g[1].ready, "guildmate's cooldown stored")
+    ns.Guild_OnMessage(table.concat({ "C", ns.mykey, "", "g:111", "1", "x" }, "\t"), "Ayla")
+    check(#ns.GuildItems() == 1, "your own characters are never stored from the guild")
+    local sent = {}
+    C_ChatInfo = C_ChatInfo or {}
+    C_ChatInfo.SendAddonMessage = function(p, m, ch) sent[#sent + 1] = m end
+    ns.Guild_Start()
+    for _ = 1, 20 do if M.ticker then M.ticker() end end
+    check(sent[1] == "H", "turning sync on says hello first")
+    local mine = false
+    for _, m in ipairs(sent) do if m:find("^C\t" .. ns.mykey:gsub("%-", "%%-")) then mine = true end end
+    check(mine, "and sends this character's cooldowns")
+    M.printed = {}
+    slash("guild")
+    check(printed("Bree - Transmute: Arcanite"), "/tmr guild lists guildmates")
+    check(try("settings pages with the new rows", function()
+        for _, key in ipairs({ "timers", "alerts", "characters" }) do ns.Settings_Open(key); ns.Settings_Refresh() end
+        ns.SettingsWindow:Close()
+    end), "new settings rows build")
 end
 
 realprint(string.format("%d passed, %d failed", passed, failed))
