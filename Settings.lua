@@ -392,6 +392,33 @@ local function build_timers(page)
         end,
     })
 
+    page:Section("This character's professions", "open each window once")
+    local profs = row_list(page, {
+        list = ns.ProfessionStatus,
+        make = profession_row,
+        fill = fill_profession_row,
+        empty = function() return "No professions with cooldowns on this character." end,
+    })
+
+    page:Section("What to track")
+    toggle(page, "dedicatedStudy", "Dedicated Study", "The 23 hour legacy perk. Picked up the next time you use it.")
+    toggle(page, "longCooldowns", "Other long cooldowns",
+        "Any spell or bag item with a cooldown of 20 hours or more, like Mage's Study or the Snowmaster 9000. Picked up when you use it.",
+        function(v) if v then ns.find_long_items() end end)
+    page:Edit("Ignore cooldowns named", "Part of a name is enough. Separate with commas. Press Enter.",
+        function() return s.ignore or "" end,
+        function(t)
+            s.ignore = t
+            ns.Update()
+            refresh()
+        end, 220, 200)
+    page:Edit("Hours to assume", "Used only when the game doesn't report a cooldown.",
+        function() return tostring(s.hours) end,
+        function(t)
+            local n = tonumber(t)
+            if n and n > 0 then s.hours = n end
+        end, 60, 5)
+
     page:Section("Your own cooldowns", "spell or item IDs")
     local function add(kind)
         return function(text)
@@ -431,33 +458,6 @@ local function build_timers(page)
             r.note:SetText(string.format("%s %s", it.c.kind == "item" and "Item" or "Spell", table.concat(ids, ", ")))
         end,
     })
-
-    page:Section("This character's professions", "open each window once")
-    local profs = row_list(page, {
-        list = ns.ProfessionStatus,
-        make = profession_row,
-        fill = fill_profession_row,
-        empty = function() return "No professions with cooldowns on this character." end,
-    })
-
-    page:Section("What to track")
-    toggle(page, "dedicatedStudy", "Dedicated Study", "The 23 hour legacy perk. Picked up the next time you use it.")
-    toggle(page, "longCooldowns", "Other long cooldowns",
-        "Any spell or bag item with a cooldown of 20 hours or more, like Mage's Study or the Snowmaster 9000. Picked up when you use it.",
-        function(v) if v then ns.find_long_items() end end)
-    page:Edit("Ignore cooldowns named", "Part of a name is enough. Separate with commas. Press Enter.",
-        function() return s.ignore or "" end,
-        function(t)
-            s.ignore = t
-            ns.Update()
-            refresh()
-        end, 220, 200)
-    page:Edit("Hours to assume", "Used only when the game doesn't report a cooldown.",
-        function() return tostring(s.hours) end,
-        function(t)
-            local n = tonumber(t)
-            if n and n > 0 then s.hours = n end
-        end, 60, 5)
 
     -- Countdowns tick while the page is open, without rebuilding the page.
     page.Tick = function()
