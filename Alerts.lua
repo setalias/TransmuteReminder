@@ -26,6 +26,7 @@ local SOUND_CHOICES = {
     { key = "toast", name = "Toast", kit = "UI_BNET_TOAST" },
     { key = "ping", name = "Map ping", kit = "MAP_PING" },
     { key = "whisper", name = "Whisper", kit = "TELL_MESSAGE" },
+    { key = "custom", name = "Custom sound" },   -- s.soundFile: a game sound file ID or a file path
 }
 
 -- Only sounds this client actually has.
@@ -39,7 +40,19 @@ function ns.available_sounds()
     return list
 end
 
+-- Plays the custom sound: a number is a game sound file ID, anything else a
+-- file path such as Interface\AddOns\MySounds\ready.ogg. Returns true when
+-- the game will play it.
+function ns.play_custom_sound()
+    local file = s.soundFile
+    if type(file) ~= "string" or file == "" or type(PlaySoundFile) ~= "function" then return false end
+    local id = tonumber(file)
+    local ok, willPlay = pcall(PlaySoundFile, id or file, "Master")
+    return ok and willPlay and true or false
+end
+
 function ns.play_sound(key)
+    if key == "custom" then return ns.play_custom_sound() end
     for _, c in ipairs(SOUND_CHOICES) do
         if c.key == key and c.kit and SOUNDKIT and SOUNDKIT[c.kit] then
             PlaySound(SOUNDKIT[c.kit], "Master")

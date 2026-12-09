@@ -19,6 +19,7 @@ Panel.lua               optional always-on countdown panel
 Options.lua             slim Options > AddOns entry that opens the settings window
 Settings.lua            the settings window (pages, controls)
 Welcome.lua             first-login card (this character's professions, Open buttons)
+Guild.lua               guild sync: guildmates' cooldowns through hidden addon messages (off by default)
 Commands.lua            the /tmr slash commands
 media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 32-bit TGA
 media/ready.tga         optional reminder icon (flask with sparkle)
@@ -32,7 +33,7 @@ tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PART
 ```
 
 - **Run the tests:** `lua5.1 tests/run.lua` from the repo root. It loads the addon against a mock of the WoW API.
-- **Lint:** `luacheck Locale.lua Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Welcome.lua Commands.lua` (config in `.luacheckrc`).
+- **Lint:** `luacheck Locale.lua Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Welcome.lua Guild.lua Commands.lua` (config in `.luacheckrc`).
 - **Forever API check:** `node tools/forever-api/api-lint.js .` checks every `C_X.Function` and event name against Forever's API. Functions Forever has but leaves out of its docs go in `tools/forever-api/extra-api.json` with the reason.
 - **Kit check:** `tools/check-kit.sh` checks that `Libs/ForeverKit` is an exact copy of the ForeverKit commit named in `Libs/ForeverKit/SOURCE`.
 - **CI:** GitHub Actions runs all four on every push and pull request.

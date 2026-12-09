@@ -31,4 +31,5 @@ Panel.lua
 Options.lua
 Settings.lua
 Welcome.lua
+Guild.lua
 Commands.lua

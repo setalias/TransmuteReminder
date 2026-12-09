@@ -16,7 +16,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y lua5.1 lua-check
 
       - name: Lint
-        run: luacheck Locale.lua Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Welcome.lua Commands.lua
+        run: luacheck Locale.lua Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Welcome.lua Guild.lua Commands.lua
 
       - name: Run tests
         run: lua5.1 tests/run.lua

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- More cooldowns: the Snowmaster 9000, plus any spell or bag item with a cooldown of 20 hours or more (Mage's Study, daily items), picked up the first time you use it. Timers > Other long cooldowns turns it off.
+- Your own cooldowns: add spell or item IDs on the Timers page. Several IDs separated by commas share one timer.
+- Custom sound: pick "Custom sound" and type a game sound file ID or the path of your own .ogg or .mp3 file (Notifications > Sound).
+- Guild sync, off by default: guildmates who run TransmuteReminder see each other's cooldowns on the Characters page and with /tmr guild. Small hidden messages, never sent in combat or instances. Guildmates' cooldowns never pop the reminder.
+
 ## 2.4.0
 
 - Fixed: the reminder's border keeps your Border color. It used to turn green or red whenever a recipe was picked, so the setting looked broken. The colored line under the title still says what a click crafts or what is missing.
