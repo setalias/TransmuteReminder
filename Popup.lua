@@ -405,6 +405,7 @@ function ns.Popup_Create()
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         save_position(ns.s.snap)
+        ns.OneClick_Sync()
     end)
     f:SetScript("OnClick", function(self, button)
         if ns.previewUntil then
@@ -458,6 +459,7 @@ function ns.Popup_Create()
         self.hovered = false
         stop_animations()
         self:SetAlpha(1)
+        ns.OneClick_Sync()
     end)
 
     f:Hide()
@@ -667,5 +669,110 @@ function ns.Popup_Set(state)
     f.altOnly = altOnly
     set_animation(altOnly and "none" or s.animation)
     if not wasShown and not f.hovered then schedule_dim() end
+    ns.OneClick_Sync()
 end
 
+
+---------------------------------------------------------------------------
+-- One-click craft (experiment)
+--
+-- An addon's own code may only craft from a click while the profession window
+-- is open, hence the two clicks. A protected action button is another route:
+-- the game itself casts the recipe's spell from the click. This lays such a
+-- button over the reminder while a craft is one click away and the window is
+-- closed. The click still goes on to the reminder's own handler afterwards,
+-- so if the game ignores the cast the two-step flow carries on as before.
+--
+-- A protected frame can't be shown, hidden or moved in combat, and anything
+-- it is parented or anchored to inherits that, so the button belongs to
+-- UIParent, is placed by coordinates, and is only touched out of combat.
+-- /tmr oneclick spell | macro | off picks how it casts (s.oneClick).
+---------------------------------------------------------------------------
+
+local secure
+local fighting = false
+
+local function spell_name(id)
+    if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+    return GetSpellInfo and (GetSpellInfo(id)) or nil
+end
+
+-- Passes a mouse script on to the reminder.
+local function forward(script, ...)
+    local fn = f and f:GetScript(script)
+    if fn then fn(f, ...) end
+end
+
+local function build_secure()
+    secure = CreateFrame("Button", "TransmuteReminderOneClick", UIParent, "SecureActionButtonTemplate")
+    secure:RegisterForClicks("AnyUp", "AnyDown")
+    secure:RegisterForDrag("LeftButton")
+    secure:SetAttribute("useOnKeyDown", false)
+    secure:SetScript("PostClick", function(_, button, down)
+        if not down then forward("OnClick", button) end
+    end)
+    secure:SetScript("OnEnter", function() forward("OnEnter") end)
+    secure:SetScript("OnLeave", function() forward("OnLeave") end)
+    secure:SetScript("OnDragStart", function() forward("OnDragStart") end)
+    secure:SetScript("OnDragStop", function() forward("OnDragStop") end)
+    secure:Hide()
+end
+
+-- The recipe a plain left-click should cast right now, or nil.
+local function one_click_recipe()
+    local mode = ns.s and ns.s.oneClick
+    if not f or not f:IsShown() or f.dock or ns.previewUntil or not mode or mode == "off" then return nil end
+    local primary = ns.lastState and ns.lastState.own[1]
+    local craft = primary and ns.CraftInfo(primary)
+    if not craft or craft.missing or craft.awaiting or ns.RecipeOpen(craft.id) then return nil end
+    return craft.id
+end
+
+-- Shows the button over the reminder when a click could craft, hides it otherwise.
+local function sync()
+    if fighting or InCombatLockdown() then return end
+    local id = one_click_recipe()
+    local left, bottom, width, height
+    if id then left, bottom, width, height = f:GetRect() end
+    if not (id and left and width and width > 0) then
+        if secure then secure:Hide() end
+        return
+    end
+    if not secure then build_secure() end
+    local mode, name = ns.s.oneClick, spell_name(id)
+    if mode == "macro" and name then
+        secure:SetAttribute("type1", "macro")
+        secure:SetAttribute("macrotext", "/cast " .. name)
+    else
+        secure:SetAttribute("type1", "spell")
+        secure:SetAttribute("spell", id)
+    end
+    local ratio = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    secure:SetFrameStrata(f:GetFrameStrata())
+    secure:SetFrameLevel(f:GetFrameLevel() + 20)
+    secure:ClearAllPoints()
+    secure:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left * ratio, bottom * ratio)
+    secure:SetSize(width * ratio, height * ratio)
+    secure:Show()
+end
+
+-- Called whenever the reminder changes. Runs again next frame, once the
+-- reminder's new size and place are known.
+function ns.OneClick_Sync()
+    sync()
+    if C_Timer and C_Timer.After then C_Timer.After(0, sync) end
+end
+
+local watcher = CreateFrame("Frame")
+watcher:RegisterEvent("PLAYER_REGEN_DISABLED")
+watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
+watcher:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then
+        -- Still allowed here: combat lockdown starts right after this event.
+        if secure then secure:Hide() end
+        fighting = true
+    else
+        fighting = false
+        ns.OneClick_Sync()
+    end
+end)
