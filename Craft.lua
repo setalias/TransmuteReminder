@@ -210,6 +210,10 @@ function ns.Craft(item)
         if open_recipe(info.id) then
             ns.awaitingCraft = info.id
             ns.openedForCraft = info.id
+            -- Crafting needs this click (a hardware event), and the window
+            -- only just opened, so try at once. If the game wasn't ready
+            -- nothing happens and the next shift-click crafts.
+            pcall(C_TradeSkillUI.CraftRecipe, info.id, 1)
             ns.Update()
         else
             ns.print("couldn't open the profession window. Open it yourself and click again.")
