@@ -229,7 +229,7 @@ local function build_notes()
     rule:SetPoint("TOPLEFT", PADN, -headH)
     rule:SetPoint("TOPRIGHT", -PADN, -headH)
     local aside = Kit.Text(notes, 10, C.dim)
-    aside:SetPoint("BOTTOMRIGHT", notes, "TOPRIGHT", -PADN, -headH + 5)
+    aside:SetPoint("CENTER", notes, "TOP", 0, -(7 + LOGO_H / 2))   -- mid card, level with the wordmark
     aside:SetText("what's new")
 
     -- Small close X in the corner, dim until the mouse is over it.
