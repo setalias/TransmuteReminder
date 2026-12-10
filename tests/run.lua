@@ -165,6 +165,9 @@ check(popup().__shown and popup().sub.__text:find("Click again to start the tran
 M.fire(ns, "TRADE_SKILL_SHOW")
 try("shift click crafts", shiftclick)
 check(M.crafted[1] == 111, "second click crafts Arcanite")
+check(popup().sub.__text:find("Transmuting: ", 1, true), "while it casts the box says so: " .. tostring(popup().sub.__text))
+M.fire(ns, "UNIT_SPELLCAST_INTERRUPTED", "player", "cast", 111)
+check(not popup().sub.__text:find("Transmuting: ", 1, true), "an interrupted cast puts the click line back")
 -- the cast lands: window we opened closes, cooldown moves on
 M.spellCooldowns = { [111] = { GetTime(), 130000 }, [777] = { GetTime(), 130000 } }
 M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 111)

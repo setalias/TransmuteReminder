@@ -160,7 +160,9 @@ function ns.FillTooltip(tt, mode)
         end
         local primary = ns.lastState and ns.lastState.own[1]
         local craft = ns.CraftInfo(primary)
-        if craft and craft.awaiting then
+        if craft and craft.casting then
+            tt:AddLine((craft.transmute and L["Transmuting: %s"] or L["Crafting: %s"]):format(craft.name), 0.6, 0.8, 1)
+        elseif craft and craft.awaiting then
             tt:AddLine(ns.CraftAgainText(craft), 0.6, 0.8, 1)
         elseif craft then
             tt:AddLine(L["Left-click: craft"], 0.6, 0.8, 1)
@@ -485,6 +487,9 @@ function ns.Popup_Set(state)
         local name = ns.escape_pipes(craft.name)
         if craft.missing then
             parts[#parts + 1] = "|cffff6666" .. L["Missing: %s"]:format(ns.escape_pipes(ns.missing_text(craft.missing))) .. "|r"
+        elseif craft.casting then
+            local fmt = craft.transmute and L["Transmuting: %s"] or L["Crafting: %s"]
+            parts[#parts + 1] = "|cffffd24d" .. fmt:format(name) .. "|r"
         elseif craft.awaiting then
             -- Step two reads as a new step, in gold: the first click opened
             -- the window, this one starts the craft.
