@@ -1,19 +1,16 @@
 # Changelog
 
-## Unreleased
+## 2.4.1
 
-- A small "what's new" card shows once per account after an update with news. /tmr notes shows it again.
+- Guild sync, off by default: guildmates who run TransmuteReminder see each other's cooldowns on the Characters page and with /tmr guild. Small hidden messages, never sent in combat or instances. Guildmates' cooldowns never pop the reminder.
 - Snoozing a reminder for another character's cooldown keeps it quiet on all your other characters, and brings it back when you log into the character that can craft it. Snoozing your own cooldown is still timed, and only on that character.
+- Your own cooldowns: add spell or item IDs on the Timers page. Several IDs separated by commas share one timer.
+- More cooldowns: Mage's Study, the Snowmaster 9000 and any spell or bag item with a cooldown of 20 hours or more, picked up the first time you use it. Timers > Other long cooldowns turns it off.
+- Custom sound: pick "Custom sound" and type a game sound file ID or the path of your own .ogg or .mp3 file (Notifications > Sound).
 - Shift-click tries to craft right away even when the profession window was closed. If the game isn't ready yet, a second shift-click still crafts.
 - Removed the snooze and close buttons that faded in above the reminder. Right-click still snoozes and middle-click dismisses.
-
-## 2.4.1-beta1
-
-- Timers page: "What to track" is now at the top, with Track Dedicated Study first, so it's easy to find.
-- More cooldowns: the Snowmaster 9000, plus any spell or bag item with a cooldown of 20 hours or more (Mage's Study, daily items), picked up the first time you use it. Timers > Other long cooldowns turns it off.
-- Your own cooldowns: add spell or item IDs on the Timers page. Several IDs separated by commas share one timer.
-- Custom sound: pick "Custom sound" and type a game sound file ID or the path of your own .ogg or .mp3 file (Notifications > Sound).
-- Guild sync, off by default: guildmates who run TransmuteReminder see each other's cooldowns on the Characters page and with /tmr guild. Small hidden messages, never sent in combat or instances. Guildmates' cooldowns never pop the reminder.
+- Timers page: "What to track" is now at the top, with Track Dedicated Study first.
+- A small "what's new" card shows once per account after an update with news. /tmr notes shows it again.
 
 ## 2.4.0
 
