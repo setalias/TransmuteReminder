@@ -232,12 +232,12 @@ local function build_notes()
 
     -- Small close X in the corner, dim until the mouse is over it.
     local close = CreateFrame("Button", nil, notes)
-    close:SetSize(16, 16)
-    close:SetPoint("TOPRIGHT", -5, -5)
+    close:SetSize(28, 28)   -- the X stays small; the click area is the whole corner
+    close:SetPoint("TOPRIGHT", 0, 0)
     local x = close:CreateTexture(nil, "ARTWORK")
     x:SetTexture(Kit.MEDIA .. "close")
     x:SetSize(8, 8)
-    x:SetPoint("CENTER")
+    x:SetPoint("CENTER", 1, 1)
     hover(close, x)
     close:SetScript("OnClick", fade_out)
 
