@@ -162,14 +162,11 @@ function ns.FillTooltip(tt, mode)
         if ns.CraftInfo(primary) then
             tt:AddLine(L["Shift-left-click: craft"], 0.6, 0.8, 1)
         end
-        -- The buttons that fade in on hover already say snooze and dismiss.
-        if not s.hoverButtons then
-            if s.snoozeMinutes > 0 then
-                tt:AddLine(L["Right-click: snooze %d minutes"]:format(s.snoozeMinutes), 0.6, 0.8, 1)
-                tt:AddLine(L["Middle-click: dismiss"], 0.6, 0.8, 1)
-            else
-                tt:AddLine(L["Right-click: dismiss"], 0.6, 0.8, 1)
-            end
+        if s.snoozeMinutes > 0 then
+            tt:AddLine(L["Right-click: snooze %d minutes"]:format(s.snoozeMinutes), 0.6, 0.8, 1)
+            tt:AddLine(L["Middle-click: dismiss"], 0.6, 0.8, 1)
+        else
+            tt:AddLine(L["Right-click: dismiss"], 0.6, 0.8, 1)
         end
         tt:AddLine(L["Shift-right-click: choose a recipe, dismiss, more"], 0.6, 0.8, 1)
     elseif mode == "minimap" then
@@ -420,88 +417,16 @@ function ns.Popup_Create()
             ns.Dismiss()
         end
     end)
-    -- Hover buttons: a small snooze and a close button that fade in above the
-    -- top right corner while the mouse is over the reminder ("Buttons on hover").
-    f.tools = CreateFrame("Frame", nil, f)
-    f.tools:SetSize(36, 18)
-    f.tools:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, -1)
-    f.tools:SetAlpha(0)
-    f.tools:Hide()
-    f.toolsFade = f.tools:CreateAnimationGroup()
-    local fadeIn = f.toolsFade:CreateAnimation("Alpha")
-    fadeIn:SetFromAlpha(0)
-    fadeIn:SetToAlpha(1)
-    fadeIn:SetDuration(0.25)
-    fadeIn:SetSmoothing("OUT")
-    f.toolsFade:SetScript("OnFinished", function() f.tools:SetAlpha(1) end)
-
-    local function over()
-        return f:IsMouseOver() or (f.tools:IsShown() and f.tools:IsMouseOver())
-    end
     local function hover_on()
         if not f.hovered then
             f.hovered = true
             wake()
-            if ns.s.hoverButtons and not f.tools:IsShown() then
-                f.tools:SetAlpha(0)
-                f.tools:Show()
-                f.toolsFade:Play()
-            end
         end
     end
     local function hover_off()
-        -- Moving between the reminder and its buttons is still hovering.
-        if over() then return end
         f.hovered = false
-        f.toolsFade:Stop()
-        f.tools:Hide()
         schedule_dim()
     end
-    -- The strip takes the mouse itself, so leaving through the gap between
-    -- the buttons still counts as leaving.
-    f.tools:EnableMouse(true)
-    f.tools:SetScript("OnEnter", hover_on)
-    f.tools:SetScript("OnLeave", hover_off)
-    local function tool(texture, size, x, tip, onclick)
-        local b = CreateFrame("Button", nil, f.tools)
-        b:SetSize(16, 16)
-        b:SetPoint("RIGHT", x, 0)
-        local bg = b:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetColorTexture(0, 0, 0, 0.55)
-        local g = b:CreateTexture(nil, "ARTWORK")
-        g:SetTexture(texture)
-        g:SetSize(size, size)
-        g:SetPoint("CENTER")
-        g:SetVertexColor(1, 1, 1, 0.7)
-        b:SetScript("OnEnter", function(self)
-            hover_on()
-            g:SetVertexColor(1, 0.82, 0.3, 1)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:AddLine(tip(), 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function()
-            g:SetVertexColor(1, 1, 1, 0.7)
-            GameTooltip:Hide()
-            hover_off()
-        end)
-        b:SetScript("OnClick", function()
-            GameTooltip:Hide()
-            if ns.previewUntil then
-                ns.previewUntil = nil
-                ns.Update()
-            else
-                onclick()
-            end
-        end)
-        return b
-    end
-    f.closeBtn = tool(MEDIA .. "close", 10, 0, function() return L["Dismiss"] end, function() ns.Dismiss() end)
-    f.snoozeBtn = tool(MEDIA .. "cd_hourglass", 14, -18, function()
-        local m = ns.s.snoozeMinutes
-        return m > 0 and L["Snooze %d minutes"]:format(m) or L["Dismiss"]
-    end, function() ns.Snooze() end)
 
     f:SetScript("OnEnter", function(self)
         hover_on()
@@ -520,7 +445,6 @@ function ns.Popup_Create()
         self.animToken = (self.animToken or 0) + 1
         self.idleToken = (self.idleToken or 0) + 1
         self.hovered = false
-        self.tools:Hide()
         stop_animations()
         self:SetAlpha(1)
     end)

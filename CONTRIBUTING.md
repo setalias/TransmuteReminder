@@ -23,7 +23,7 @@ Guild.lua               guild sync: guildmates' cooldowns through hidden addon m
 Commands.lua            the /tmr slash commands
 media/icon.tga          in-game icon (addon list, minimap, compartment), 64x64 32-bit TGA
 media/ready.tga         optional reminder icon (flask with sparkle)
-media/close.tga, fade.tga           close X on the reminder's hover button, soft fade for the shine
+media/fade.tga          soft fade for the shine
 Libs/ForeverKit/                    the shared window kit (settings window, controls). Never edit it here:
                                     change it in setalias/ForeverKit and run its tools/sync-to.sh
 Libs/LibStub/                       the library version stub the kit loads through

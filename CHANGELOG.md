@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Removed the snooze and close buttons that faded in above the reminder. Right-click still snoozes and middle-click dismisses.
+
 ## 2.4.1-beta1
 
 - Timers page: "What to track" is now at the top, with Track Dedicated Study first, so it's easy to find.

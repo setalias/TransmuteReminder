@@ -820,9 +820,7 @@ local function build_more(page)
         "Opens the profession window with the recipe selected. Off: left-click dismisses.")
     toggle(page, "clickCrafts", "Shift-left-click crafts", "The first shift-click opens the profession if it's closed.",
         function() ns.awaitingCraft = nil end)
-    page:Toggle("hoverButtons", "Buttons on hover",
-        "Small snooze and close buttons fade in above the reminder while the mouse is over it.")
-    page:Slider("Snooze length", "Right-click the reminder, or use its hourglass button. 0 dismisses instead.",
+    page:Slider("Snooze length", "Right-click the reminder to snooze. 0 dismisses instead.",
         0, 60, 5, function() return s.snoozeMinutes end, function(v) s.snoozeMinutes = v end, fmt("%d min"))
 
     page:Section("Minimap")
