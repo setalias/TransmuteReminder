@@ -159,13 +159,31 @@ local NOTES = {
 }
 ns.NOTES = NOTES
 
-local NOTES_W = 300
+local PADN = 10
 local notes
+
+-- A small text link: dim, gold under the mouse.
+local function link(parent, text, onclick)
+    local C = ns.COLORS
+    local b = CreateFrame("Button", nil, parent)
+    local fs = Kit.Text(b, 10, C.dim)
+    fs:SetPoint("CENTER")
+    fs:SetText(text)
+    b:SetSize(math.ceil(fs:GetStringWidth() or 60) + 4, 14)
+    b:SetScript("OnEnter", function() fs:SetTextColor(C.gold[1], C.gold[2], C.gold[3]) end)
+    b:SetScript("OnLeave", function() fs:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end)
+    b:SetScript("OnClick", onclick)
+    return b
+end
+
+-- Fades the card out, then hides it.
+local function fade_out()
+    if notes.fadeOut then notes.fadeOut:Play() else notes:Hide() end
+end
 
 local function build_notes()
     local C = ns.COLORS
     notes = CreateFrame("Frame", "TransmuteReminderNotes", UIParent)
-    notes:SetWidth(NOTES_W)
     notes:SetPoint("TOP", UIParent, "TOP", 0, -140)
     notes:SetFrameStrata("MEDIUM")
     notes:SetClampedToScreen(true)
@@ -180,8 +198,8 @@ local function build_notes()
 
     local icon = notes:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(MEDIA .. "icon")
-    icon:SetSize(16, 16)
-    icon:SetPoint("TOPLEFT", 12, -10)
+    icon:SetSize(14, 14)
+    icon:SetPoint("TOPLEFT", PADN, -PADN)
     local title = Kit.Text(notes, 12, C.gold)
     title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
     title:SetText("TransmuteReminder")
@@ -189,29 +207,55 @@ local function build_notes()
     aside:SetPoint("LEFT", title, "RIGHT", 6, 0)
     aside:SetText("what's new")
 
-    local y = 10 + 16 + 10
+    -- Small close X in the corner, dim until the mouse is over it.
+    local close = CreateFrame("Button", nil, notes)
+    close:SetSize(14, 14)
+    close:SetPoint("TOPRIGHT", -PADN + 4, -PADN + 2)
+    local x = close:CreateTexture(nil, "ARTWORK")
+    x:SetTexture(Kit.MEDIA .. "close")
+    x:SetSize(9, 9)
+    x:SetPoint("CENTER")
+    x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
+    close:SetScript("OnEnter", function() x:SetVertexColor(C.gold[1], C.gold[2], C.gold[3]) end)
+    close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3]) end)
+    close:SetScript("OnClick", fade_out)
+
+    -- One line per point, never wrapped: the card is as wide as its longest line.
+    local y, widest = PADN + 14 + 8, (title:GetStringWidth() or 100) + (aside:GetStringWidth() or 50) + 50
     for _, point in ipairs(NOTES.points) do
         local dot = Kit.Text(notes, 11, C.accent)
-        dot:SetPoint("TOPLEFT", 14, -y)
+        dot:SetPoint("TOPLEFT", PADN + 2, -y)
         dot:SetText("•")
         local line = Kit.Text(notes, 11, C.text)
-        line:SetWordWrap(true)
-        line:SetWidth(NOTES_W - 40)
-        line:SetPoint("TOPLEFT", 26, -y)
+        line:SetWordWrap(false)
+        line:SetPoint("TOPLEFT", PADN + 12, -y)
         line:SetText(point)
-        y = y + math.ceil(line:GetStringHeight() or 13) + 5
+        widest = math.max(widest, PADN + 12 + math.ceil(line:GetStringWidth() or 200) + PADN)
+        y = y + 16
     end
 
-    local ok = Kit.FlatButton(notes, "Got it", 70, function() notes:Hide() end)
-    ok:SetHeight(20)
-    ok:SetPoint("BOTTOMRIGHT", -10, 10)
-    local settings = Kit.FlatButton(notes, "Settings", 70, function()
+    local settings = link(notes, "open settings", function()
         notes:Hide()
         ns.Settings_Open("timers")
     end)
-    settings:SetHeight(20)
-    settings:SetPoint("RIGHT", ok, "LEFT", -6, 0)
-    notes:SetHeight(y + 8 + 20 + 10)
+    settings:SetPoint("BOTTOMRIGHT", -PADN + 2, PADN - 4)
+    notes:SetSize(widest, y + 2 + 14 + PADN - 4)
+
+    -- Soft fades in and out.
+    notes.fadeIn = notes:CreateAnimationGroup()
+    local a = notes.fadeIn:CreateAnimation("Alpha")
+    a:SetFromAlpha(0)
+    a:SetToAlpha(1)
+    a:SetDuration(0.4)
+    a:SetSmoothing("OUT")
+    notes.fadeIn:SetScript("OnFinished", function() notes:SetAlpha(1) end)
+    notes.fadeOut = notes:CreateAnimationGroup()
+    local b = notes.fadeOut:CreateAnimation("Alpha")
+    b:SetFromAlpha(1)
+    b:SetToAlpha(0)
+    b:SetDuration(0.3)
+    b:SetSmoothing("IN")
+    notes.fadeOut:SetScript("OnFinished", function() notes:Hide(); notes:SetAlpha(1) end)
     notes:Hide()
 end
 
@@ -219,7 +263,10 @@ end
 function ns.Notes_Show()
     if InCombatLockdown() then return false end
     if not notes then Kit.Themed(ns.SettingsWindow, build_notes) end
+    notes.fadeOut:Stop()
+    notes:SetAlpha(0)
     notes:Show()
+    notes.fadeIn:Play()
     return true
 end
 
