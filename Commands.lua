@@ -31,6 +31,8 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         if ns.OpenOptions then ns.OpenOptions() end
     elseif cmd == "welcome" then
         ns.Welcome_Show()
+    elseif cmd == "notes" or cmd == "new" then
+        ns.Notes_Show()
     elseif cmd == "scan" then
         ns.scan(true)
     elseif cmd == "whatsnext" or cmd == "next" then
