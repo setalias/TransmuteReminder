@@ -160,10 +160,15 @@ function ns.alt_items()
     return sort_items(list)
 end
 
+-- Ready cooldowns of your other characters, leaving out dismissed ones and
+-- ones snoozed from another character (those only come back on their owner).
 function ns.ready_alts()
     local list = {}
     for _, it in ipairs(ns.alt_items()) do
-        if it.ready and not it.dismissed then list[#list + 1] = it end
+        if it.ready and not it.dismissed
+            and ns.acct.altSnoozed[flag_key(it.charKey, it.key)] ~= it.expiry then
+            list[#list + 1] = it
+        end
     end
     return list
 end

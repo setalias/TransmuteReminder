@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Snoozing a reminder for another character's cooldown keeps it quiet on all your other characters, and brings it back when you log into the character that can craft it. Snoozing your own cooldown is still timed, and only on that character.
 - Shift-click tries to craft right away even when the profession window was closed. If the game isn't ready yet, a second shift-click still crafts.
 - Removed the snooze and close buttons that faded in above the reminder. Right-click still snoozes and middle-click dismisses.
 

@@ -79,29 +79,49 @@ function ns.Dismiss()
     for _, it in ipairs(ns.ready_alts()) do
         ns.acct.dismissed[flag_key(it.charKey, it.key)] = it.expiry
     end
-    ns.snoozeUntil, ns.acct.snoozeUntil = nil, nil
+    ns.snoozeUntil, ns.acct.snoozeUntil, ns.acct.snoozeChar = nil, nil, nil
     ns.previewUntil = nil
     ns.Update()
 end
 
--- Snoozes for the given minutes, or the snooze setting.
+-- Snoozes for the given minutes, or the snooze setting. Your own ready
+-- cooldowns snooze for that long on this character. Ready cooldowns of your
+-- other characters go quiet on every character but their own, until they are
+-- used: logging into the character that owns one brings its reminder back.
 function ns.Snooze(minutes)
     minutes = minutes or s.snoozeMinutes
     if not minutes or minutes <= 0 then
         ns.Dismiss()
         return
     end
-    -- Saved, so a snooze lasts through a reload or relog.
-    ns.snoozeUntil = GetServerTime() + minutes * 60
-    ns.acct.snoozeUntil = ns.snoozeUntil
     ns.previewUntil = nil
-    -- After a snooze the ready cooldowns alert again.
-    for _, it in ipairs(ns.ready_own()) do ns.acct.alerted[flag_key(mykey, it.key)] = nil end
-    for _, it in ipairs(ns.ready_alts()) do ns.acct.alerted[flag_key(it.charKey, it.key)] = nil end
+    local own, alts = ns.ready_own(), s.remindAlts and ns.ready_alts() or {}
+    local owners = {}
+    for _, it in ipairs(alts) do
+        ns.acct.altSnoozed[flag_key(it.charKey, it.key)] = it.expiry
+        owners[it.char] = true
+    end
+    local timed = #own > 0 or #alts == 0
+    if timed then
+        -- Saved for this character, so a snooze lasts through a reload or relog.
+        ns.snoozeUntil = GetServerTime() + minutes * 60
+        ns.acct.snoozeUntil, ns.acct.snoozeChar = ns.snoozeUntil, mykey
+        -- After a snooze the ready cooldowns alert again.
+        for _, it in ipairs(own) do ns.acct.alerted[flag_key(mykey, it.key)] = nil end
+        C_Timer.After(minutes * 60 + 1, ns.Update)
+    end
     ns.lastAlert = nil
     ns.Update()
-    C_Timer.After(minutes * 60 + 1, ns.Update)
-    print_msg(string.format("snoozed for %s.", minutes == 60 and "1 hour" or (minutes .. " minutes")))
+    local names = {}
+    for name in pairs(owners) do names[#names + 1] = name end
+    table.sort(names)
+    if timed then
+        print_msg(string.format("snoozed for %s.", minutes == 60 and "1 hour" or (minutes .. " minutes")))
+    end
+    if #names > 0 then
+        print_msg(string.format("%s's cooldown snoozed until you log into %s.",
+            table.concat(names, ", "), #names == 1 and "that character" or "those characters"))
+    end
 end
 
 -- Stops reminding about one cooldown group (from the Shift-right-click menu).

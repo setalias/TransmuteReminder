@@ -1300,5 +1300,46 @@ do
     end), "new settings rows build")
 end
 
+
+-- ===== Snoozing an alt's cooldown: quiet on other characters, back on its owner =====
+do
+    M.charName = nil
+    M.install()
+    TransmuteReminderAccountDB = nil
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    scan({ [111] = 30 })   -- Ayla: Arcanite in 30 seconds
+    local function relog(name)
+        M.charName = name
+        M.install({ keepTime = true })
+        ns = M.load(FILES)
+        M.fire(ns, "PLAYER_LOGIN")
+        M.runTimers()
+    end
+    relog("Bob")
+    M.advance(40); M.runTimers()
+    check(popup().__shown, "Bob is reminded of Ayla's Arcanite")
+    M.printed = {}
+    ns.Snooze()
+    check(not popup().__shown and ns.acct.snoozeUntil == nil, "snoozing an alt-only reminder hides it with no timed snooze")
+    check(printed("snoozed until you log into that character"), "says it comes back on that character")
+    M.advance(3600); M.runTimers()
+    check(not popup().__shown, "stays quiet on Bob after the snooze length")
+    relog("Cara")
+    M.advance(5); M.runTimers()
+    check(not popup().__shown, "quiet on another alt")
+    relog(nil)
+    M.advance(5); M.runTimers()
+    check(popup().__shown and #ns.ready_own() == 1, "back on Ayla, who can craft it")
+    -- Snoozing your own cooldown is timed and stays on this character.
+    ns.Snooze()
+    check(ns.acct.snoozeChar == ns.mykey and not popup().__shown, "own snooze is timed, for this character")
+    relog("Bob")
+    check(ns.snoozeUntil == nil, "another character doesn't inherit it")
+    relog(nil)
+    check(ns.snoozeUntil ~= nil, "but it holds when you come back")
+    M.charName = nil
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end
