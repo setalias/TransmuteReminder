@@ -154,7 +154,7 @@ local NOTES = {
     -- One short line each. GOLD marks the words the eye should land on.
     points = {
         GOLD .. "Guild sync|r: see guildmates' transmutes " .. DIM .. "(off by default)|r",
-        GOLD .. "Silence|r an alt's reminder until you log into that alt",
+        GOLD .. "Snooze|r an alt's reminder until you log into that alt",
         "Add " .. GOLD .. "your own cooldowns|r by spell or item ID",
         GOLD .. "Mage's Study|r, " .. GOLD .. "Snowmaster 9000|r and other long cooldowns",
     },
@@ -162,7 +162,7 @@ local NOTES = {
 ns.NOTES = NOTES
 
 local PADN, LINE_H = 14, 17
-local LOGO_W = 168
+local LOGO_W = 108   -- small: one compact row with "what's new"
 local LOGO_H = math.floor(LOGO_W * 127 / 512)
 local notes
 
@@ -219,8 +219,8 @@ local function build_notes()
     logo:SetTexture(MEDIA .. "banner")
     logo:SetTexCoord(0, 1, 0, 127 / 128)
     logo:SetSize(LOGO_W, LOGO_H)
-    logo:SetPoint("TOPLEFT", PADN - 6, -8)
-    local headH = 8 + LOGO_H + 6
+    logo:SetPoint("TOPLEFT", PADN - 5, -5)
+    local headH = 5 + LOGO_H + 3
 
     local rule = fade(notes, C.gold, 0.55, "ARTWORK")
     rule:SetHeight(1)
