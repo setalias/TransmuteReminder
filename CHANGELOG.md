@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Shift-click no longer tries to craft while it opens the profession window, since the game ignores that. With the window closed it takes two shift-clicks: the first opens the recipe, the second crafts.
+
 ## 2.4.1
 
 - Guild sync, off by default: guildmates who run TransmuteReminder see each other's cooldowns on the Characters page and with /tmr guild. Small hidden messages, never sent in combat or instances. Guildmates' cooldowns never pop the reminder.
