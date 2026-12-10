@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Left-click now crafts, no Shift needed: the first click opens the profession to the recipe and the reminder says "Click again to transmute", the second click crafts. One click when the window is already open. The game only lets addons craft from a click while the window is open, so two clicks is as short as it gets.
+- Left-click now crafts, no Shift needed. The reminder says "Click to transmute: Gold Bar"; the first click opens the profession to the recipe and the line turns gold: "Click again to start the transmute". The second click crafts. One click when the window is already open. The game only lets addons craft from a click while the window is open, so two clicks is as short as it gets.
 
 ## 2.4.1
 
