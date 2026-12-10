@@ -149,12 +149,12 @@ end
 ---------------------------------------------------------------------------
 
 local NOTES = {
-    version = "2.4.1",
+    version = "2.4.1",   -- never shown; raise it to announce a release
     points = {
-        "Guild sync: see guildmates' transmutes (Characters page)",
-        "Mage's Study, Snowmaster 9000 and other long cooldowns",
-        "Add your own cooldowns by spell or item ID",
+        "Guild sync: see guildmates' transmutes (off by default)",
         "Snooze an alt's reminder until you log into that alt",
+        "Add your own cooldowns by spell or item ID",
+        "Mage's Study, Snowmaster 9000 and other long cooldowns",
     },
 }
 ns.NOTES = NOTES
@@ -184,7 +184,7 @@ local function build_notes()
     icon:SetPoint("TOPLEFT", 12, -10)
     local title = Kit.Text(notes, 12, C.gold)
     title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-    title:SetText("TransmuteReminder " .. NOTES.version)
+    title:SetText("TransmuteReminder")
     local aside = Kit.Text(notes, 10, C.dim)
     aside:SetPoint("LEFT", title, "RIGHT", 6, 0)
     aside:SetText("what's new")
