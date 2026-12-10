@@ -41,13 +41,6 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         print_msg(ns.SummaryLine() or "nothing recorded yet.")
     elseif cmd == "guild" then
         ns.Guild_Print()
-    elseif cmd == "oneclick" then
-        -- Experiment: how the one-click craft button casts. See Popup.lua.
-        if arg == "spell" or arg == "macro" or arg == "off" then
-            s.oneClick = arg
-            ns.Update()
-        end
-        print_msg("one-click craft is " .. tostring(s.oneClick) .. ". Use /tmr oneclick spell, macro or off.")
     elseif cmd == "reset" then
         s.point = nil
         ns.Popup_ResetPosition()
