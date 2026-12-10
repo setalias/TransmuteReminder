@@ -148,32 +148,39 @@ end
 -- /tmr notes shows it again.
 ---------------------------------------------------------------------------
 
+local GOLD, DIM = "|cffffcc4d", "|cff9991a8"
 local NOTES = {
     version = "2.4.1",   -- never shown; raise it to announce a release
+    -- One short line each. GOLD marks the words the eye should land on.
     points = {
-        "Guild sync: see guildmates' transmutes (off by default)",
-        "Snooze an alt's reminder until you log into that alt",
-        "Add your own cooldowns by spell or item ID",
-        "Mage's Study, Snowmaster 9000 and other long cooldowns",
+        GOLD .. "Guild sync|r: see guildmates' transmutes " .. DIM .. "(off by default)|r",
+        GOLD .. "Snooze|r an alt's reminder until you log into that alt",
+        "Add " .. GOLD .. "your own cooldowns|r by spell or item ID",
+        GOLD .. "Mage's Study|r, " .. GOLD .. "Snowmaster 9000|r and other long cooldowns",
     },
 }
 ns.NOTES = NOTES
 
-local PADN = 10
+local PADN, LINE_H = 14, 17
+local LOGO_W = 168
+local LOGO_H = math.floor(LOGO_W * 127 / 512)
 local notes
 
--- A small text link: dim, gold under the mouse.
-local function link(parent, text, onclick)
+-- TransmuteReminder's own fade texture (solid on the left, clear on the right), tinted.
+local function fade(parent, color, alpha, layer, sub)
+    local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 1)
+    t:SetTexture(MEDIA .. "fade")
+    t:SetVertexColor(color[1], color[2], color[3], alpha)
+    return t
+end
+
+-- Makes region turn gold under the mouse and dim again after it (text or texture).
+local function hover(button, region)
     local C = ns.COLORS
-    local b = CreateFrame("Button", nil, parent)
-    local fs = Kit.Text(b, 10, C.dim)
-    fs:SetPoint("CENTER")
-    fs:SetText(text)
-    b:SetSize(math.ceil(fs:GetStringWidth() or 60) + 4, 14)
-    b:SetScript("OnEnter", function() fs:SetTextColor(C.gold[1], C.gold[2], C.gold[3]) end)
-    b:SetScript("OnLeave", function() fs:SetTextColor(C.dim[1], C.dim[2], C.dim[3]) end)
-    b:SetScript("OnClick", onclick)
-    return b
+    local set = region.SetTextColor or region.SetVertexColor
+    set(region, C.dim[1], C.dim[2], C.dim[3])
+    button:SetScript("OnEnter", function() set(region, C.gold[1], C.gold[2], C.gold[3]) end)
+    button:SetScript("OnLeave", function() set(region, C.dim[1], C.dim[2], C.dim[3]) end)
 end
 
 -- Fades the card out, then hides it.
@@ -181,6 +188,8 @@ local function fade_out()
     if notes.fadeOut then notes.fadeOut:Play() else notes:Hide() end
 end
 
+-- The card, top to bottom: the painted logo on a purple wash, a gold hairline
+-- that fades out to the right, one line per point, a quiet settings link.
 local function build_notes()
     local C = ns.COLORS
     notes = CreateFrame("Frame", "TransmuteReminderNotes", UIParent)
@@ -194,52 +203,74 @@ local function build_notes()
     notes:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     if UISpecialFrames then table.insert(UISpecialFrames, "TransmuteReminderNotes") end
     Kit.Tex(notes, C.bg):SetAllPoints()
-    Kit.Outline(notes, C.border)
+    Kit.Outline(notes, { C.border[1], C.border[2], C.border[3], 0.6 })
 
-    local icon = notes:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture(MEDIA .. "icon")
-    icon:SetSize(14, 14)
-    icon:SetPoint("TOPLEFT", PADN, -PADN)
-    local title = Kit.Text(notes, 12, C.gold)
-    title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-    title:SetText("TransmuteReminder")
+    -- Like the reminder's flat style: a soft wash from the left, and a gold edge.
+    local wash = fade(notes, C.accent, 0.22)
+    wash:SetPoint("TOPLEFT", 1, -1)
+    wash:SetPoint("BOTTOMLEFT", 1, 1)
+    local edge = Kit.Tex(notes, C.gold, "BORDER")
+    edge:SetPoint("TOPLEFT")
+    edge:SetPoint("BOTTOMLEFT")
+    edge:SetWidth(2)
+
+    -- The logo carries the name, so no title text.
+    local logo = notes:CreateTexture(nil, "ARTWORK")
+    logo:SetTexture(MEDIA .. "banner")
+    logo:SetTexCoord(0, 1, 0, 127 / 128)
+    logo:SetSize(LOGO_W, LOGO_H)
+    logo:SetPoint("TOPLEFT", PADN - 6, -8)
+    local headH = 8 + LOGO_H + 6
+
+    local rule = fade(notes, C.gold, 0.55, "ARTWORK")
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT", PADN, -headH)
+    rule:SetPoint("TOPRIGHT", -PADN, -headH)
     local aside = Kit.Text(notes, 10, C.dim)
-    aside:SetPoint("LEFT", title, "RIGHT", 6, 0)
+    aside:SetPoint("BOTTOMRIGHT", notes, "TOPRIGHT", -PADN, -headH + 5)
     aside:SetText("what's new")
 
     -- Small close X in the corner, dim until the mouse is over it.
     local close = CreateFrame("Button", nil, notes)
-    close:SetSize(14, 14)
-    close:SetPoint("TOPRIGHT", -PADN + 4, -PADN + 2)
+    close:SetSize(16, 16)
+    close:SetPoint("TOPRIGHT", -5, -5)
     local x = close:CreateTexture(nil, "ARTWORK")
     x:SetTexture(Kit.MEDIA .. "close")
-    x:SetSize(9, 9)
+    x:SetSize(8, 8)
     x:SetPoint("CENTER")
-    x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
-    close:SetScript("OnEnter", function() x:SetVertexColor(C.gold[1], C.gold[2], C.gold[3]) end)
-    close:SetScript("OnLeave", function() x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3]) end)
+    hover(close, x)
     close:SetScript("OnClick", fade_out)
 
     -- One line per point, never wrapped: the card is as wide as its longest line.
-    local y, widest = PADN + 14 + 8, (title:GetStringWidth() or 100) + (aside:GetStringWidth() or 50) + 50
+    local y, widest = headH + 10, PADN + LOGO_W + 90
     for _, point in ipairs(NOTES.points) do
-        local dot = Kit.Text(notes, 11, C.accent)
-        dot:SetPoint("TOPLEFT", PADN + 2, -y)
-        dot:SetText("•")
+        local dot = notes:CreateTexture(nil, "ARTWORK")
+        dot:SetTexture(Kit.MEDIA .. "dot")
+        dot:SetVertexColor(C.accent[1], C.accent[2], C.accent[3])
+        dot:SetSize(5, 5)
+        dot:SetPoint("CENTER", notes, "TOPLEFT", PADN + 3, -(y + 6))
         local line = Kit.Text(notes, 11, C.text)
         line:SetWordWrap(false)
-        line:SetPoint("TOPLEFT", PADN + 12, -y)
+        line:SetPoint("TOPLEFT", PADN + 13, -y)
         line:SetText(point)
-        widest = math.max(widest, PADN + 12 + math.ceil(line:GetStringWidth() or 200) + PADN)
-        y = y + 16
+        widest = math.max(widest, PADN + 13 + math.ceil(line:GetStringWidth() or 300) + PADN + 4)
+        y = y + LINE_H
     end
 
-    local settings = link(notes, "open settings", function()
+    local settings = CreateFrame("Button", nil, notes)
+    local label = Kit.Text(settings, 10, C.dim)
+    label:SetPoint("CENTER")
+    label:SetText("open settings")
+    settings:SetSize(math.ceil(label:GetStringWidth() or 70) + 4, 14)
+    settings:SetPoint("BOTTOMRIGHT", -PADN + 2, 7)
+    hover(settings, label)
+    settings:SetScript("OnClick", function()
         notes:Hide()
         ns.Settings_Open("timers")
     end)
-    settings:SetPoint("BOTTOMRIGHT", -PADN + 2, PADN - 4)
-    notes:SetSize(widest, y + 2 + 14 + PADN - 4)
+
+    notes:SetSize(widest, y + 2 + 14 + 7)
+    wash:SetWidth(math.floor(widest * 0.8))
 
     -- Soft fades in and out.
     notes.fadeIn = notes:CreateAnimationGroup()
