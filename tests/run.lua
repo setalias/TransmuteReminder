@@ -159,13 +159,12 @@ check(M.opened == 111 and #M.crafted == 0 and popup().__shown, "left-click opens
 -- window closed: first shift-click opens it to the recipe
 M.opened = nil
 try("shift click opens", shiftclick)
-check(M.opened == 111 and M.crafted[1] == 111, "first shift-click opens the recipe and tries to craft at once")
-M.crafted = {}   -- the game wasn't ready: nothing was cast
+check(M.opened == 111 and #M.crafted == 0, "first shift-click opens the recipe without crafting")
 check(popup().__shown and popup().sub.__text:find("Shift-click again to transmute", 1, true), "box asks for a second click")
 -- window opens; second shift-click crafts
 M.fire(ns, "TRADE_SKILL_SHOW")
 try("shift click crafts", shiftclick)
-check(M.crafted[1] == 111, "a second click crafts Arcanite when the first didn't")
+check(M.crafted[1] == 111, "second click crafts Arcanite")
 -- the cast lands: window we opened closes, cooldown moves on
 M.spellCooldowns = { [111] = { GetTime(), 130000 }, [777] = { GetTime(), 130000 } }
 M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 111)
