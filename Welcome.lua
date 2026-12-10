@@ -162,8 +162,10 @@ local NOTES = {
 ns.NOTES = NOTES
 
 local PADN, LINE_H = 14, 17
-local LOGO_W = 108   -- small: one compact row with "what's new"
-local LOGO_H = math.floor(LOGO_W * 127 / 512)
+-- The wordmark: the banner without its hourglass (media/wordmark, same canvas
+-- as the banner; the painted part is the 422x86 box these coords cut out).
+local LOGO_W, LOGO_H = 107, 22
+local LOGO_COORDS = { 90 / 512, 1, 22 / 128, 108 / 128 }
 local notes
 
 -- TransmuteReminder's own fade texture (solid on the left, clear on the right), tinted.
@@ -214,13 +216,13 @@ local function build_notes()
     edge:SetPoint("BOTTOMLEFT")
     edge:SetWidth(2)
 
-    -- The logo carries the name, so no title text.
+    -- The wordmark carries the name, so no title text.
     local logo = notes:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture(MEDIA .. "banner")
-    logo:SetTexCoord(0, 1, 0, 127 / 128)
+    logo:SetTexture(MEDIA .. "wordmark")
+    logo:SetTexCoord(LOGO_COORDS[1], LOGO_COORDS[2], LOGO_COORDS[3], LOGO_COORDS[4])
     logo:SetSize(LOGO_W, LOGO_H)
-    logo:SetPoint("TOPLEFT", PADN - 5, -5)
-    local headH = 5 + LOGO_H + 3
+    logo:SetPoint("TOPLEFT", PADN - 2, -7)
+    local headH = 7 + LOGO_H + 5
 
     local rule = fade(notes, C.gold, 0.55, "ARTWORK")
     rule:SetHeight(1)
