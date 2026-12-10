@@ -154,7 +154,7 @@ local NOTES = {
     -- One short line each. GOLD marks the words the eye should land on.
     points = {
         GOLD .. "Guild sync|r: see guildmates' transmutes " .. DIM .. "(off by default)|r",
-        GOLD .. "Snooze|r an alt's reminder until you log into that alt",
+        GOLD .. "Silence|r an alt's reminder until you log into that alt",
         "Add " .. GOLD .. "your own cooldowns|r by spell or item ID",
         GOLD .. "Mage's Study|r, " .. GOLD .. "Snowmaster 9000|r and other long cooldowns",
     },
