@@ -91,6 +91,7 @@ ns.DEFAULTS = {
     remindAlts = true,
     clickOpens = true,         -- left-click opens the chosen recipe (when clickCrafts is off)
     clickCrafts = true,        -- left-click crafts: the first click opens the recipe, the second crafts
+    oneClick = "spell",        -- experiment: a protected button casts the recipe on the first click ("spell", "macro" or "off")
     hours = 36,                -- manual cooldown, used when the game reports none and none was seen before
     debug = false,
 }
