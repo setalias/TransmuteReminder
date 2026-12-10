@@ -1341,5 +1341,37 @@ do
     M.charName = nil
 end
 
+
+-- ===== What's new: once per account, never for a new account =====
+do
+    if _G.TransmuteReminderNotes then _G.TransmuteReminderNotes:Hide() end
+    M.charName = nil
+    M.install()
+    TransmuteReminderAccountDB = nil
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    M.advance(10); M.runTimers()
+    local card = _G.TransmuteReminderNotes
+    check(not (card and card.__shown) and ns.acct.notesSeen == ns.NOTES.version, "new account: no what's new, marked seen")
+    -- An existing account that hasn't seen these notes.
+    ns.acct.notesSeen = nil
+    M.install({ keepTime = true })
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    M.advance(10); M.runTimers()
+    card = _G.TransmuteReminderNotes
+    check(card and card.__shown, "existing account sees what's new once")
+    card:Hide()
+    M.charName = "Bob"
+    M.install({ keepTime = true })
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    M.advance(10); M.runTimers()
+    check(not (_G.TransmuteReminderNotes and _G.TransmuteReminderNotes.__shown), "not again on another character")
+    slash("notes")
+    check(_G.TransmuteReminderNotes and _G.TransmuteReminderNotes.__shown, "/tmr notes shows it again")
+    M.charName = nil
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

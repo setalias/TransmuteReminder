@@ -121,9 +121,16 @@ end
 -- cooldowns saved.
 function ns.Welcome()
     local acct = ns.acct
-    if acct.welcomed then return end
+    if acct.welcomed then
+        ns.Notes(false)
+        return
+    end
     acct.welcomed = true
-    if has_cooldowns() then return end
+    if has_cooldowns() then
+        ns.Notes(false)   -- upgrading from before the welcome card
+        return
+    end
+    ns.Notes(true)
     local tries = 0
     local function show()
         if has_cooldowns() then return end
@@ -131,4 +138,102 @@ function ns.Welcome()
         if not ns.Welcome_Show() and tries < 60 then C_Timer.After(5, show) end
     end
     C_Timer.After(5, show)
+end
+
+---------------------------------------------------------------------------
+-- What's new: a small card shown once per account at the first login after
+-- an update that carries notes. To announce a release, write its points in
+-- NOTES and raise NOTES.version; leave it alone for releases with nothing to
+-- announce. New players never see it (the welcome card covers them).
+-- /tmr notes shows it again.
+---------------------------------------------------------------------------
+
+local NOTES = {
+    version = "2.4.1",
+    points = {
+        "Guild sync: see guildmates' transmutes (Characters page)",
+        "Mage's Study, Snowmaster 9000 and other long cooldowns",
+        "Add your own cooldowns by spell or item ID",
+        "Snooze an alt's reminder until you log into that alt",
+    },
+}
+ns.NOTES = NOTES
+
+local NOTES_W = 300
+local notes
+
+local function build_notes()
+    local C = ns.COLORS
+    notes = CreateFrame("Frame", "TransmuteReminderNotes", UIParent)
+    notes:SetWidth(NOTES_W)
+    notes:SetPoint("TOP", UIParent, "TOP", 0, -140)
+    notes:SetFrameStrata("MEDIUM")
+    notes:SetClampedToScreen(true)
+    notes:SetMovable(true)
+    notes:EnableMouse(true)
+    notes:RegisterForDrag("LeftButton")
+    notes:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    notes:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "TransmuteReminderNotes") end
+    Kit.Tex(notes, C.bg):SetAllPoints()
+    Kit.Outline(notes, C.border)
+
+    local icon = notes:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture(MEDIA .. "icon")
+    icon:SetSize(16, 16)
+    icon:SetPoint("TOPLEFT", 12, -10)
+    local title = Kit.Text(notes, 12, C.gold)
+    title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
+    title:SetText("TransmuteReminder " .. NOTES.version)
+    local aside = Kit.Text(notes, 10, C.dim)
+    aside:SetPoint("LEFT", title, "RIGHT", 6, 0)
+    aside:SetText("what's new")
+
+    local y = 10 + 16 + 10
+    for _, point in ipairs(NOTES.points) do
+        local dot = Kit.Text(notes, 11, C.accent)
+        dot:SetPoint("TOPLEFT", 14, -y)
+        dot:SetText("•")
+        local line = Kit.Text(notes, 11, C.text)
+        line:SetWordWrap(true)
+        line:SetWidth(NOTES_W - 40)
+        line:SetPoint("TOPLEFT", 26, -y)
+        line:SetText(point)
+        y = y + math.ceil(line:GetStringHeight() or 13) + 5
+    end
+
+    local ok = Kit.FlatButton(notes, "Got it", 70, function() notes:Hide() end)
+    ok:SetHeight(20)
+    ok:SetPoint("BOTTOMRIGHT", -10, 10)
+    local settings = Kit.FlatButton(notes, "Settings", 70, function()
+        notes:Hide()
+        ns.Settings_Open("timers")
+    end)
+    settings:SetHeight(20)
+    settings:SetPoint("RIGHT", ok, "LEFT", -6, 0)
+    notes:SetHeight(y + 8 + 20 + 10)
+    notes:Hide()
+end
+
+-- Shows the card. False in combat, so the caller can try later.
+function ns.Notes_Show()
+    if InCombatLockdown() then return false end
+    if not notes then Kit.Themed(ns.SettingsWindow, build_notes) end
+    notes:Show()
+    return true
+end
+
+-- At login: once per account per NOTES.version, a few seconds in and out of
+-- combat. wasNew: this login is the account's first ever, so it is skipped.
+function ns.Notes(wasNew)
+    local acct = ns.acct
+    if acct.notesSeen == NOTES.version then return end
+    acct.notesSeen = NOTES.version
+    if wasNew then return end
+    local tries = 0
+    local function show()
+        tries = tries + 1
+        if not ns.Notes_Show() and tries < 60 then C_Timer.After(5, show) end
+    end
+    C_Timer.After(6, show)
 end
