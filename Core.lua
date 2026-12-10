@@ -89,8 +89,8 @@ ns.DEFAULTS = {
     minimapAngle = 215,
     minimapSwap = false,       -- true: left-click opens settings, right-click scans and lists timers
     remindAlts = true,
-    clickOpens = true,         -- left-click opens the profession window to the chosen recipe
-    clickCrafts = true,        -- shift-left-click crafts the chosen recipe
+    clickOpens = true,         -- left-click opens the chosen recipe (when clickCrafts is off)
+    clickCrafts = true,        -- left-click crafts: the first click opens the recipe, the second crafts
     hours = 36,                -- manual cooldown, used when the game reports none and none was seen before
     debug = false,
 }

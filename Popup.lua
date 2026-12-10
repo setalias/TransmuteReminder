@@ -154,13 +154,12 @@ function ns.FillTooltip(tt, mode)
             return
         end
         local primary = ns.lastState and ns.lastState.own[1]
-        if ns.LeftAction(primary) == "open" then
+        if ns.CraftInfo(primary) then
+            tt:AddLine(L["Left-click: craft"], 0.6, 0.8, 1)
+        elseif ns.LeftAction(primary) == "open" then
             tt:AddLine(L["Left-click: open the recipe"], 0.6, 0.8, 1)
         else
             tt:AddLine(L["Left-click: dismiss"], 0.6, 0.8, 1)
-        end
-        if ns.CraftInfo(primary) then
-            tt:AddLine(L["Shift-left-click: craft"], 0.6, 0.8, 1)
         end
         if s.snoozeMinutes > 0 and ns.lastState and ns.lastState.altOnly then
             tt:AddLine(L["Right-click: snooze until you're on that character"], 0.6, 0.8, 1)
@@ -413,9 +412,10 @@ function ns.Popup_Create()
         else
             local state = ns.lastState
             local primary = state and state.own[1]
-            -- Shift-left-click crafts; a plain left-click opens the profession
-            -- window with the recipe selected and leaves the reminder up.
-            if IsShiftKeyDown() and ns.Craft(primary) then return end
+            -- Left-click crafts: the first click opens the profession window
+            -- to the recipe (the game only crafts from a click once it is
+            -- open), the second crafts. With crafting off it just opens.
+            if ns.Craft(primary) then return end
             if ns.LeftAction(primary) == "open" and (ns.OpenPick(primary) or ns.OpenProfession()) then return end
             ns.Dismiss()
         end
@@ -478,10 +478,10 @@ function ns.Popup_Set(state)
         if craft.missing then
             parts[#parts + 1] = "|cffff6666" .. L["Missing: %s"]:format(ns.escape_pipes(ns.missing_text(craft.missing))) .. "|r"
         elseif craft.awaiting then
-            local fmt = craft.transmute and L["Shift-click again to transmute: %s"] or L["Shift-click again to craft: %s"]
+            local fmt = craft.transmute and L["Click again to transmute: %s"] or L["Click again to craft: %s"]
             parts[#parts + 1] = "|cff66ff66" .. fmt:format(name) .. "|r"
         else
-            local fmt = craft.transmute and L["Shift-click to transmute: %s"] or L["Shift-click to craft: %s"]
+            local fmt = craft.transmute and L["Click to transmute: %s"] or L["Click to craft: %s"]
             parts[#parts + 1] = "|cff66ff66" .. fmt:format(name) .. "|r"
         end
     end

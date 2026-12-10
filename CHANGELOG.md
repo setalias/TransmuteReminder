@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Shift-click no longer tries to craft while it opens the profession window, since the game ignores that. With the window closed it takes two shift-clicks: the first opens the recipe, the second crafts.
+- Left-click now crafts, no Shift needed: the first click opens the profession to the recipe and the reminder says "Click again to transmute", the second click crafts. One click when the window is already open. The game only lets addons craft from a click while the window is open, so two clicks is as short as it gets.
 
 ## 2.4.1
 

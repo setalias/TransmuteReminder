@@ -3,7 +3,7 @@
 --
 -- A small list of every tracked cooldown and its time left, in the flat style
 -- of the settings window. Drag to move unless locked. A ready cooldown of this
--- character can be clicked to open its recipe, or Shift-clicked to craft it.
+-- character can be clicked to craft it (the first click opens its recipe).
 
 local _, ns = ...
 local L = ns.L
@@ -36,7 +36,7 @@ local function row_action(it)
 end
 
 -- One row: icon, name, time left. A ready cooldown of this character is
--- clickable like the reminder: click opens its recipe, Shift-click crafts it.
+-- clickable like the reminder: the first click opens its recipe, the second crafts it.
 -- Dragging a row moves the panel.
 local function row(i)
     local r = rows[i]
@@ -73,7 +73,7 @@ local function row(i)
     r:SetScript("OnClick", function(self)
         local it = self.item
         if row_action(it) ~= "open" then return end
-        if IsShiftKeyDown() and ns.Craft(it) then return end
+        if ns.Craft(it) then return end
         ns.OpenPick(it)
     end)
     r:SetScript("OnEnter", function(self)
@@ -82,8 +82,7 @@ local function row(i)
         self.hover:Show()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine(ns.short_label(it), 1, 0.82, 0)
-        GameTooltip:AddLine(L["Left-click: open the recipe"], 0.6, 0.8, 1)
-        if ns.CraftInfo(it) then GameTooltip:AddLine(L["Shift-left-click: craft"], 0.6, 0.8, 1) end
+        GameTooltip:AddLine(ns.CraftInfo(it) and L["Left-click: craft"] or L["Left-click: open the recipe"], 0.6, 0.8, 1)
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function(self)
