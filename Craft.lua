@@ -212,7 +212,8 @@ function ns.Craft(item)
             ns.openedForCraft = info.id
             -- Crafting needs a click of its own (a hardware event) once the
             -- window has the recipe, so the next click crafts. Crafting
-            -- on this click or on a timer was tried: the game ignores both.
+            -- on this click, on a timer, and from a protected action button
+            -- (spell and /cast macro) were all tried: the game ignores them.
             ns.Update()
         else
             ns.print("couldn't open the profession window. Open it yourself and click again.")
