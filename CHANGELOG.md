@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shift-click tries to craft right away even when the profession window was closed. If the game isn't ready yet, a second shift-click still crafts.
 - Removed the snooze and close buttons that faded in above the reminder. Right-click still snoozes and middle-click dismisses.
 
 ## 2.4.1-beta1
