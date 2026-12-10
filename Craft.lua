@@ -186,8 +186,6 @@ local function missing_text(missing)
 end
 ns.missing_text = missing_text
 
-ns.RecipeOpen = recipe_in_open_window
-
 -- Left-click on the reminder: opens the profession window with the chosen
 -- recipe selected. Returns true if it opened.
 function ns.OpenPick(item)
