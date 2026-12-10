@@ -194,7 +194,7 @@ function ns.OpenPick(item)
     return id and open_recipe(id) or false
 end
 
--- Shift-left-click on the reminder. Returns true if it handled the click.
+-- Left-click on the reminder. Returns true if it handled the click.
 function ns.Craft(item)
     if InCombatLockdown() then return true end
     local info = ns.CraftInfo(item)
@@ -211,7 +211,7 @@ function ns.Craft(item)
             ns.awaitingCraft = info.id
             ns.openedForCraft = info.id
             -- Crafting needs a click of its own (a hardware event) once the
-            -- window has the recipe, so the next shift-click crafts. Crafting
+            -- window has the recipe, so the next click crafts. Crafting
             -- on this click or on a timer was tried: the game ignores both.
             ns.Update()
         else

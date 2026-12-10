@@ -816,10 +816,11 @@ end
 local function build_more(page)
     local s = ns.s
     page:Section("Clicks")
-    page:Toggle("clickOpens", "Left-click opens the recipe",
-        "Opens the profession window with the recipe selected. Off: left-click dismisses.")
-    toggle(page, "clickCrafts", "Shift-left-click crafts", "The first shift-click opens the profession if it's closed.",
+    toggle(page, "clickCrafts", "Left-click crafts",
+        "The first click opens the profession to the recipe, the second crafts. One click if it's already open.",
         function() ns.awaitingCraft = nil end)
+    page:Toggle("clickOpens", "Left-click opens the recipe",
+        "When crafting is off. Off too: left-click dismisses.", nil, function() return not s.clickCrafts end)
     page:Slider("Snooze length", "Right-click the reminder to snooze. 0 dismisses instead.",
         0, 60, 5, function() return s.snoozeMinutes end, function(v) s.snoozeMinutes = v end, fmt("%d min"))
 
