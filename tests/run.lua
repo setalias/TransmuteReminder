@@ -773,23 +773,10 @@ ns.Popup_Set(nil)
 ns.s.snoozeMinutes = nil   -- back to the default
 M.tooltipLines = {}
 ns.FillTooltip(GameTooltip, "popup")
-local function click_lines()
-    local n = 0
-    for _, l in ipairs(M.tooltipLines) do if l:find("click", 1, true) or l:find("Click", 1, true) then n = n + 1 end end
-    return n
-end
--- Nothing of ours is ready: a left-click would dismiss, and the hover buttons cover snooze.
+-- Nothing of ours is ready: a left-click would dismiss; snooze and dismiss are named.
 local tip = table.concat(M.tooltipLines, "\n")
-check(click_lines() == 2, "two click lines with hover buttons on: " .. click_lines())
-check(tip:find("Left-click: dismiss", 1, true) and tip:find("Shift-right-click", 1, true)
-    and not tip:find("Right-click: snooze", 1, true), "tooltip leaves snooze to the hover buttons")
-ns.s.hoverButtons = false
-M.tooltipLines = {}
-ns.FillTooltip(GameTooltip, "popup")
-tip = table.concat(M.tooltipLines, "\n")
-check(tip:find("Right-click: snooze 20 minutes", 1, true) and tip:find("Middle-click: dismiss", 1, true),
-    "tooltip names snooze and dismiss without hover buttons")
-ns.s.hoverButtons = nil
+check(tip:find("Left-click: dismiss", 1, true) and tip:find("Right-click: snooze 20 minutes", 1, true)
+    and tip:find("Middle-click: dismiss", 1, true), "tooltip names every click")
 -- The tooltip and the click agree: items and alts dismiss, a recipe opens.
 check(ns.LeftAction({ key = "i:15846", itemID = 15846 }) == "dismiss", "Salt Shaker: left-click dismisses")
 check(ns.LeftAction({ key = "s:dedicated", spellID = 1 }) == "dismiss", "Dedicated Study: left-click dismisses")
@@ -1157,7 +1144,7 @@ do
         "what to track sits on Timers")
     check(chars["Remind about your other characters"] and chars["Quieter when only alts are ready"],
         "alt options sit on Characters")
-    check(more["Snooze length"] and more["Buttons on hover"], "snooze length sits with the clicks")
+    check(more["Snooze length"] and not more["Buttons on hover"], "snooze length sits with the clicks")
     check(not alerts["Track Dedicated Study"] and not alerts["Snooze length"] and not alerts["Remind about your other characters"],
         "Notifications keeps only panel, sound, when to show, chat and broker")
 end
