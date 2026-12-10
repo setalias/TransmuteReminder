@@ -121,6 +121,11 @@ function ns.Popup_ApplyScale()
     end
 end
 
+-- The line for the second click of a craft, after the first opened the window.
+function ns.CraftAgainText(craft)
+    return craft.transmute and L["Click again to start the transmute"] or L["Click again to start crafting"]
+end
+
 -- What a plain left-click on the reminder does for this cooldown: "open" the
 -- recipe, or "dismiss" when there is nothing to open (an item cooldown such as
 -- the Salt Shaker, Dedicated Study, an alt's cooldown, or opening turned off).
@@ -154,7 +159,10 @@ function ns.FillTooltip(tt, mode)
             return
         end
         local primary = ns.lastState and ns.lastState.own[1]
-        if ns.CraftInfo(primary) then
+        local craft = ns.CraftInfo(primary)
+        if craft and craft.awaiting then
+            tt:AddLine(ns.CraftAgainText(craft), 0.6, 0.8, 1)
+        elseif craft then
             tt:AddLine(L["Left-click: craft"], 0.6, 0.8, 1)
         elseif ns.LeftAction(primary) == "open" then
             tt:AddLine(L["Left-click: open the recipe"], 0.6, 0.8, 1)
@@ -478,8 +486,9 @@ function ns.Popup_Set(state)
         if craft.missing then
             parts[#parts + 1] = "|cffff6666" .. L["Missing: %s"]:format(ns.escape_pipes(ns.missing_text(craft.missing))) .. "|r"
         elseif craft.awaiting then
-            local fmt = craft.transmute and L["Click again to transmute: %s"] or L["Click again to craft: %s"]
-            parts[#parts + 1] = "|cff66ff66" .. fmt:format(name) .. "|r"
+            -- Step two reads as a new step, in gold: the first click opened
+            -- the window, this one starts the craft.
+            parts[#parts + 1] = "|cffffd24d" .. ns.CraftAgainText(craft) .. "|r"
         else
             local fmt = craft.transmute and L["Click to transmute: %s"] or L["Click to craft: %s"]
             parts[#parts + 1] = "|cff66ff66" .. fmt:format(name) .. "|r"
