@@ -185,6 +185,7 @@ local function init_db()
     acct.dismissed = acct.dismissed or {}  -- ["Char-Realm|groupKey"] = expiry dismissed, for every character
     acct.alerted = acct.alerted or {}      -- ["Char-Realm|groupKey"] = expiry that already alerted
     acct.warned = acct.warned or {}        -- ["Char-Realm|groupKey"] = expiry that already got a heads-up
+    acct.altSnoozed = acct.altSnoozed or {} -- ["Char-Realm|groupKey"] = expiry snoozed on other characters
 
     s = setmetatable(acct.settings, { __index = ns.DEFAULTS })
     if type(rawget(s, "disabled")) ~= "table" then s.disabled = {} end
@@ -242,7 +243,7 @@ end
 -- Dismissed and alerted entries only matter while they match a stored expiry.
 function ns.prune_flags()
     local acct = ns.acct
-    for _, t in ipairs({ acct.dismissed, acct.alerted, acct.warned }) do
+    for _, t in ipairs({ acct.dismissed, acct.alerted, acct.warned, acct.altSnoozed }) do
         for k, expiry in pairs(t) do
             local ckey, key = k:match("^(.-)|(.*)$")
             local c = ckey and acct.chars[ckey]
@@ -342,11 +343,12 @@ events:SetScript("OnEvent", function(self, event, ...)
         end
         -- A snooze from before the reload still holds.
         local snooze = ns.acct.snoozeUntil
-        if type(snooze) == "number" and snooze > GetServerTime() then
+        local snoozeHere = ns.acct.snoozeChar == nil or ns.acct.snoozeChar == mykey
+        if type(snooze) == "number" and snooze > GetServerTime() and snoozeHere then
             ns.snoozeUntil = snooze
             C_Timer.After(snooze - GetServerTime() + 1, ns.Update)
-        else
-            ns.acct.snoozeUntil = nil
+        elseif type(snooze) ~= "number" or snooze <= GetServerTime() then
+            ns.acct.snoozeUntil, ns.acct.snoozeChar = nil, nil
         end
         C_Timer.NewTicker(CHECK_INTERVAL, ns.Update)
         ns.Update()

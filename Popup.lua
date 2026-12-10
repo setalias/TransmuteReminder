@@ -162,7 +162,10 @@ function ns.FillTooltip(tt, mode)
         if ns.CraftInfo(primary) then
             tt:AddLine(L["Shift-left-click: craft"], 0.6, 0.8, 1)
         end
-        if s.snoozeMinutes > 0 then
+        if s.snoozeMinutes > 0 and ns.lastState and ns.lastState.altOnly then
+            tt:AddLine(L["Right-click: snooze until you're on that character"], 0.6, 0.8, 1)
+            tt:AddLine(L["Middle-click: dismiss"], 0.6, 0.8, 1)
+        elseif s.snoozeMinutes > 0 then
             tt:AddLine(L["Right-click: snooze %d minutes"]:format(s.snoozeMinutes), 0.6, 0.8, 1)
             tt:AddLine(L["Middle-click: dismiss"], 0.6, 0.8, 1)
         else
