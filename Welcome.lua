@@ -228,9 +228,6 @@ local function build_notes()
     rule:SetHeight(1)
     rule:SetPoint("TOPLEFT", PADN, -headH)
     rule:SetPoint("TOPRIGHT", -PADN, -headH)
-    local aside = Kit.Text(notes, 10, C.dim)
-    aside:SetPoint("BOTTOM", notes, "TOP", 0, -headH + 5)   -- mid card, just above the hairline
-    aside:SetText("what's new")
 
     -- Small close X in the corner, dim until the mouse is over it.
     local close = CreateFrame("Button", nil, notes)
