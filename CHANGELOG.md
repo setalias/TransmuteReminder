@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: while a craft you started from the reminder is casting, the reminder says "Transmuting: Gold Bar". It used to go back to "Click to transmute".
+
 ## 2.4.2
 
 - Left-click now crafts, no Shift needed. The first click opens the profession to the recipe and the reminder turns gold: "Click again to start the transmute". The second click crafts. One click when the window is already open. The game only lets addons craft while the window is open, so two clicks is as short as it gets.

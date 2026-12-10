@@ -148,6 +148,7 @@ function ns.CraftInfo(item)
         transmute = item.transmute,
         missing = (missing and #missing > 0) and missing or nil,
         awaiting = ns.awaitingCraft == id,
+        casting = ns.craftingNow == id,
     }
 end
 
@@ -194,6 +195,38 @@ function ns.OpenPick(item)
     return id and open_recipe(id) or false
 end
 
+-- While a craft the reminder started is casting, the reminder says so
+-- ("Transmuting: Gold Bar") and clicks do nothing. ns.craftingNow is cleared
+-- when the cast fails or is interrupted, or after CRAFT_WAIT seconds as a
+-- backstop. A cast that succeeds keeps it: the cooldown starting is what takes
+-- the reminder away, and until that is read the line should not flip back to
+-- "Click to transmute".
+local CRAFT_WAIT = 40   -- longer than any craft's cast
+local craftToken = 0
+
+local function set_crafting(id)
+    craftToken = craftToken + 1
+    ns.craftingNow = id
+    if not id then return end
+    local token = craftToken
+    C_Timer.After(CRAFT_WAIT, function()
+        if token == craftToken and ns.craftingNow then
+            ns.craftingNow = nil
+            ns.Update()
+        end
+    end)
+end
+
+local castWatch = CreateFrame("Frame")
+castWatch:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
+castWatch:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
+castWatch:SetScript("OnEvent", function(_, _, _, _, spellID)
+    if ns.craftingNow and spellID == ns.craftingNow then
+        set_crafting(nil)
+        ns.Update()
+    end
+end)
+
 -- Left-click on the reminder. Returns true if it handled the click.
 function ns.Craft(item)
     if InCombatLockdown() then return true end
@@ -205,6 +238,8 @@ function ns.Craft(item)
         open_recipe(info.id)
         return true
     end
+
+    if info.casting then return true end   -- already on its way
 
     if not recipe_in_open_window(info.id) then
         if open_recipe(info.id) then
@@ -223,7 +258,9 @@ function ns.Craft(item)
 
     ns.awaitingCraft = nil
     local ok, err = pcall(C_TradeSkillUI.CraftRecipe, info.id, 1)
-    if not ok then
+    if ok then
+        set_crafting(info.id)
+    else
         ns.print("crafting failed: " .. tostring(err))
     end
     ns.Update()
