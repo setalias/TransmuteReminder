@@ -2,7 +2,7 @@
 
 ## 2.5.0
 
-- Settings: a search box finds any setting on any page, a long page lists its sections in the menu, and the scroll thumb can be dragged.
+- Settings: a search box finds any setting on any page, a long page lists its sections in the menu, and the scroll thumb can be dragged. Your other Forever addons' settings are one click away at the foot of the menu.
 - Settings: "Reset page" at the bottom of the window puts the settings on the open page back to their defaults. The button then reads "Undo" until you leave the page.
 - Guild sync double-checks what other players' addons send: broken names, impossible times and endless lists are dropped, and names are cleaned before they are shown.
 - Now in German, French and Spanish. Every reminder, tooltip, chat line and settings page follows your game language. English stays the fallback.
