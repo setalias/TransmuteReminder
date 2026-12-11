@@ -317,6 +317,11 @@ events:RegisterEvent("PLAYER_LOGIN")
 
 events:SetScript("OnEvent", function(self, event, ...)
     if event == "PLAYER_LOGIN" then
+        -- A player on the kit's block list: TransmuteReminder never starts (Kit.BLOCKED).
+        if LibStub("ForeverKit-1").IsBlocked() then
+            self:UnregisterAllEvents()
+            return
+        end
         init_db()
         ns.Popup_Create()
 

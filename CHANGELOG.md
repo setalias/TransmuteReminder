@@ -7,6 +7,7 @@
 - Guild sync double-checks what other players' addons send: broken names, impossible times and endless lists are dropped, and names are cleaned before they are shown.
 - Now in German, French and Spanish. Every reminder, tooltip, chat line and settings page follows your game language. English stays the fallback.
 - Fixed: while a craft you started from the reminder is casting, the reminder says "Transmuting: Gold Bar". It used to go back to "Click to transmute".
+- License: from this version on, the addon is all rights reserved. Earlier versions keep their MIT license.
 
 ## 2.4.2
 
