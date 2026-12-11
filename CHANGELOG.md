@@ -2,6 +2,7 @@
 
 ## 2.5.0
 
+- Settings: a search box finds any setting on any page, a long page lists its sections in the menu, and the scroll thumb can be dragged.
 - Now in German, French and Spanish. Every reminder, tooltip, chat line and settings page follows your game language. English stays the fallback.
 - Fixed: while a craft you started from the reminder is casting, the reminder says "Transmuting: Gold Bar". It used to go back to "Click to transmute".
 
