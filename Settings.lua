@@ -885,6 +885,16 @@ S = Kit.NewSettings({
         { key = "more", label = L["Clicks and more"], subtitle = L["Clicks, the minimap button and commands."], build = build_more },
     },
     footer = { { L["Test"], 90, function() ns.Preview() end } },
+    -- "Reset page" and its undo: everything that draws from the settings follows.
+    defaults = ns.DEFAULTS,
+    onReset = function(key)
+        ns.Popup_ApplyScale()
+        ns.Minimap_Update()
+        if s.reagentCheck and ns.Reagents_Count then ns.Reagents_Count() end
+        if s.guildSync and ns.Guild_Start then ns.Guild_Start() end
+        ns.Update()
+        if key == "look" then ns.Preview() end
+    end,
     -- The reminder and the panel sit above this window while it is open.
     onShow = function()
         ns.Popup_OverSettings(true)

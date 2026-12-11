@@ -1167,6 +1167,25 @@ do
     ns.s.point = nil
 end
 
+-- Reset page: the Look page's settings go back to default, other pages stay; Undo returns them
+do
+    local s = ns.s
+    s.scale, s.textColor, s.animation, s.snoozeMinutes, s.sound = 1.4, { 0, 1, 0 }, "glow", 45, "bell"
+    ns.Settings_Open("look")
+    local S = ns.SettingsWindow
+    local b = S.resetButton
+    check(b ~= nil and rawget(b, "label").__text == "Reset page", "the footer has a Reset page button")
+    b.__scripts["OnClick"](b)
+    check(s.scale == 1 and s.animation == "pulse" and s.textColor[2] == 0.82, "the Look settings are back to default")
+    check(s.snoozeMinutes == 45 and s.sound == "bell", "settings on other pages stay")
+    check(rawget(b, "label").__text == "Undo", "the button turns into Undo")
+    b.__scripts["OnClick"](b)
+    check(s.scale == 1.4 and s.animation == "glow" and s.textColor[2] == 1, "Undo brings them back")
+    s.scale, s.textColor, s.animation, s.snoozeMinutes, s.sound = nil, nil, nil, nil, nil
+    ns.SettingsWindow:Close()
+    _G.TransmuteReminderSettings.__scripts["OnHide"](_G.TransmuteReminderSettings)
+end
+
 -- the search looks through every page; searching from Look undocks the preview, a result opens its page
 do
     ns.Settings_Open("look")
