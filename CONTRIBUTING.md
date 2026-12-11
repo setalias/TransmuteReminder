@@ -33,7 +33,8 @@ tools/forever-api/      Forever API allowlist and lint (dev only, see THIRD_PART
 ```
 
 - **Run the tests:** `lua5.1 tests/run.lua` from the repo root. It loads the addon against a mock of the WoW API.
-- **Lint:** `luacheck Locale.lua Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Welcome.lua Guild.lua Commands.lua` (config in `.luacheckrc`).
+- **Lint:** `luacheck Locale.lua Locales tools Core.lua Track.lua Alerts.lua Craft.lua Look.lua Popup.lua Minimap.lua Reagents.lua Panel.lua Options.lua Settings.lua Welcome.lua Guild.lua Commands.lua` (config in `.luacheckrc`).
+- **Translations:** `lua5.1 tools/check-locales.lua` checks that every `L["..."]` text has a German, French and Spanish line in `Locales/` with the same placeholders. Write new player-facing text as `L["English text"]` and add it to the three files; `--missing deDE` lists what is untranslated.
 - **Forever API check:** `node tools/forever-api/api-lint.js .` checks every `C_X.Function` and event name against Forever's API. Functions Forever has but leaves out of its docs go in `tools/forever-api/extra-api.json` with the reason.
 - **Kit check:** `tools/check-kit.sh` checks that `Libs/ForeverKit` is an exact copy of the ForeverKit commit named in `Libs/ForeverKit/SOURCE`.
 - **CI:** GitHub Actions runs all four on every push and pull request.

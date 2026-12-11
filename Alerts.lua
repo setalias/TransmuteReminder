@@ -17,16 +17,16 @@ ns.OnInit(function() s, mykey = ns.s, ns.mykey end)
 ---------------------------------------------------------------------------
 
 local SOUND_CHOICES = {
-    { key = "none", name = "None" },
-    { key = "alarm", name = "Alarm bell", kit = "ALARM_CLOCK_WARNING_3" },
-    { key = "alarm2", name = "Alarm clock", kit = "ALARM_CLOCK_WARNING_2" },
-    { key = "raid", name = "Raid warning", kit = "RAID_WARNING" },
-    { key = "ready", name = "Ready check", kit = "READY_CHECK" },
-    { key = "quest", name = "Quest complete", kit = "IG_QUEST_LIST_COMPLETE" },
-    { key = "toast", name = "Toast", kit = "UI_BNET_TOAST" },
-    { key = "ping", name = "Map ping", kit = "MAP_PING" },
-    { key = "whisper", name = "Whisper", kit = "TELL_MESSAGE" },
-    { key = "custom", name = "Custom sound" },   -- s.soundFile: a game sound file ID or a file path
+    { key = "none", name = L["None"] },
+    { key = "alarm", name = L["Alarm bell"], kit = "ALARM_CLOCK_WARNING_3" },
+    { key = "alarm2", name = L["Alarm clock"], kit = "ALARM_CLOCK_WARNING_2" },
+    { key = "raid", name = L["Raid warning"], kit = "RAID_WARNING" },
+    { key = "ready", name = L["Ready check"], kit = "READY_CHECK" },
+    { key = "quest", name = L["Quest complete"], kit = "IG_QUEST_LIST_COMPLETE" },
+    { key = "toast", name = L["Toast"], kit = "UI_BNET_TOAST" },
+    { key = "ping", name = L["Map ping"], kit = "MAP_PING" },
+    { key = "whisper", name = L["Whisper"], kit = "TELL_MESSAGE" },
+    { key = "custom", name = L["Custom sound"] },   -- s.soundFile: a game sound file ID or a file path
 }
 
 -- Only sounds this client actually has.
@@ -116,11 +116,11 @@ function ns.Snooze(minutes)
     for name in pairs(owners) do names[#names + 1] = name end
     table.sort(names)
     if timed then
-        print_msg(string.format("snoozed for %s.", minutes == 60 and "1 hour" or (minutes .. " minutes")))
+        print_msg(L["snoozed for %s."]:format(minutes == 60 and L["1 hour"] or L["%d minutes"]:format(minutes)))
     end
     if #names > 0 then
-        print_msg(string.format("%s's cooldown snoozed until you log into %s.",
-            table.concat(names, ", "), #names == 1 and "that character" or "those characters"))
+        print_msg((#names == 1 and L["%s's cooldown snoozed until you log into that character."]
+            or L["%s's cooldowns snoozed until you log into those characters."]):format(table.concat(names, ", ")))
     end
 end
 
@@ -129,7 +129,7 @@ function ns.StopReminding(key, name)
     s.disabled[key] = true
     ns.Update()
     if ns.Options_Refresh then ns.Options_Refresh() end
-    print_msg(string.format("no more reminders for %s. Turn it back on with its checkbox on the Timers page of /tmr options.", name))
+    print_msg(L["no more reminders for %s. Turn it back on with its checkbox on the Timers page of /tmr options."]:format(name))
 end
 
 -- One line: what is ready now, or the next cooldown to finish.
@@ -159,12 +159,12 @@ function ns.WhatsNext()
     if #ready > 0 then
         local names = {}
         for _, it in ipairs(ready) do names[#names + 1] = label(it) end
-        print_msg("ready now: " .. table.concat(names, ", ") .. ".")
+        print_msg(L["ready now: %s."]:format(table.concat(names, ", ")))
     elseif nextItem then
-        print_msg(string.format("next: %s in %s (%s).", label(nextItem),
+        print_msg(L["next: %s in %s (%s)."]:format(label(nextItem),
             ns.format_duration(nextItem.expiry - now), ns.time_label(nextItem.expiry)))
     else
-        print_msg("nothing recorded yet. Open your profession windows (Alchemy, Tailoring) once on each crafter.")
+        print_msg(L["nothing recorded yet. Open your profession windows (Alchemy, Tailoring) once on each crafter."])
     end
 end
 
@@ -205,12 +205,12 @@ end
 -- What the preview shows: "single" (your real reminder, or a sample), "several"
 -- (three cooldowns) or "alts" (yours plus two alts).
 ns.PREVIEW_CHOICES = {
-    { key = "single", name = "One reminder" },
-    { key = "several", name = "Several cooldowns" },
-    { key = "alts", name = "With alts" },
+    { key = "single", name = L["One reminder"] },
+    { key = "several", name = L["Several cooldowns"] },
+    { key = "alts", name = L["With alts"] },
 }
 
-local SAMPLES = { "Transmute: Arcanite", "Transmute: Iron to Gold", "Transmute: Mithril to Truesilver" }
+local SAMPLES = { L["Transmute: Arcanite"], L["Transmute: Iron to Gold"], L["Transmute: Mithril to Truesilver"] }
 
 function ns.preview_state(mode)
     local own = ns.ready_own()
@@ -231,7 +231,7 @@ function ns.preview_state(mode)
             }
         end
     elseif #own == 0 then
-        own = { { key = "preview", name = "Transmutes", transmute = true, fake = true } }
+        own = { { key = "preview", name = L["Transmutes"], transmute = true, fake = true } }
     end
     return { own = own, alts = alts, preview = true }
 end

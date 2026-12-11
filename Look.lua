@@ -8,82 +8,82 @@ local _, ns = ...
 local L = ns.L
 
 ns.ICON_CHOICES = {
-    { key = "recipe", name = "Recipe icon (automatic)", preview = "Interface\\AddOns\\TransmuteReminder\\media\\cd_transmute" },
-    { key = "p_vial", name = "Painted flask", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_vial" },
-    { key = "p_cloth", name = "Painted cloth", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_cloth" },
-    { key = "p_salt", name = "Painted salt shaker", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_salt" },
-    { key = "p_book", name = "Painted book", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_book" },
-    { key = "p_hourglass", name = "Painted hourglass", texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_hourglass" },
-    { key = "ready", name = "Flask with sparkle", texture = "Interface\\AddOns\\TransmuteReminder\\media\\ready" },
-    { key = "logo", name = "TransmuteReminder icon", texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
-    { key = "alchemy", name = "Alchemy", texture = "Interface\\Icons\\Trade_Alchemy" },
-    { key = "potion", name = "Potion", texture = "Interface\\Icons\\INV_Potion_54" },
-    { key = "gem", name = "Diamond", texture = "Interface\\Icons\\INV_Misc_Gem_Diamond_01" },
-    { key = "ingot", name = "Ingot", texture = "Interface\\Icons\\INV_Ingot_Thorium" },
-    { key = "bell", name = "Bell", texture = "Interface\\Icons\\INV_Misc_Bell_01" },
+    { key = "recipe", name = L["Recipe icon (automatic)"], preview = "Interface\\AddOns\\TransmuteReminder\\media\\cd_transmute" },
+    { key = "p_vial", name = L["Painted flask"], texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_vial" },
+    { key = "p_cloth", name = L["Painted cloth"], texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_cloth" },
+    { key = "p_salt", name = L["Painted salt shaker"], texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_salt" },
+    { key = "p_book", name = L["Painted book"], texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_book" },
+    { key = "p_hourglass", name = L["Painted hourglass"], texture = "Interface\\AddOns\\TransmuteReminder\\media\\cd_hourglass" },
+    { key = "ready", name = L["Flask with sparkle"], texture = "Interface\\AddOns\\TransmuteReminder\\media\\ready" },
+    { key = "logo", name = L["TransmuteReminder icon"], texture = "Interface\\AddOns\\TransmuteReminder\\media\\icon" },
+    { key = "alchemy", name = L["Alchemy"], texture = "Interface\\Icons\\Trade_Alchemy" },
+    { key = "potion", name = L["Potion"], texture = "Interface\\Icons\\INV_Potion_54" },
+    { key = "gem", name = L["Diamond"], texture = "Interface\\Icons\\INV_Misc_Gem_Diamond_01" },
+    { key = "ingot", name = L["Ingot"], texture = "Interface\\Icons\\INV_Ingot_Thorium" },
+    { key = "bell", name = L["Bell"], texture = "Interface\\Icons\\INV_Misc_Bell_01" },
 }
 ns.FONT_CHOICES = {
-    { key = "default", name = "Default" },
+    { key = "default", name = L["Default"] },
     { key = "arial", name = "Arial Narrow", path = "Fonts\\ARIALN.TTF" },
     { key = "morpheus", name = "Morpheus", path = "Fonts\\MORPHEUS.TTF" },
     { key = "skurri", name = "Skurri", path = "Fonts\\SKURRI.TTF" },
 }
 ns.DISPLAY_CHOICES = {
-    { key = "both", name = "Text and icon" },
-    { key = "text", name = "Text only" },
-    { key = "icon", name = "Icon only" },
+    { key = "both", name = L["Text and icon"] },
+    { key = "text", name = L["Text only"] },
+    { key = "icon", name = L["Icon only"] },
 }
 ns.ANIM_CHOICES = {
-    { key = "pulse", name = "Pulse" },
-    { key = "glow", name = "Glow" },
-    { key = "shine", name = "Shine sweep" },
-    { key = "bounce", name = "Bounce" },
-    { key = "none", name = "None" },
+    { key = "pulse", name = L["Pulse"] },
+    { key = "glow", name = L["Glow"] },
+    { key = "shine", name = L["Shine sweep"] },
+    { key = "bounce", name = L["Bounce"] },
+    { key = "none", name = L["None"] },
 }
 ns.OUTLINE_CHOICES = {
-    { key = "none", name = "None", flags = "" },
-    { key = "outline", name = "Thin", flags = "OUTLINE" },
-    { key = "thick", name = "Thick", flags = "THICKOUTLINE" },
+    { key = "none", name = L["None"], flags = "" },
+    { key = "outline", name = L["Thin"], flags = "OUTLINE" },
+    { key = "thick", name = L["Thick"], flags = "THICKOUTLINE" },
 }
 ns.FRAME_CHOICES = {
-    { key = "classic", name = "Classic tooltip" },
-    { key = "flat", name = "Flat (like this window)" },
+    { key = "classic", name = L["Classic tooltip"] },
+    { key = "flat", name = L["Flat (like this window)"] },
 }
 ns.ICON_POS_CHOICES = {
-    { key = "left", name = "Left of the text" },
-    { key = "right", name = "Right of the text" },
-    { key = "top", name = "Above the text" },
+    { key = "left", name = L["Left of the text"] },
+    { key = "right", name = L["Right of the text"] },
+    { key = "top", name = L["Above the text"] },
 }
 ns.LAYOUT_CHOICES = {
-    { key = "stacked", name = "Stacked: details below" },
-    { key = "compact", name = "Compact: details on hover" },
+    { key = "stacked", name = L["Stacked: details below"] },
+    { key = "compact", name = L["Compact: details on hover"] },
 }
 ns.GROW_CHOICES = {
-    { key = "down", name = "Down" },
-    { key = "up", name = "Up" },
+    { key = "down", name = L["Down"] },
+    { key = "up", name = L["Up"] },
 }
 ns.ANIM_STOP_CHOICES = {
-    { key = 0, name = "Never" },
-    { key = 10, name = "After 10 seconds" },
-    { key = 30, name = "After 30 seconds" },
-    { key = 60, name = "After 1 minute" },
-    { key = 300, name = "After 5 minutes" },
+    { key = 0, name = L["Never"] },
+    { key = 10, name = L["After 10 seconds"] },
+    { key = 30, name = L["After 30 seconds"] },
+    { key = 60, name = L["After 1 minute"] },
+    { key = 300, name = L["After 5 minutes"] },
 }
 
 -- One-click looks. Each sets every listed setting; tweaks still work after.
 ns.PRESETS = {
-    { key = "arcane", name = "Arcane", values = {
+    { key = "arcane", name = L["Arcane"], values = {
         frame = "flat", bgColor = { 0.067, 0.055, 0.094 }, bgAlpha = 0.92, border = true,
         borderColor = { 0.55, 0.38, 0.85 }, textColor = { 1, 0.80, 0.30 }, textOutline = "outline",
         textShadow = true, iconZoom = true, animation = "shine", display = "both", idleAlpha = 1 } },
-    { key = "classic", name = "Classic Gold", values = {
+    { key = "classic", name = L["Classic Gold"], values = {
         frame = "classic", bgColor = { 0, 0, 0 }, bgAlpha = 0.85, border = true,
         borderColor = { 1, 1, 1 }, textColor = { 1, 0.82, 0 }, textOutline = "outline",
         textShadow = false, iconZoom = false, animation = "pulse", display = "both", idleAlpha = 1 } },
-    { key = "minimal", name = "Minimal", values = {
+    { key = "minimal", name = L["Minimal"], values = {
         frame = "flat", bgAlpha = 0, border = false, display = "icon", iconSize = 40,
         iconZoom = true, animation = "glow", idleAlpha = 1 } },
-    { key = "glass", name = "Glass", values = {
+    { key = "glass", name = L["Glass"], values = {
         frame = "flat", bgColor = { 0, 0, 0 }, bgAlpha = 0.45, border = true,
         borderColor = { 0.6, 0.6, 0.7 }, textColor = { 0.95, 0.95, 1 }, textOutline = "none",
         textShadow = true, iconZoom = true, animation = "none", display = "both", idleAlpha = 0.6 } },

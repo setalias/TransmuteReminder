@@ -7,6 +7,7 @@
 -- shows it again. Nothing is printed to chat.
 
 local _, ns = ...
+local L = ns.L
 local Kit = LibStub("ForeverKit-1")
 
 local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
@@ -79,22 +80,21 @@ local function build()
     card.intro:SetWordWrap(true)
     card.intro:SetWidth(W - 2 * PAD)
     card.intro:SetPoint("TOPLEFT", PAD, -(PAD + BANNER_H + 12))
-    card.intro:SetText("Open each profession window once so your cooldowns can be read. "
-        .. "After that a reminder shows when one is ready, on any of your characters.")
+    card.intro:SetText(L["Open each profession window once so your cooldowns can be read. After that a reminder shows when one is ready, on any of your characters."])  -- luacheck: no max line length
 
     card.none = Kit.Text(card, 11, C.dim)
     card.none:SetWordWrap(true)
     card.none:SetWidth(W - 2 * PAD)
     card.none:SetPoint("TOPLEFT", card.intro, "BOTTOMLEFT", 0, -12)
-    card.none:SetText("This character has no profession with cooldowns. Log in on a crafter and open its profession window once.")
+    card.none:SetText(L["This character has no profession with cooldowns. Log in on a crafter and open its profession window once."])  -- luacheck: no max line length
 
     card.done = Kit.Text(card, 11, C.green)
     card.done:SetPoint("BOTTOMLEFT", PAD, PAD + 26 + 10)
-    card.done:SetText("All read. You're set.")
+    card.done:SetText(L["All read. You're set."])
 
-    local close = Kit.FlatButton(card, "Close", 90, function() card:Hide() end)
+    local close = Kit.FlatButton(card, L["Close"], 90, function() card:Hide() end)
     close:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    local settings = Kit.FlatButton(card, "Settings", 90, function()
+    local settings = Kit.FlatButton(card, L["Settings"], 90, function()
         card:Hide()
         ns.Settings_Open("timers")
     end)
@@ -153,10 +153,10 @@ local NOTES = {
     version = "2.4.1",   -- never shown; raise it to announce a release
     -- One short line each. GOLD marks the words the eye should land on.
     points = {
-        GOLD .. "Guild sync|r: see guildmates' transmutes " .. DIM .. "(off by default)|r",
-        GOLD .. "Snooze|r an alt's reminder until you log into that alt",
-        "Add " .. GOLD .. "your own cooldowns|r by spell or item ID",
-        GOLD .. "Mage's Study|r, " .. GOLD .. "Snowmaster 9000|r and other long cooldowns",
+        L["%sGuild sync|r: see guildmates' transmutes %s(off by default)|r"]:format(GOLD, DIM),
+        L["%sSnooze|r an alt's reminder until you log into that alt"]:format(GOLD),
+        L["Add %syour own cooldowns|r by spell or item ID"]:format(GOLD),
+        L["%sMage's Study|r, %sSnowmaster 9000|r and other long cooldowns"]:format(GOLD, GOLD),
     },
 }
 ns.NOTES = NOTES
@@ -259,7 +259,7 @@ local function build_notes()
     local settings = CreateFrame("Button", nil, notes)
     local label = Kit.Text(settings, 10, C.dim)
     label:SetPoint("CENTER")
-    label:SetText("open settings")
+    label:SetText(L["open settings"])
     settings:SetSize(math.ceil(label:GetStringWidth() or 70) + 4, 14)
     settings:SetPoint("BOTTOMRIGHT", -PADN + 2, 7)
     hover(settings, label)

@@ -18,6 +18,7 @@
 --   { class, seen, cooldowns = { [key] = { name, expiry } } }
 
 local _, ns = ...
+local L = ns.L
 local PREFIX = "TMRSYNC"
 local SEND_GAP = 1           -- seconds between messages
 local HELLO_GAP = 60         -- answer a hello at most once a minute
@@ -176,18 +177,18 @@ end
 -- /tmr guild
 function ns.Guild_Print()
     if not s.guildSync then
-        ns.print("guild sync is off. Turn it on in the settings, on the Characters page.")
+        ns.print(L["guild sync is off. Turn it on in the settings, on the Characters page."])
         return
     end
     local list = ns.GuildItems()
     if #list == 0 then
-        ns.print("no guildmates' cooldowns yet. They show up once guildmates with the addon log in.")
+        ns.print(L["no guildmates' cooldowns yet. They show up once guildmates with the addon log in."])
         return
     end
-    ns.print("guild cooldowns:")
+    ns.print(L["guild cooldowns:"])
     for _, it in ipairs(list) do
         print(string.format("  %s - %s: %s", it.char, it.name,
-            it.ready and "|cff33ff33ready|r" or ns.format_duration(it.expiry - GetServerTime())))
+            it.ready and "|cff33ff33" .. L["ready"] .. "|r" or ns.format_duration(it.expiry - GetServerTime())))
     end
 end
 

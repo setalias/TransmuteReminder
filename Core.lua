@@ -26,6 +26,7 @@
 -- namespace (ns).
 
 local _, ns = ...
+local L = ns.L
 
 ns.DEFAULT_MESSAGE = ns.L["Check transmutes"]
 ns.MAX_MESSAGE_LENGTH = 40
@@ -97,11 +98,11 @@ ns.DEFAULTS = {
 
 -- Heads-up choices (seconds before ready).
 ns.EARLY_CHOICES = {
-    { key = 0, name = "Off" },
-    { key = 900, name = "15 minutes" },
-    { key = 1800, name = "30 minutes" },
-    { key = 3600, name = "1 hour" },
-    { key = 7200, name = "2 hours" },
+    { key = 0, name = L["Off"] },
+    { key = 900, name = L["15 minutes"] },
+    { key = 1800, name = L["30 minutes"] },
+    { key = 3600, name = L["1 hour"] },
+    { key = 7200, name = L["2 hours"] },
 }
 
 local s, me, mykey -- settings, this character's record, its key
@@ -140,11 +141,11 @@ function ns.format_duration(seconds)
     local h = math.floor((seconds % 86400) / 3600)
     local m = math.floor((seconds % 3600) / 60)
     if d > 0 then
-        return string.format("%dd %dh", d, h)
+        return string.format(L["%dd %dh"], d, h)
     elseif h > 0 then
-        return string.format("%dh %dm", h, m)
+        return string.format(L["%dh %dm"], h, m)
     end
-    return string.format("%dm", m)
+    return string.format(L["%dm"], m)
 end
 
 function ns.text_length(str)
@@ -287,17 +288,17 @@ function ns.set_message(text)
     text = (text or ""):match("^%s*(.-)%s*$")
     if text == "" or text:lower() == "default" then
         s.message = nil
-        print_msg(string.format("reminder text reset to \"%s\".", ns.DEFAULT_MESSAGE))
+        print_msg(L["reminder text reset to \"%s\"."]:format(ns.DEFAULT_MESSAGE))
         ns.Preview()
         return true
     end
     local len = ns.text_length(text)
     if len > ns.MAX_MESSAGE_LENGTH then
-        print_msg(string.format("that is %d characters. The limit is %d.", len, ns.MAX_MESSAGE_LENGTH))
+        print_msg(L["that is %d characters. The limit is %d."]:format(len, ns.MAX_MESSAGE_LENGTH))
         return false
     end
     s.message = text
-    print_msg(string.format("reminder text set to \"%s\".", ns.escape_pipes(text)))
+    print_msg(L["reminder text set to \"%s\"."]:format(ns.escape_pipes(text)))
     ns.Preview()
     return true
 end
@@ -320,9 +321,9 @@ events:SetScript("OnEvent", function(self, event, ...)
         ns.Popup_Create()
 
         local ok, err = pcall(ns.Options_Create)
-        if not ok then print_msg("the Options > AddOns entry failed to load: " .. tostring(err)) end
+        if not ok then print_msg(L["the Options > AddOns entry failed to load: %s"]:format(tostring(err))) end
         ok, err = pcall(ns.Minimap_Create)
-        if not ok then print_msg("minimap button failed to load: " .. tostring(err)) end
+        if not ok then print_msg(L["minimap button failed to load: %s"]:format(tostring(err))) end
 
         self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")

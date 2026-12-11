@@ -1,6 +1,7 @@
 -- TransmuteReminder: the /tmr slash commands.
 
 local _, ns = ...
+local L = ns.L
 local print_msg = ns.print
 local short_name = ns.short_name
 local s, me, mykey -- settings, this character's record, its key (set at login)
@@ -38,62 +39,62 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
     elseif cmd == "whatsnext" or cmd == "next" then
         ns.WhatsNext()
     elseif cmd == "summary" then
-        print_msg(ns.SummaryLine() or "nothing recorded yet.")
+        print_msg(ns.SummaryLine() or L["nothing recorded yet."])
     elseif cmd == "guild" then
         ns.Guild_Print()
     elseif cmd == "reset" then
         s.point = nil
         ns.Popup_ResetPosition()
-        print_msg("position reset.")
+        print_msg(L["position reset."])
     elseif cmd == "clear" then
         ns.ClearOwn()
-        print_msg("stored cooldowns cleared for this character.")
+        print_msg(L["stored cooldowns cleared for this character."])
     elseif cmd == "lock" or cmd == "unlock" then
         s.locked = (cmd == "lock")
-        print_msg(s.locked and "position locked." or "position unlocked. Drag the reminder to move it.")
+        print_msg(s.locked and L["position locked."] or L["position unlocked. Drag the reminder to move it."])
     elseif cmd == "minimap" then
         s.minimapHide = not s.minimapHide
         if ns.Minimap_Update then ns.Minimap_Update() end
-        print_msg(s.minimapHide and "minimap button hidden." or "minimap button shown.")
+        print_msg(s.minimapHide and L["minimap button hidden."] or L["minimap button shown."])
     elseif cmd == "message" then
         if arg == "" then
-            print_msg(string.format("reminder text is \"%s\". Use /tmr message <text> to change it, or /tmr message default to reset.",
+            print_msg(L["reminder text is \"%s\". Use /tmr message <text> to change it, or /tmr message default to reset."]:format(
                 ns.escape_pipes(ns.get_message())))
         else
             ns.set_message(arg)
         end
     elseif cmd == "scale" then
         if arg == "" then
-            print_msg(string.format("reminder size is %.1f. Use /tmr scale <%s to %s> to change it, or /tmr scale default to reset.",
+            print_msg(L["reminder size is %.1f. Use /tmr scale <%s to %s> to change it, or /tmr scale default to reset."]:format(
                 ns.get_scale(), ns.MIN_SCALE, ns.MAX_SCALE))
         elseif arg:lower() == "default" then
             s.scale = nil
             ns.Popup_ApplyScale()
             ns.Preview()
-            print_msg("reminder size reset to 1.0.")
+            print_msg(L["reminder size reset to 1.0."])
         else
             local n = tonumber(arg)
             if n and n >= ns.MIN_SCALE and n <= ns.MAX_SCALE then
                 s.scale = n
                 ns.Popup_ApplyScale()
                 ns.Preview()
-                print_msg(string.format("reminder size set to %.1f.", n))
+                print_msg(L["reminder size set to %.1f."]:format(n))
             else
-                print_msg(string.format("usage: /tmr scale <number from %s to %s>", ns.MIN_SCALE, ns.MAX_SCALE))
+                print_msg(L["usage: /tmr scale <number from %s to %s>"]:format(ns.MIN_SCALE, ns.MAX_SCALE))
             end
         end
     elseif cmd == "hours" then
         local hours = tonumber(arg)
         if hours and hours > 0 then
             s.hours = hours
-            print_msg(string.format("manual cooldown set to %s hours.", hours))
+            print_msg(L["manual cooldown set to %s hours."]:format(hours))
         else
-            print_msg("usage: /tmr hours <number>")
+            print_msg(L["usage: /tmr hours <number>"])
         end
     elseif cmd == "alts" then
         local alts = ns.alt_items()
         if #alts == 0 then
-            print_msg("no cooldowns recorded on other characters yet.")
+            print_msg(L["no cooldowns recorded on other characters yet."])
         else
             local now = GetServerTime()
             for _, it in ipairs(alts) do
@@ -103,24 +104,24 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
     elseif cmd == "forget" then
         local ckey = find_char(arg)
         if arg == "" then
-            print_msg("usage: /tmr forget <character name>")
+            print_msg(L["usage: /tmr forget <character name>"])
         elseif not ckey then
-            print_msg("no saved character matches that name. Use /tmr alts to see who is saved.")
+            print_msg(L["no saved character matches that name. Use /tmr alts to see who is saved."])
         elseif ckey == mykey then
-            print_msg("that is this character. Use /tmr clear instead.")
+            print_msg(L["that is this character. Use /tmr clear instead."])
         else
             ns.acct.chars[ckey] = nil
             ns.prune_flags()
             ns.Update()
-            print_msg(short_name(ckey) .. " forgotten.")
+            print_msg(L["%s forgotten."]:format(short_name(ckey)))
         end
     elseif cmd == "debug" then
         if arg == "on" then
             s.debug = true
-            print_msg("debug on: every cast you make is printed with its spell ID.")
+            print_msg(L["debug on: every cast you make is printed with its spell ID."])
         elseif arg == "off" then
             s.debug = false
-            print_msg("debug off.")
+            print_msg(L["debug off."])
         else
             print_msg("debug state:")
             for key, e in pairs(me.cooldowns) do
@@ -134,7 +135,7 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         end
     else
         ns.PrintStatus()
-        print_msg("commands: /tmr options, test, scan, whatsnext, summary, guild, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]")
+        print_msg(L["commands: /tmr options, test, scan, whatsnext, summary, guild, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]"])
     end
 end
 

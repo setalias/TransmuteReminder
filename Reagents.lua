@@ -6,6 +6,7 @@
 -- spares, and attach the item to a mail at the mailbox.
 
 local _, ns = ...
+local L = ns.L
 
 local BAGS = { 0, 1, 2, 3, 4, 5 }   -- backpack, four bags, reagent bag
 local COUNT_DELAY = 2              -- seconds to wait after bag changes before counting
@@ -25,7 +26,7 @@ local function item_name(itemID)
         local ok, name = pcall(C_Item.GetItemNameByID, itemID)
         if ok and type(name) == "string" then return name end
     end
-    return "item " .. itemID
+    return L["item %d"]:format(itemID)
 end
 
 local function char_name(ckey)
@@ -131,14 +132,14 @@ function ns.MailReagent(need)
         if bagSlot then break end
     end
     if not bagSlot then
-        ns.print(need.name .. " is in your bank, not your bags. Take it out first.")
+        ns.print(L["%s is in your bank, not your bags. Take it out first."]:format(need.name))
         return false
     end
     if MailFrameTab_OnClick then MailFrameTab_OnClick(nil, 2) end   -- the Send Mail tab
     if SendMailNameEditBox then SendMailNameEditBox:SetText(need.char) end
     -- Runs only from the player's click on the Mail button.
     C_Container.UseContainerItem(bagSlot[1], bagSlot[2])
-    ns.print(string.format("attached %s for %s. Check the mail and press Send.", need.name, need.char))
+    ns.print(L["attached %s for %s. Check the mail and press Send."]:format(need.name, need.char))
     return true
 end
 

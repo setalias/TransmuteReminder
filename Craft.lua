@@ -10,6 +10,7 @@
 -- Nothing here runs in combat.
 
 local _, ns = ...
+local L = ns.L
 
 ns.focusKey = nil         -- cooldown group the player picked in the menu; shown first
 ns.awaitingCraft = nil    -- recipe whose window we opened; the next click crafts it
@@ -127,7 +128,7 @@ function ns.MissingReagents(id)
     for _, r in ipairs(rec.reagents) do
         local have = item_count(r.itemID)
         if have and have < r.count then
-            missing[#missing + 1] = { name = item_name(r.itemID) or ("item " .. r.itemID), have = have, need = r.count }
+            missing[#missing + 1] = { name = item_name(r.itemID) or L["item %d"]:format(r.itemID), have = have, need = r.count }
         end
     end
     return missing
@@ -234,7 +235,7 @@ function ns.Craft(item)
     if not info then return false end
 
     if info.missing then
-        ns.print("missing reagents for " .. info.name .. ": " .. missing_text(info.missing) .. ".")
+        ns.print(L["missing reagents for %s: %s."]:format(info.name, missing_text(info.missing)))
         open_recipe(info.id)
         return true
     end
@@ -251,7 +252,7 @@ function ns.Craft(item)
             -- (spell and /cast macro) were all tried: the game ignores them.
             ns.Update()
         else
-            ns.print("couldn't open the profession window. Open it yourself and click again.")
+            ns.print(L["couldn't open the profession window. Open it yourself and click again."])
         end
         return true
     end
@@ -261,7 +262,7 @@ function ns.Craft(item)
     if ok then
         set_crafting(info.id)
     else
-        ns.print("crafting failed: " .. tostring(err))
+        ns.print(L["crafting failed: %s"]:format(tostring(err)))
     end
     ns.Update()
     return true
@@ -308,13 +309,13 @@ function ns.OpenMenu(owner)
             local recipes = ns.GroupRecipes(it.key)
             if #recipes > 0 and s.clickCrafts then
                 root:CreateDivider()
-                root:CreateTitle((it.transmute and "Transmute" or ns.short_label(it)) .. ": choose what to craft")
+                root:CreateTitle(L["%s: choose what to craft"]:format(it.transmute and L["Transmute"] or ns.short_label(it)))
                 for _, r in ipairs(recipes) do
                     local name, icon = ns.RecipeDisplay(r.id)
                     local missing = ns.MissingReagents(r.id)
                     local label = icon_text(icon, ns.escape_pipes(name))
                     if missing and #missing > 0 then
-                        label = label .. "  |cffff6666(missing reagents)|r"
+                        label = label .. "  |cffff6666(" .. L["missing reagents"] .. ")|r"
                     end
                     local key, id = it.key, r.id
                     root:CreateRadio(label,
@@ -325,10 +326,10 @@ function ns.OpenMenu(owner)
         end
         root:CreateDivider()
         if s.snoozeMinutes > 0 and s.snoozeMinutes ~= 60 then
-            root:CreateButton(string.format("Snooze %d minutes", s.snoozeMinutes), function() ns.Snooze() end)
+            root:CreateButton(L["Snooze %d minutes"]:format(s.snoozeMinutes), function() ns.Snooze() end)
         end
-        root:CreateButton("Snooze 1 hour", function() ns.Snooze(60) end)
-        root:CreateButton("Dismiss", function() ns.Dismiss() end)
+        root:CreateButton(L["Snooze 1 hour"], function() ns.Snooze(60) end)
+        root:CreateButton(L["Dismiss"], function() ns.Dismiss() end)
         -- One "stop reminding" entry per cooldown that is showing.
         local seen = {}
         local alts = s.remindAlts and ns.ready_alts() or {}
@@ -337,14 +338,14 @@ function ns.OpenMenu(owner)
                 if not seen[it.key] then
                     seen[it.key] = true
                     local key, label = it.key, ns.short_label(it)
-                    root:CreateButton("Stop reminding about " .. ns.escape_pipes(label),
+                    root:CreateButton(L["Stop reminding about %s"]:format(ns.escape_pipes(label)),
                         function() ns.StopReminding(key, label) end)
                 end
             end
         end
         if #own > 0 then
-            root:CreateButton("Open profession", function() ns.OpenProfession() end)
+            root:CreateButton(L["Open profession"], function() ns.OpenProfession() end)
         end
-        root:CreateButton("Options", function() ns.OpenOptions() end)
+        root:CreateButton(L["Options"], function() ns.OpenOptions() end)
     end)
 end

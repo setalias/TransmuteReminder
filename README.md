@@ -4,6 +4,8 @@
 
 Built for **WoW: Forever**.
 
+Languages: English, Deutsch, Français, Español.
+
 ## Features
 
 *   **Reminder only when ready.** Pops up when a cooldown ends.

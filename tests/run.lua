@@ -5,7 +5,7 @@ local realprint = print
 local M = require("mock")
 
 local FILES = { "Libs/LibStub/LibStub.lua", "Libs/ForeverKit/Kit.lua", "Libs/ForeverKit/Items.lua", "Libs/ForeverKit/Settings.lua", "Libs/ForeverKit/Panel.lua",
-    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Guild.lua", "Commands.lua" }
+    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Locales/deDE.lua", "Locales/frFR.lua", "Locales/esES.lua", "Locales/ptBR.lua", "Locales/ruRU.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Guild.lua", "Commands.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
@@ -415,7 +415,7 @@ check(#ns.alt_items() == 0, "forgot Ayla")
 local panel = M.category.panel
 local openBtn
 for _, fr in ipairs(M.frames) do
-    if fr.__template == "UIPanelButtonTemplate" and fr.__text == "Open settings" then openBtn = fr end
+    if fr.__template == "UIPanelButtonTemplate" and fr.__text == ns.L["Open settings"] then openBtn = fr end
 end
 check(openBtn ~= nil, "Options > AddOns has an Open settings button")
 local before = #M.frames
@@ -957,15 +957,7 @@ M.advance(7); M.runTimers()
 check(printed("ready") or printed("Next:"), "login summary printed")
 ns.s.loginSummary = false
 
--- translations: every translated string keeps its %s/%d placeholders
-for loc, t in pairs(ns.LOCALES) do
-    for en, tr in pairs(t) do
-        local a, b = {}, {}
-        for p in en:gmatch("%%[sd]") do a[#a + 1] = p end
-        for p in tr:gmatch("%%[sd]") do b[#b + 1] = p end
-        check(table.concat(a) == table.concat(b), loc .. " placeholders for " .. en)
-    end
-end
+-- translations: tools/check-locales.lua checks keys and placeholders
 check(ns.L["Check transmutes"] == "Check transmutes", "English falls back to the key")
 
 -- icons: the vial for transmutes, the game's icon otherwise; painted icons only when picked
