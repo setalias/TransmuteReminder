@@ -4,12 +4,13 @@
 -- This page only says so and opens it.
 
 local ADDON_NAME, ns = ...
+local L = ns.L
 
 local settings_category
 
 function ns.Options_Create()
     if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then
-        error("the Settings API is not available on this client")
+        error(L["the Settings API is not available on this client"])
     end
     local panel = CreateFrame("Frame")
     panel:Hide()   -- created hidden, or Settings' first open skips OnShow
@@ -21,12 +22,12 @@ function ns.Options_Create()
 
     local info = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-    info:SetText("Settings have their own window. Also on the minimap button and /tmr options.")
+    info:SetText(L["Settings have their own window. Also on the minimap button and /tmr options."])
 
     local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     open:SetSize(160, 26)
     open:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -14)
-    open:SetText("Open settings")
+    open:SetText(L["Open settings"])
     open:SetScript("OnClick", function()
         -- Closing Blizzard's settings from addon code is blocked, so the
         -- window opens on top of it instead.

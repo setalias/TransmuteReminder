@@ -11,6 +11,7 @@
 -- shown or a setting changes (ns.Settings_Refresh).
 
 local _, ns = ...
+local L = ns.L
 local Kit = LibStub("ForeverKit-1")
 
 local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
@@ -199,10 +200,10 @@ local function icon_menu(owner, item)
     end
     Kit.ContextMenu(owner, function(_, root)
         root:CreateTitle(ns.short_label(item))
-        root:CreateRadio("Use default", function() return s.cdIcons[item.key] == nil end, function() pick(nil) end)
+        root:CreateRadio(L["Use default"], function() return s.cdIcons[item.key] == nil end, function() pick(nil) end)
         local result = ns.ResultIcon(item.key)
         if result then
-            root:CreateRadio(with_picture({ name = "Result item", texture = result }),
+            root:CreateRadio(with_picture({ name = L["Result item"], texture = result }),
                 function() return s.cdIcons[item.key] == "result" end, function() pick("result") end)
         end
         for _, c in ipairs(ns.ICON_CHOICES) do
@@ -254,7 +255,7 @@ local function timer_row(parent)
     Kit.Outline(r.edit, C.gold)
     r.placeholder = Kit.Text(r.edit, 10, C.dim)
     r.placeholder:SetPoint("LEFT", 6, 0)
-    r.placeholder:SetText("reminder text for this cooldown")
+    r.placeholder:SetText(L["reminder text for this cooldown"])
     r.edit:Hide()
     local function finish(save)
         if save and r.item then
@@ -286,7 +287,7 @@ local function timer_row(parent)
     r.time:SetJustifyH("RIGHT")
     r.time:SetPoint("RIGHT", -44, 0)
     -- Shows the reminder for just this cooldown, with its icon and text.
-    r.test = Kit.FlatButton(r, "Test", 46, function() if r.item then ns.Preview(r.item) end end)
+    r.test = Kit.FlatButton(r, L["Test"], 46, function() if r.item then ns.Preview(r.item) end end)
     r.test:SetHeight(20)
     r.test:SetPoint("RIGHT", -150, 0)
     r.check = Kit.Checkbox(r, function() return r.item ~= nil and not s.disabled[r.item.key] end, function(v)
@@ -307,7 +308,7 @@ local function fill_timer_row(r, it)
         .. (own and ("  |cff8a8494\"" .. ns.escape_pipes(own) .. "\"|r") or ""))
     r.char:SetText(it.char ~= "" and ns.escape_pipes(it.char) or "")
     if it.ready then
-        r.time:SetText("Ready")
+        r.time:SetText(L["Ready"])
         r.time:SetTextColor(C.green[1], C.green[2], C.green[3])
     else
         r.time:SetText(ns.format_duration(it.expiry - GetServerTime()))
@@ -330,7 +331,7 @@ local function profession_row(parent)
     r.name:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
     r.status = Kit.Text(r, 11, C.dim)
     r.status:SetPoint("LEFT", r.name, "RIGHT", 12, 0)
-    r.open = Kit.FlatButton(r, "Open", 70, function()
+    r.open = Kit.FlatButton(r, L["Open"], 70, function()
         if r.skillLine then ns.OpenProfessionWindow(r.skillLine) end
     end)
     r.open:SetPoint("RIGHT", -8, 0)
@@ -342,14 +343,14 @@ local function fill_profession_row(r, p)
     r.skillLine = p.skillLine
     r.icon:SetTexture(p.icon or (MEDIA .. "icon"))
     r.name:SetText(ns.escape_pipes(p.name))
-    local color, status = C.dim, "Not read yet"
+    local color, status = C.dim, L["Not read yet"]
     if p.item then
         local salt = ns.me.cooldowns["i:" .. ns.SALT_SHAKER]
-        status = salt and "Salt Shaker read from your bags"
-            or "Keep your Salt Shaker in your bags, no window needed"
+        status = salt and L["Salt Shaker read from your bags"]
+            or L["Keep your Salt Shaker in your bags, no window needed"]
     elseif p.scanned then
         local ago = GetServerTime() - p.scanned
-        status = ago < 60 and "Read just now" or ("Read " .. ns.format_duration(ago) .. " ago")
+        status = ago < 60 and L["Read just now"] or L["Read %s ago"]:format(ns.format_duration(ago))
     else
         color = C.gold
     end
@@ -361,46 +362,46 @@ ns.profession_row, ns.fill_profession_row = profession_row, fill_profession_row
 
 local function build_timers(page)
     local s = ns.s
-    page:Section("What to track")
-    toggle(page, "dedicatedStudy", "Track Dedicated Study",
-        "The 23 hour legacy perk. Its timer shows up the next time you use it.")
-    toggle(page, "longCooldowns", "Other long cooldowns",
-        "Any spell or bag item with a cooldown of 20 hours or more, like Mage's Study or the Snowmaster 9000. Picked up when you use it.",
+    page:Section(L["What to track"])
+    toggle(page, "dedicatedStudy", L["Track Dedicated Study"],
+        L["The 23 hour legacy perk. Its timer shows up the next time you use it."])
+    toggle(page, "longCooldowns", L["Other long cooldowns"],
+        L["Any spell or bag item with a cooldown of 20 hours or more, like Mage's Study or the Snowmaster 9000. Picked up when you use it."],
         function(v) if v then ns.find_long_items() end end)
-    page:Edit("Ignore cooldowns named", "Part of a name is enough. Separate with commas. Press Enter.",
+    page:Edit(L["Ignore cooldowns named"], L["Part of a name is enough. Separate with commas. Press Enter."],
         function() return s.ignore or "" end,
         function(t)
             s.ignore = t
             ns.Update()
             refresh()
         end, 220, 200)
-    page:Edit("Hours to assume", "Used only when the game doesn't report a cooldown.",
+    page:Edit(L["Hours to assume"], L["Used only when the game doesn't report a cooldown."],
         function() return tostring(s.hours) end,
         function(t)
             local n = tonumber(t)
             if n and n > 0 then s.hours = n end
         end, 60, 5)
 
-    page:Section("Your cooldowns", "click an icon or name to customize")
+    page:Section(L["Your cooldowns"], L["click an icon or name to customize"])
     local timers = row_list(page, {
         list = all_timers,
         make = timer_row,
         fill = fill_timer_row,
-        empty = function() return "Nothing yet. " .. ns.OpenHint() .. " on each crafter." end,
+        empty = function() return L["Nothing yet. %s on each crafter."]:format(ns.OpenHint()) end,
     })
 
     -- Scan button, named after the window that is open, with a hint beside it.
-    local scan = Kit.FlatButton(page.content, "Scan profession window", 200, function()
+    local scan = Kit.FlatButton(page.content, L["Scan profession window"], 200, function()
         ns.scan(true)
         refresh()
     end)
     local hint = Kit.Text(page.content, 10, C.dim)
     hint:SetWordWrap(true)
-    hint:SetText("Untick a cooldown to stop its reminders.")
+    hint:SetText(L["Untick a cooldown to stop its reminders."])
     page:Add({
         refresh = function()
             local open = ns.tradeOpen and ns.open_profession and ns.open_profession()
-            scan.label:SetText(open and ("Scan " .. open .. " window") or "Scan profession window")
+            scan.label:SetText(open and L["Scan %s window"]:format(open) or L["Scan profession window"])
         end,
         place = function(y, width)
             scan:ClearAllPoints()
@@ -412,15 +413,15 @@ local function build_timers(page)
         end,
     })
 
-    page:Section("This character's professions", "open each window once")
+    page:Section(L["This character's professions"], L["open each window once"])
     local profs = row_list(page, {
         list = ns.ProfessionStatus,
         make = profession_row,
         fill = fill_profession_row,
-        empty = function() return "No professions with cooldowns on this character." end,
+        empty = function() return L["No professions with cooldowns on this character."] end,
     })
 
-    page:Section("Your own cooldowns", "spell or item IDs")
+    page:Section(L["Your own cooldowns"], L["spell or item IDs"])
     local function add(kind)
         return function(text)
             if (text or ""):match("^%s*$") then return end
@@ -429,9 +430,9 @@ local function build_timers(page)
             refresh()
         end
     end
-    page:Edit("Add spell IDs", "Several IDs separated by commas share one timer. Press Enter.",
+    page:Edit(L["Add spell IDs"], L["Several IDs separated by commas share one timer. Press Enter."],
         function() return "" end, add("spell"), 160, 60)
-    page:Edit("Add item IDs", "Read while the item is in your bags. Press Enter.",
+    page:Edit(L["Add item IDs"], L["Read while the item is in your bags. Press Enter."],
         function() return "" end, add("item"), 160, 60)
     row_list(page, {
         wraps = true,
@@ -442,7 +443,7 @@ local function build_timers(page)
         end,
         make = function(parent)
             local r = text_row(parent, 102)
-            r.remove = Kit.FlatButton(r, "Remove", 80, function()
+            r.remove = Kit.FlatButton(r, L["Remove"], 80, function()
                 if r.index then
                     ns.RemoveCustom(r.index)
                     refresh()
@@ -456,7 +457,7 @@ local function build_timers(page)
             r.text:SetText(ns.escape_pipes(it.c.name or "?"))
             local ids = {}
             for i, id in ipairs(it.c.ids) do ids[i] = tostring(id) end
-            r.note:SetText(string.format("%s %s", it.c.kind == "item" and "Item" or "Spell", table.concat(ids, ", ")))
+            r.note:SetText(string.format("%s %s", it.c.kind == "item" and L["Item"] or L["Spell"], table.concat(ids, ", ")))
         end,
     })
 
@@ -475,45 +476,45 @@ local function build_alerts(page)
     local s = ns.s
     local function panel_on() return s.panel end
 
-    page:Section("Notification panel")
-    toggle(page, "panel", "Show the notification panel",
-        "A small always-on list of every cooldown and its time left. Click a ready one to open its recipe.")
-    toggle(page, "panelAlts", "Include alts", nil, nil, panel_on)
-    toggle(page, "panelLocked", "Lock the panel", nil, nil, panel_on)
-    page:Row("Panel position", nil, function(r)
-        return Kit.FlatButton(r, "Reset", 90, function() if ns.Panel_ResetPosition then ns.Panel_ResetPosition() end end)
+    page:Section(L["Notification panel"])
+    toggle(page, "panel", L["Show the notification panel"],
+        L["A small always-on list of every cooldown and its time left. Click a ready one to open its recipe."])
+    toggle(page, "panelAlts", L["Include alts"], nil, nil, panel_on)
+    toggle(page, "panelLocked", L["Lock the panel"], nil, nil, panel_on)
+    page:Row(L["Panel position"], nil, function(r)
+        return Kit.FlatButton(r, L["Reset"], 90, function() if ns.Panel_ResetPosition then ns.Panel_ResetPosition() end end)
     end, panel_on)
 
-    page:Section("Sound")
-    page:Cycler("Sound", nil, function() return entries(ns.available_sounds()) end,
+    page:Section(L["Sound"])
+    page:Cycler(L["Sound"], nil, function() return entries(ns.available_sounds()) end,
         function() return s.sound end,
         function(k) s.sound = k; ns.play_sound(k) end, 180)
-    page:Edit("Custom sound", "A game sound file ID, or a file such as Interface\\AddOns\\MySounds\\ready.ogg. A new file needs a game restart.",
+    page:Edit(L["Custom sound"], L["A game sound file ID, or a file such as %s. A new file needs a game restart."]:format("Interface\\AddOns\\MySounds\\ready.ogg"),
         function() return s.soundFile or "" end,
         function(t)
             s.soundFile = (t or ""):match("^%s*(.-)%s*$")
             if s.soundFile ~= "" and not ns.play_custom_sound() then
-                ns.print("that sound didn't play. Check the number or the path, and that game sound is on.")
+                ns.print(L["that sound didn't play. Check the number or the path, and that game sound is on."])
             end
         end, 220, 200, function() return s.sound == "custom" end)
-    page:Slider("Repeat every", "Plays the sound again while a cooldown is ready. 0 is off.", 0, 30, 1,
-        function() return s.repeatMinutes end, function(v) s.repeatMinutes = v end, fmt("%d min"))
+    page:Slider(L["Repeat every"], L["Plays the sound again while a cooldown is ready. 0 is off."], 0, 30, 1,
+        function() return s.repeatMinutes end, function(v) s.repeatMinutes = v end, fmt(L["%d min"]))
 
-    page:Section("When to show")
-    toggle(page, "hideCombat", "Hide in combat")
-    toggle(page, "hideInstance", "Hide in instances")
-    toggle(page, "hideGroup", "Hide in groups")
+    page:Section(L["When to show"])
+    toggle(page, "hideCombat", L["Hide in combat"])
+    toggle(page, "hideInstance", L["Hide in instances"])
+    toggle(page, "hideGroup", L["Hide in groups"])
 
-    page:Section("Chat messages", "all off by default")
-    toggle(page, "chat", "When a cooldown is ready")
-    page:Dropdown("Heads-up before ready", "One line per cooldown, a while before it's ready.",
+    page:Section(L["Chat messages"], L["all off by default"])
+    toggle(page, "chat", L["When a cooldown is ready"])
+    page:Dropdown(L["Heads-up before ready"], L["One line per cooldown, a while before it's ready."],
         function() return entries(ns.EARLY_CHOICES) end,
         function() return s.earlyWarn end, function(k) s.earlyWarn = k end)
-    toggle(page, "loginSummary", "Summary at login", "One chat line: what's ready and what's next, on every character.")
+    toggle(page, "loginSummary", L["Summary at login"], L["One chat line: what's ready and what's next, on every character."])
 
-    page:Section("Broker bars")
-    toggle(page, "brokerText", "Show timers as broker text",
-        "Titan Panel, ElvUI and other broker bars show \"2 ready, next 3h 10m\".")
+    page:Section(L["Broker bars"])
+    toggle(page, "brokerText", L["Show timers as broker text"],
+        L["Titan Panel, ElvUI and other broker bars show \"2 ready, next 3h 10m\"."])
 end
 
 ---------------------------------------------------------------------------
@@ -528,7 +529,7 @@ local dock = { frame = nil, button = nil, inPlace = false }
 local function apply_dock()
     local here = dock.frame and not dock.inPlace and S and S:IsShown() and S.current == "look"
     ns.Popup_Dock(here and dock.frame or nil)
-    if dock.button then dock.button.label:SetText(dock.inPlace and "Show it here" or "Show in place") end
+    if dock.button then dock.button.label:SetText(dock.inPlace and L["Show it here"] or L["Show in place"]) end
     if dock.hint then dock.hint:SetShown(dock.inPlace) end
 end
 
@@ -539,8 +540,8 @@ local function build_dock(frame)
     label:SetText("PREVIEW")
     dock.hint = Kit.Text(frame, 11, C.dim)
     dock.hint:SetPoint("CENTER")
-    dock.hint:SetText("Showing where the reminder really appears.")
-    dock.button = Kit.FlatButton(frame, "Show in place", 110, function()
+    dock.hint:SetText(L["Showing where the reminder really appears."])
+    dock.button = Kit.FlatButton(frame, L["Show in place"], 110, function()
         dock.inPlace = not dock.inPlace
         apply_dock()
         ns.Preview()
@@ -587,8 +588,8 @@ local function build_look(page)
         end, fmt(pattern))
     end
 
-    page:Section("Presets")
-    page:Row("Start from a look", "Sets colors, frame, text and animation. Tweak anything after.", function(r)
+    page:Section(L["Presets"])
+    page:Row(L["Start from a look"], L["Sets colors, frame, text and animation. Tweak anything after."], function(r)
         local holder = CreateFrame("Frame", nil, r)
         local bw, gap = 76, 6
         holder:SetSize(#ns.PRESETS * bw + (#ns.PRESETS - 1) * gap, 26)
@@ -603,62 +604,62 @@ local function build_look(page)
         end
         return holder
     end)
-    page:Cycler("Show in the preview", "Sample cooldowns, so you can style the busiest case.",
+    page:Cycler(L["Show in the preview"], L["Sample cooldowns, so you can style the busiest case."],
         function() return entries(ns.PREVIEW_CHOICES) end,
         function() return ns.previewMode or "single" end,
         function(k) ns.previewMode = k; changed() end, 180)
 
-    page:Section("Text")
-    page:Edit("Reminder text",
-        "Replaces every reminder title except custom titles set on the Timers page. Empty goes back to automatic titles. Press Enter to save.",
+    page:Section(L["Text"])
+    page:Edit(L["Reminder text"],
+        L["Replaces every reminder title except custom titles set on the Timers page. Empty goes back to automatic titles. Press Enter to save."],
         function() return ns.get_message() end, function(t) ns.set_message(t) end, 220, ns.MAX_MESSAGE_LENGTH)
-    pick("Show", ns.DISPLAY_CHOICES, "display")
-    pick("Font", ns.FONT_CHOICES, "font")
-    slide("Text size", "The lines under the title scale with it.", 10, 32, 1, "textSize", "%d")
-    pick("Outline", ns.OUTLINE_CHOICES, "textOutline")
-    look_toggle("textShadow", "Shadow")
-    color("Text color", "textColor")
+    pick(L["Show"], ns.DISPLAY_CHOICES, "display")
+    pick(L["Font"], ns.FONT_CHOICES, "font")
+    slide(L["Text size"], L["The lines under the title scale with it."], 10, 32, 1, "textSize", "%d")
+    pick(L["Outline"], ns.OUTLINE_CHOICES, "textOutline")
+    look_toggle("textShadow", L["Shadow"])
+    color(L["Text color"], "textColor")
 
-    page:Section("Frame")
-    pick("Style", ns.FRAME_CHOICES, "frame")
-    color("Background color", "bgColor")
-    slide("Background opacity", nil, 0, 1, 0.05, "bgAlpha", "%.2f")
-    look_toggle("border", "Border")
-    color("Border color", "borderColor")
-    page:Slider("Size", "Scales the whole reminder. The preview strip shows at most 1.3x.",
+    page:Section(L["Frame"])
+    pick(L["Style"], ns.FRAME_CHOICES, "frame")
+    color(L["Background color"], "bgColor")
+    slide(L["Background opacity"], nil, 0, 1, 0.05, "bgAlpha", "%.2f")
+    look_toggle("border", L["Border"])
+    color(L["Border color"], "borderColor")
+    page:Slider(L["Size"], L["Scales the whole reminder. The preview strip shows at most 1.3x."],
         ns.MIN_SCALE, ns.MAX_SCALE, 0.1, function() return ns.get_scale() end,
-        function(v) s.scale = v; ns.Popup_ApplyScale(); changed() end, fmt("%.1fx"))
+        function(v) s.scale = v; ns.Popup_ApplyScale(); changed() end, fmt(L["%.1fx"]))
 
-    page:Section("Icon")
-    pick("Icon", ns.ICON_CHOICES, "icon")
-    slide("Icon size", nil, 16, 64, 2, "iconSize", "%d")
-    pick("Position", ns.ICON_POS_CHOICES, "iconPos")
-    look_toggle("iconZoom", "Zoom in", "Crops the border on the game's own icons.")
+    page:Section(L["Icon"])
+    pick(L["Icon"], ns.ICON_CHOICES, "icon")
+    slide(L["Icon size"], nil, 16, 64, 2, "iconSize", "%d")
+    pick(L["Position"], ns.ICON_POS_CHOICES, "iconPos")
+    look_toggle("iconZoom", L["Zoom in"], L["Crops the border on the game's own icons."])
 
-    page:Section("Animation")
-    pick("Animation", ns.ANIM_CHOICES, "animation")
-    slide("Speed", nil, 0.5, 2, 0.25, "animSpeed", "%.2fx")
-    pick("Stop animating", ns.ANIM_STOP_CHOICES, "animStop", nil, "The reminder stays; only the motion stops.")
-    slide("Dim when idle", "Opacity 5 seconds after the mouse leaves. 1.00 never dims. Not in the preview.",
+    page:Section(L["Animation"])
+    pick(L["Animation"], ns.ANIM_CHOICES, "animation")
+    slide(L["Speed"], nil, 0.5, 2, 0.25, "animSpeed", L["%.2fx"])
+    pick(L["Stop animating"], ns.ANIM_STOP_CHOICES, "animStop", nil, L["The reminder stays; only the motion stops."])
+    slide(L["Dim when idle"], L["Opacity 5 seconds after the mouse leaves. 1.00 never dims. Not in the preview."],
         0.2, 1, 0.05, "idleAlpha", "%.2f")
 
-    page:Section("Layout and position", "these show the reminder in place")
-    pick("Details", ns.LAYOUT_CHOICES, "layout")
-    pick("Grow", ns.GROW_CHOICES, "grow", 120, "The other edge stays where you put it.", function()
+    page:Section(L["Layout and position"], L["these show the reminder in place"])
+    pick(L["Details"], ns.LAYOUT_CHOICES, "layout")
+    pick(L["Grow"], ns.GROW_CHOICES, "grow", 120, L["The other edge stays where you put it."], function()
         show_in_place()
         ns.Popup_Repin()
     end)
-    look_toggle("locked", "Lock position", nil, show_in_place)
-    look_toggle("snap", "Snap to grid", "Lines up on an 8 pixel grid when you let go.", show_in_place)
-    page:Row("Move", "Center keeps its height; Reset puts it back above the middle.", function(r)
+    look_toggle("locked", L["Lock position"], nil, show_in_place)
+    look_toggle("snap", L["Snap to grid"], L["Lines up on an 8 pixel grid when you let go."], show_in_place)
+    page:Row(L["Move"], L["Center keeps its height; Reset puts it back above the middle."], function(r)
         local holder = CreateFrame("Frame", nil, r)
         holder:SetSize(196, 26)
-        local center = Kit.FlatButton(holder, "Center", 90, function()
+        local center = Kit.FlatButton(holder, L["Center"], 90, function()
             show_in_place()
             ns.Popup_Center()
         end)
         center:SetPoint("LEFT")
-        local reset = Kit.FlatButton(holder, "Reset", 90, function()
+        local reset = Kit.FlatButton(holder, L["Reset"], 90, function()
             show_in_place()
             s.point = nil
             ns.Popup_ResetPosition()
@@ -676,14 +677,14 @@ end
 local function build_characters(page)
     local s = ns.s
 
-    page:Section("Alts")
-    toggle(page, "remindAlts", "Remind about your other characters")
-    toggle(page, "altDim", "Quieter when only alts are ready", "Dimmer and still, since you can't craft it here.",
+    page:Section(L["Alts"])
+    toggle(page, "remindAlts", L["Remind about your other characters"])
+    toggle(page, "altDim", L["Quieter when only alts are ready"], L["Dimmer and still, since you can't craft it here."],
         nil, function() return s.remindAlts end)
 
-    page:Section("Reagents")
-    toggle(page, "reagentCheck", "Check reagents across characters",
-        "Each character counts its bags and bank when you log in on it.",
+    page:Section(L["Reagents"])
+    toggle(page, "reagentCheck", L["Check reagents across characters"],
+        L["Each character counts its bags and bank when you log in on it."],
         function(v) if v and ns.Reagents_Count then ns.Reagents_Count() end end)
     local info = page:Text("", 12, C.dim)
     local needs = row_list(page, {
@@ -691,7 +692,7 @@ local function build_characters(page)
         list = function() return s.reagentCheck and ns.ReagentNeeds and ns.ReagentNeeds() or {} end,
         make = function(parent)
             local r = text_row(parent, 92)
-            r.mail = Kit.FlatButton(r, "Mail", 70, function()
+            r.mail = Kit.FlatButton(r, L["Mail"], 70, function()
                 if r.need and ns.MailReagent(r.need) then refresh() end
             end)
             r.mail:SetPoint("RIGHT", -10, 0)
@@ -699,11 +700,11 @@ local function build_characters(page)
         end,
         fill = function(r, need)
             r.need = need
-            r.text:SetText(string.format("%s needs %d %s", need.char, need.need - need.have, need.name))
+            r.text:SetText(string.format(L["%s needs %d %s"], need.char, need.need - need.have, need.name))
             local donors = {}
             for _, d in ipairs(need.donors) do donors[#donors + 1] = d.char .. " (" .. d.count .. ")" end
-            r.note:SetText(string.format("For %s. Has %d. %s", need.cooldown, need.have,
-                #donors > 0 and ("Spares: " .. ns.short_list(donors, 3)) or "No spares on other characters."))
+            r.note:SetText(string.format(L["For %s. Has %d. %s"], need.cooldown, need.have,
+                #donors > 0 and L["Spares: %s"]:format(ns.short_list(donors, 3)) or L["No spares on other characters."]))
             r.mail:SetShown(ns.CanMail(need))
         end,
     })
@@ -712,22 +713,22 @@ local function build_characters(page)
         refresh = function()
             local n = #(s.reagentCheck and ns.ReagentNeeds and ns.ReagentNeeds() or {})
             if not s.reagentCheck then
-                info.fs:SetText("Turned off.")
+                info.fs:SetText(L["Turned off."])
             elseif n == 0 then
-                info.fs:SetText("Nobody is short of reagents for their next craft.")
+                info.fs:SetText(L["Nobody is short of reagents for their next craft."])
             elseif ns.mailOpen then
-                info.fs:SetText("At the mailbox: Mail attaches the item and fills in the name.")
+                info.fs:SetText(L["At the mailbox: Mail attaches the item and fills in the name."])
             else
-                info.fs:SetText("Visit a mailbox on a character with spares to mail them.")
+                info.fs:SetText(L["Visit a mailbox on a character with spares to mail them."])
             end
         end,
         place = function(y) return y end,
     })
     page.needs = needs
 
-    page:Section("Guild", "off by default")
-    toggle(page, "guildSync", "Share cooldowns with your guild",
-        "Guildmates who also run TransmuteReminder see your timers and you see theirs. Small hidden messages, never in combat or instances.",
+    page:Section(L["Guild"], L["off by default"])
+    toggle(page, "guildSync", L["Share cooldowns with your guild"],
+        L["Guildmates who also run TransmuteReminder see your timers and you see theirs. Small hidden messages, never in combat or instances."],
         function(v) if v then ns.Guild_Start() end end)
     row_list(page, {
         list = function() return s.guildSync and ns.GuildItems() or {} end,
@@ -746,7 +747,7 @@ local function build_characters(page)
             r.text:SetText(who .. "  " .. ns.escape_pipes(it.name))
             r.note:SetText("")
             if it.ready then
-                r.time:SetText("Ready")
+                r.time:SetText(L["Ready"])
                 r.time:SetTextColor(C.green[1], C.green[2], C.green[3])
             else
                 r.time:SetText(ns.format_duration(it.expiry - GetServerTime()))
@@ -754,13 +755,13 @@ local function build_characters(page)
             end
         end,
         empty = function()
-            if not s.guildSync then return "Turned off." end
-            if not ns.guild_name() then return "This character isn't in a guild." end
-            return "Nothing yet. Guildmates show up here once they log in with the addon and sync turned on."
+            if not s.guildSync then return L["Turned off."] end
+            if not ns.guild_name() then return L["This character isn't in a guild."] end
+            return L["Nothing yet. Guildmates show up here once they log in with the addon and sync turned on."]
         end,
     })
 
-    page:Section("Saved characters")
+    page:Section(L["Saved characters"])
     row_list(page, {
         wraps = true,
         list = function()
@@ -774,7 +775,7 @@ local function build_characters(page)
         end,
         make = function(parent)
             local r = text_row(parent, 102)
-            r.forget = Kit.FlatButton(r, "Forget", 80, function()
+            r.forget = Kit.FlatButton(r, L["Forget"], 80, function()
                 if r.ckey and r.ckey ~= ns.mykey then
                     ns.acct.chars[r.ckey] = nil
                     ns.prune_flags()
@@ -789,23 +790,23 @@ local function build_characters(page)
             r.ckey = it.ckey
             local n = 0
             for _ in pairs(type(it.c.cooldowns) == "table" and it.c.cooldowns or {}) do n = n + 1 end
-            r.text:SetText(ns.escape_pipes(it.ckey) .. (it.ckey == ns.mykey and "  (this character)" or ""))
+            r.text:SetText(ns.escape_pipes(it.ckey) .. (it.ckey == ns.mykey and L["  (this character)"] or ""))
             local seen
             if it.ckey == ns.mykey then
-                seen = "online now"
+                seen = L["online now"]
             elseif type(it.c.lastSeen) == "number" then
                 local days = math.floor((GetServerTime() - it.c.lastSeen) / 86400)
-                seen = days < 1 and "seen today" or string.format("seen %d days ago", days)
+                seen = days < 1 and L["seen today"] or string.format(L["seen %d days ago"], days)
             else
-                seen = "not seen since this was added"
+                seen = L["not seen since this was added"]
             end
-            r.note:SetText(string.format("%d cooldowns, %s", n, seen))
+            r.note:SetText(string.format(L["%d cooldowns, %s"], n, seen))
             r.forget:SetShown(it.ckey ~= ns.mykey)
         end,
     })
-    page:Toggle("autoForget", "Forget characters not seen in 90 days", "Checked at login. Useful after deleting characters.")
-    page:Row("Recipes from dropped professions", "Also happens on its own when you open a profession.", function(r)
-        return Kit.FlatButton(r, "Clean up", 90, function() ns.CleanupRecipes(true); refresh() end)
+    page:Toggle("autoForget", L["Forget characters not seen in 90 days"], L["Checked at login. Useful after deleting characters."])
+    page:Row(L["Recipes from dropped professions"], L["Also happens on its own when you open a profession."], function(r)
+        return Kit.FlatButton(r, L["Clean up"], 90, function() ns.CleanupRecipes(true); refresh() end)
     end)
 end
 
@@ -815,34 +816,34 @@ end
 
 local function build_more(page)
     local s = ns.s
-    page:Section("Clicks")
-    toggle(page, "clickCrafts", "Left-click crafts",
-        "The first click opens the profession to the recipe, the second crafts. One click if it's already open.",
+    page:Section(L["Clicks"])
+    toggle(page, "clickCrafts", L["Left-click crafts"],
+        L["The first click opens the profession to the recipe, the second crafts. One click if it's already open."],
         function() ns.awaitingCraft = nil end)
-    page:Toggle("clickOpens", "Left-click opens the recipe",
-        "When crafting is off. Off too: left-click dismisses.", nil, function() return not s.clickCrafts end)
-    page:Slider("Snooze length", "Right-click the reminder to snooze. 0 dismisses instead.",
-        0, 60, 5, function() return s.snoozeMinutes end, function(v) s.snoozeMinutes = v end, fmt("%d min"))
+    page:Toggle("clickOpens", L["Left-click opens the recipe"],
+        L["When crafting is off. Off too: left-click dismisses."], nil, function() return not s.clickCrafts end)
+    page:Slider(L["Snooze length"], L["Right-click the reminder to snooze. 0 dismisses instead."],
+        0, 60, 5, function() return s.snoozeMinutes end, function(v) s.snoozeMinutes = v end, fmt(L["%d min"]))
 
-    page:Section("Minimap")
-    page:Check("Minimap button", "Left-click scans the open profession window and lists your timers. Right-click opens this window.",
+    page:Section(L["Minimap"])
+    page:Check(L["Minimap button"], L["Left-click scans the open profession window and lists your timers. Right-click opens this window."],
         function() return not s.minimapHide end,
         function(v)
             s.minimapHide = not v
             ns.Minimap_Update()
         end)
 
-    page:Toggle("minimapSwap", "Swap the minimap button's clicks",
-        "On: left-click opens this window and right-click scans. Also for the AddOn Compartment entry.")
+    page:Toggle("minimapSwap", L["Swap the minimap button's clicks"],
+        L["On: left-click opens this window and right-click scans. Also for the AddOn Compartment entry."])
 
-    page:Section("Commands")
+    page:Section(L["Commands"])
     page:Table({
-        { "/tmr", "your timers and every command" },
-        { "/tmr test", "preview the reminder" },
-        { "/tmr summary", "what's ready and what's next" },
-        { "/tmr guild", "your guildmates' cooldowns" },
-        { "/tmr scan", "read the open profession window" },
-        { "/tmr options", "open this window" },
+        { "/tmr", L["your timers and every command"] },
+        { "/tmr test", L["preview the reminder"] },
+        { "/tmr summary", L["what's ready and what's next"] },
+        { "/tmr guild", L["your guildmates' cooldowns"] },
+        { "/tmr scan", L["read the open profession window"] },
+        { "/tmr options", L["open this window"] },
     })
 end
 
@@ -858,11 +859,11 @@ S = Kit.NewSettings({
         x = 10, margin = 12, fadeFrom = 0.7 },
     colors = C,
     pages = {
-        { key = "timers", label = "Timers", subtitle = "Every cooldown on every character.", build = build_timers,
+        { key = "timers", label = L["Timers"], subtitle = L["Every cooldown on every character."], build = build_timers,
             tick = function(page) if page.Tick then page.Tick() end end },
-        { key = "alerts", label = "Notifications", subtitle = "The notification panel, sound, chat messages and when the reminder shows.",
+        { key = "alerts", label = L["Notifications"], subtitle = L["The notification panel, sound, chat messages and when the reminder shows."],
             build = build_alerts },
-        { key = "look", label = "Look", subtitle = "How the reminder looks. The preview stays up while you edit.",
+        { key = "look", label = L["Look"], subtitle = L["How the reminder looks. The preview stays up while you edit."],
             build = build_look, pinned = { height = 104, build = build_dock },
             -- Keep the preview on screen while this page is open.
             shown = function()
@@ -879,11 +880,11 @@ S = Kit.NewSettings({
                 ns.previewMode = nil
                 ns.Update()
             end },
-        { key = "characters", label = "Characters", subtitle = "Alts, reagents across characters, and saved characters.",
+        { key = "characters", label = L["Characters"], subtitle = L["Alts, reagents across characters, and saved characters."],
             build = build_characters },
-        { key = "more", label = "Clicks and more", subtitle = "Clicks, the minimap button and commands.", build = build_more },
+        { key = "more", label = L["Clicks and more"], subtitle = L["Clicks, the minimap button and commands."], build = build_more },
     },
-    footer = { { "Test", 90, function() ns.Preview() end } },
+    footer = { { L["Test"], 90, function() ns.Preview() end } },
     -- The reminder and the panel sit above this window while it is open.
     onShow = function()
         ns.Popup_OverSettings(true)
@@ -914,7 +915,7 @@ end
 
 function ns.Settings_Open(key)
     if InCombatLockdown() then
-        ns.print("settings open after combat.")
+        ns.print(L["settings open after combat."])
         return
     end
     S:Open(key == "panel" and "alerts" or key)

@@ -3,7 +3,16 @@
 ## Notes: Shows a reminder when a transmute or other profession cooldown is ready.
 ## Author: rooster808
 ## Version: @project-version@
+## Notes-deDE: Zeigt eine Erinnerung, wenn eine Transmutation oder eine andere Berufsabklingzeit bereit ist.
+## Notes-frFR: Affiche un rappel quand une transmutation ou un autre temps de recharge de métier est prêt.
+## Notes-esES: Muestra un aviso cuando una transmutación u otro tiempo de reutilización de profesión está listo.
+## Notes-esMX: Muestra un aviso cuando una transmutación u otro tiempo de reutilización de profesión está listo.
 ## Category: Professions
+## Category-deDE: Berufe
+## Category-frFR: Métiers
+## Category-esES: Profesiones
+## Category-esMX: Profesiones
+## X-Localizations: enUS, deDE, frFR, esES, esMX
 ## X-Curse-Project-ID: 1822226
 ## IconTexture: Interface\AddOns\TransmuteReminder\media\icon
 ## SavedVariables: TransmuteReminderAccountDB
@@ -19,6 +28,11 @@ Libs\ForeverKit\Panel.lua
 Libs\ForeverKit\TextWindow.lua
 Libs\ForeverKit\Minimap.lua
 Locale.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
 Core.lua
 Track.lua
 Alerts.lua

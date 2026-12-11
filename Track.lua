@@ -6,6 +6,7 @@
 -- Nothing here reads the game while you are in combat.
 
 local _, ns = ...
+local L = ns.L
 local print_msg = ns.print
 local flag_key, is_secret, short_name = ns.flag_key, ns.is_secret, ns.short_name
 local DEDICATED_KEY = ns.DEDICATED_KEY
@@ -201,8 +202,8 @@ end
 local function status_line(it, now, withTime)
     local label = ns.short_label(it)
     if it.char then label = label .. " (" .. it.char .. ")" end
-    if it.ready then return label .. ": ready" end
-    local line = label .. ": ready in " .. ns.format_duration(it.expiry - now)
+    if it.ready then return L["%s: ready"]:format(label) end
+    local line = L["%s: ready in %s"]:format(label, ns.format_duration(it.expiry - now))
     if withTime then line = line .. " (" .. time_label(it.expiry) .. ")" end
     return line
 end
@@ -215,14 +216,14 @@ function ns.StatusLines()
     local own = ns.own_items()
     local alts = ns.alt_items()
     if #own == 0 and #alts == 0 then
-        return { "No cooldowns recorded yet. Open your profession windows (Alchemy, Tailoring) once on each crafter to start tracking." }
+        return { L["No cooldowns recorded yet. Open your profession windows (Alchemy, Tailoring) once on each crafter to start tracking."] }
     end
     for _, it in ipairs(own) do
         lines[#lines + 1] = status_line(it, now, true)
     end
     for i, it in ipairs(alts) do
         if i > 8 then
-            lines[#lines + 1] = string.format("...and %d more on other characters.", #alts - 8)
+            lines[#lines + 1] = L["...and %d more on other characters."]:format(#alts - 8)
             break
         end
         lines[#lines + 1] = status_line(it, now, false)
@@ -256,11 +257,11 @@ function ns.set_cooldown(key, name, expiry, source, extra, quiet)
     end
     local note = ""
     if s.debug then
-        note = " (" .. source .. ")"
+        note = " (" .. L[source] .. ")"
     elseif extra and extra.estimated then
-        note = " (estimated)"
+        note = " (" .. L["estimated"] .. ")"
     end
-    print_msg(string.format("next %s ready in %s%s.",
+    print_msg(L["next %s ready in %s%s."]:format(
         ns.short_label(e), ns.format_duration(expiry - GetServerTime()), note))
     if ns.Options_Refresh then ns.Options_Refresh() end
 end
@@ -447,7 +448,7 @@ local function after_cast(spellID)
         source = "using the last cooldown length seen"
     else
         duration = (s.hours or 36) * 3600
-        source = string.format("fallback of %s hours, game gave no cooldown", s.hours or 36)
+        source = L["fallback of %s hours, game gave no cooldown"]:format(s.hours or 36)
     end
     ns.set_cooldown(key, (old and old.name) or rec.name, GetServerTime() + duration, source, {
         icon = rec.icon,
@@ -533,7 +534,7 @@ function ns.check_items(announce, usedSpell)
             local e = me.cooldowns[key]
             local name = (info.custom and info.name)
                 or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID))
-                or info.name or ("item " .. itemID)
+                or info.name or L["item %d"]:format(itemID)
             local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
             local extra = { icon = icon, itemID = itemID, count = 1, long = info.long or nil,
                 custom = info.custom or nil }
@@ -603,7 +604,7 @@ local function track_long_spell(spellID, announce)
     local key = "s:" .. spellID
     local e = me.cooldowns[key]
     if announce or not e or math.abs(e.expiry - expiry) > TOLERANCE then
-        ns.set_cooldown(key, get_spell_name(spellID) or ("spell " .. spellID), expiry, "read from game",
+        ns.set_cooldown(key, get_spell_name(spellID) or L["spell %d"]:format(spellID), expiry, "read from game",
             { icon = get_spell_texture(spellID), spellID = spellID, count = 1, duration = duration, long = true },
             not announce)
     end
@@ -646,7 +647,7 @@ local function track_custom_spell(c, spellID, announce)
     local key = ns.custom_key(c)
     local e = me.cooldowns[key]
     if announce or not e or math.abs(e.expiry - expiry) > TOLERANCE then
-        ns.set_cooldown(key, c.name or get_spell_name(spellID) or ("spell " .. spellID), expiry, "read from game",
+        ns.set_cooldown(key, c.name or get_spell_name(spellID) or L["spell %d"]:format(spellID), expiry, "read from game",
             { icon = get_spell_texture(spellID), spellID = spellID, count = 1, duration = duration, custom = true },
             not announce)
     end
@@ -676,7 +677,7 @@ end
 -- true, or false and the reason.
 function ns.AddCustom(kind, text)
     local ids = ns.parse_ids(text)
-    if not ids then return false, "type one or more numbers, separated by commas." end
+    if not ids then return false, L["type one or more numbers, separated by commas."] end
     local name
     for _, id in ipairs(ids) do
         local found
@@ -684,10 +685,10 @@ function ns.AddCustom(kind, text)
             found = get_spell_name(id)
         else
             found = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
-                or (C_Item and C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(id) and ("item " .. id))
+                or (C_Item and C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(id) and L["item %d"]:format(id))
         end
         if type(found) ~= "string" or is_secret(found) then
-            return false, string.format("the game doesn't know %s %d.", kind, id)
+            return false, (kind == "spell" and L["the game doesn't know spell %d."] or L["the game doesn't know item %d."]):format(id)
         end
         name = name or found
     end
@@ -695,7 +696,7 @@ function ns.AddCustom(kind, text)
         for _, have in ipairs(c.ids) do
             for _, id in ipairs(ids) do
                 if c.kind == kind and have == id then
-                    return false, string.format("%s %d is already on the list.", kind, id)
+                    return false, (kind == "spell" and L["spell %d is already on the list."] or L["item %d is already on the list."]):format(id)
                 end
             end
         end
@@ -772,8 +773,8 @@ function ns.CleanupRecipes(manual)
         if ns.Options_Refresh then ns.Options_Refresh() end
     end
     if manual then
-        print_msg(removed > 0 and string.format("removed %d recipes from professions you dropped.", removed)
-            or "nothing to clean up on this character.")
+        print_msg(removed > 0 and L["removed %d recipes from professions you dropped."]:format(removed)
+            or L["nothing to clean up on this character."])
     end
     return removed
 end
@@ -781,7 +782,7 @@ end
 function ns.on_cast(spellID)
     local name = get_spell_name(spellID)
     if s.debug then
-        print_msg(string.format("cast: %s (%s)", tostring(name), tostring(spellID)))
+        print_msg(L["cast: %s (%s)"]:format(tostring(name), tostring(spellID)))
     end
     if ns.OnCraftCast then ns.OnCraftCast(spellID) end
     if s.dedicatedStudy and is_dedicated(spellID, name) then
@@ -884,9 +885,9 @@ function ns.OpenHint()
     for _, p in ipairs(ns.ProfessionStatus()) do
         if not p.item then names[#names + 1] = p.name end
     end
-    if #names == 0 then return "Open the window of a profession with cooldowns (Alchemy, Tailoring) once" end
-    if #names == 1 then return "Open your " .. names[1] .. " window once" end
-    return "Open your " .. table.concat(names, " and ") .. " windows once"
+    if #names == 0 then return L["Open the window of a profession with cooldowns (Alchemy, Tailoring) once"] end
+    if #names == 1 then return L["Open your %s window once"]:format(names[1]) end
+    return L["Open your %s windows once"]:format(table.concat(names, L[" and "]))
 end
 
 -- Opens a profession's window from the Timers page. Returns true if the game took it.
@@ -977,11 +978,11 @@ end
 function ns.scan(manual)
     if not s then return end
     if InCombatLockdown() then
-        if manual then print_msg("can't scan in combat.") end
+        if manual then print_msg(L["can't scan in combat."]) end
         return
     end
     if viewing_someone_else() then
-        if manual then print_msg("that is someone else's profession, so it was not scanned.") end
+        if manual then print_msg(L["that is someone else's profession, so it was not scanned."]) end
         return
     end
     if not manual and (GetTime() - last_scan) < AUTO_SCAN_THROTTLE then return end
@@ -1003,13 +1004,13 @@ function ns.scan(manual)
     if manual then
         if #results == 0 then
             if #ns.alt_items() > 0 then
-                print_msg("no profession cooldowns found on this character. /tmr alts lists your other characters.")
+                print_msg(L["no profession cooldowns found on this character. /tmr alts lists your other characters."])
             else
-                print_msg("no profession cooldowns found. Open the window of a profession with cooldowns (Alchemy, Tailoring) first.")
+                print_msg(L["no profession cooldowns found. Open the window of a profession with cooldowns (Alchemy, Tailoring) first."])
             end
             return
         end
-        print_msg(string.format("scan found %d recipes:", #results))
+        print_msg(L["scan found %d recipes:"]:format(#results))
         for _, r in ipairs(results) do
             if s.debug then
                 print_msg(string.format("  %s (%s): recipe cooldown=%s, spell cooldown=%s",
@@ -1019,7 +1020,7 @@ function ns.scan(manual)
                 if r.remaining then
                     suffix = " - " .. ns.format_duration(r.remaining)
                 elseif r.transmute then
-                    suffix = " - ready"
+                    suffix = " - " .. L["ready"]
                 end
                 print_msg("  " .. r.name .. suffix)
             end
@@ -1041,7 +1042,7 @@ function ns.scan(manual)
     ns.CleanupRecipes(false)
 
     if manual and not anyCooldown then
-        print_msg("nothing is on cooldown, or the game gave no readable cooldown.")
+        print_msg(L["nothing is on cooldown, or the game gave no readable cooldown."])
     end
     if ns.Options_Refresh then ns.Options_Refresh() end
 end
