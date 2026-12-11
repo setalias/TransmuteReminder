@@ -537,7 +537,7 @@ local function build_dock(frame)
     Kit.Tex(frame, C.row):SetAllPoints()
     local label = Kit.Text(frame, 10, C.gold)
     label:SetPoint("TOPLEFT", 8, -6)
-    label:SetText("PREVIEW")
+    label:SetText(L["Preview"]:upper())
     dock.hint = Kit.Text(frame, 11, C.dim)
     dock.hint:SetPoint("CENTER")
     dock.hint:SetText(L["Showing where the reminder really appears."])
@@ -895,6 +895,8 @@ S = Kit.NewSettings({
         ns.Panel_OverSettings(false)
     end,
     onError = function(text) ns.print(text) end,
+    version = Kit.Version("TransmuteReminder"),
+    suite = "TransmuteReminder",
 })
 ns.SettingsWindow = S
 
@@ -935,3 +937,7 @@ function ns.Settings_Toggle()
         ns.Settings_Open()
     end
 end
+
+-- The other Forever addons' settings windows offer this one at the foot of their menu.
+Kit.RegisterSuite({ key = "TransmuteReminder", title = "TransmuteReminder", icon = MEDIA .. "icon",
+    open = function() ns.Settings_Open() end, window = function() return S end })

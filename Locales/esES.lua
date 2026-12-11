@@ -382,4 +382,5 @@ ns.AddLocale("esES", {
 	["what's ready and what's next"] = "lo que está listo y lo siguiente",
 	["your guildmates' cooldowns"] = "reutilizaciones de tu hermandad",
 	["your timers and every command"] = "tus temporizadores y todos los comandos",
+	["Preview"] = "Vista previa",
 })

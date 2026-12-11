@@ -1167,6 +1167,26 @@ do
     ns.s.point = nil
 end
 
+-- the search looks through every page; searching from Look undocks the preview, a result opens its page
+do
+    ns.Settings_Open("look")
+    local S = ns.SettingsWindow
+    local f = popup()
+    check(rawget(f, "dock") == S.pages.look.pinned, "docked before the search")
+    local hits = S:Find("snooze length")
+    check(#hits == 1 and hits[1].key == "more", "Snooze length is found on Clicks and more")
+    S:Search("sound")
+    check(S.searching and rawget(f, "dock") == false, "the preview steps aside while the results show")
+    local alerts = false
+    for _, hit in ipairs(S.hits) do alerts = alerts or hit.key == "alerts" end
+    check(alerts, "Sound is found on Notifications")
+    local first = S.hits[1].key
+    S:Jump(first, S.hits[1].item)
+    check(not S.searching and S.current == first, "a result opens its page")
+    check(S.version == "dev", "the version sits at the foot of the menu")
+    ns.SettingsWindow:Close()
+end
+
 -- the window is drawn in TransmuteReminder's colors, and the kit keeps its own
 do
     local Kit = LibStub("ForeverKit-1")

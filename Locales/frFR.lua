@@ -382,4 +382,5 @@ ns.AddLocale("frFR", {
 	["what's ready and what's next"] = "ce qui est prêt et ce qui vient ensuite",
 	["your guildmates' cooldowns"] = "temps de recharge de votre guilde",
 	["your timers and every command"] = "vos minuteurs et toutes les commandes",
+	["Preview"] = "Aperçu",
 })
