@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.0
 
 - Now in German, French and Spanish. Every reminder, tooltip, chat line and settings page follows your game language. English stays the fallback.
 - Fixed: while a craft you started from the reminder is casting, the reminder says "Transmuting: Gold Bar". It used to go back to "Click to transmute".
