@@ -24,6 +24,9 @@ local SEND_GAP = 1           -- seconds between messages
 local HELLO_GAP = 60         -- answer a hello at most once a minute
 local FORGET_DAYS = 14       -- guildmates not heard from in this long are dropped
 local MAX_NAME = 60
+local MAX_OWNERS = 300       -- guildmates' characters kept per guild
+local MAX_COOLDOWNS = 40     -- cooldowns kept per character
+local MAX_AHEAD = 60 * 86400 -- a cooldown further out than this is not a cooldown
 
 local s, me, mykey
 local queue = {}
@@ -96,16 +99,33 @@ function ns.Guild_Changed(key)
     end
 end
 
+local function count(t)
+    local n = 0
+    for _ in pairs(t) do n = n + 1 end
+    return n
+end
+
+-- A message comes from another player's game, so nothing in it is trusted:
+-- names are cut and cleaned again, the class has to be a real one, the time
+-- has to be a believable cooldown, and the lists cannot grow without end.
 local function store(guild, owner, class, key, expiry, name)
     if ns.acct.chars[owner] then return end   -- one of yours: your own data is newer
+    local now = GetServerTime()
+    if expiry ~= expiry or expiry < now - FORGET_DAYS * 86400 or expiry > now + MAX_AHEAD then return end
+    if #owner > MAX_NAME or #key > MAX_NAME or owner:find("[\t|%c]") or key:find("[\t|%c]") then return end
     ns.acct.guild = ns.acct.guild or {}
     local g = ns.acct.guild[guild] or {}
     ns.acct.guild[guild] = g
-    local o = g[owner] or { cooldowns = {} }
-    g[owner] = o
-    o.class = class ~= "" and class or o.class
-    o.seen = GetServerTime()
-    o.cooldowns[key] = { name = name, expiry = expiry }
+    local o = g[owner]
+    if not o then
+        if count(g) >= MAX_OWNERS then return end
+        o = { cooldowns = {} }
+        g[owner] = o
+    end
+    if not o.cooldowns[key] and count(o.cooldowns) >= MAX_COOLDOWNS then return end
+    if class ~= "" and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class] then o.class = class end
+    o.seen = now
+    o.cooldowns[key] = { name = clean(name), expiry = math.floor(expiry) }
 end
 
 local function on_message(text, sender)
@@ -187,7 +207,7 @@ function ns.Guild_Print()
     end
     ns.print(L["guild cooldowns:"])
     for _, it in ipairs(list) do
-        print(string.format("  %s - %s: %s", it.char, it.name,
+        print(string.format("  %s - %s: %s", ns.escape_pipes(it.char), ns.escape_pipes(it.name),
             it.ready and "|cff33ff33" .. L["ready"] .. "|r" or ns.format_duration(it.expiry - GetServerTime())))
     end
 end
