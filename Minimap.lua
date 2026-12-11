@@ -135,10 +135,12 @@ end
 ---------------------------------------------------------------------------
 
 function TransmuteReminder_OnAddonCompartmentClick(_, button)
+    if not ns.acct then return end
     minimap_click(button)
 end
 
 function TransmuteReminder_OnAddonCompartmentEnter(_, menuButtonFrame)
+    if not ns.acct then return end
     GameTooltip:SetOwner(menuButtonFrame, "ANCHOR_LEFT")
     ns.FillTooltip(GameTooltip, "compartment")
     GameTooltip:Show()
