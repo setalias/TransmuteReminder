@@ -1282,6 +1282,7 @@ do
     -- Guild sync: off ignores messages; on stores guildmates, never your own characters.
     IsInGuild = function() return true end
     GetGuildInfo = function() return "Gold Club" end
+    RAID_CLASS_COLORS = RAID_CLASS_COLORS or { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
     strsplit = strsplit or function(sep, str)
         local out = {}
         for part in (str .. sep):gmatch("(.-)" .. sep) do out[#out + 1] = part end
@@ -1296,6 +1297,27 @@ do
     check(#g == 1 and g[1].char == "Bree" and g[1].class == "MAGE" and not g[1].ready, "guildmate's cooldown stored")
     ns.Guild_OnMessage(table.concat({ "C", ns.mykey, "", "g:111", "1", "x" }, "\t"), "Ayla")
     check(#ns.GuildItems() == 1, "your own characters are never stored from the guild")
+    -- nothing in a message is trusted
+    local function hostile(owner, class, key, expiry, name)
+        ns.Guild_OnMessage(table.concat({ "C", owner, class, key, tostring(expiry), name }, "\t"), "Mallory")
+    end
+    local soon = GetServerTime() + 3600
+    hostile("Mallory-Area 52", "MAGE", "g:1", GetServerTime() + 400 * 86400, "x")
+    hostile("Mallory-Area 52", "MAGE", "g:1", "nan", "x")
+    hostile("Mallory|Tx:0|t-Area 52", "MAGE", "g:1", soon, "x")
+    hostile(("M"):rep(200), "MAGE", "g:1", soon, "x")
+    check(#ns.GuildItems() == 1, "impossible times and broken names are dropped")
+    hostile("Mallory-Area 52", "NOTACLASS", "g:1", soon, "|TInterface\\Icons\\x:64|t" .. ("y"):rep(300))
+    g = ns.GuildItems()
+    local bad
+    for _, it in ipairs(g) do if it.char == "Mallory" then bad = it end end
+    check(bad and bad.class == nil and #bad.name <= 60 and not bad.name:find("|", 1, true),
+        "a made-up class is ignored and the name is cut and cleaned")
+    for i = 1, 100 do hostile("Mallory-Area 52", "MAGE", "g:" .. i, soon, "x") end
+    local n = 0
+    for _, it in ipairs(ns.GuildItems()) do if it.char == "Mallory" then n = n + 1 end end
+    check(n == 40, "one character cannot fill the list (" .. n .. ")")
+    ns.acct.guild["Gold Club"]["Mallory-Area 52"] = nil
     local sent = {}
     C_ChatInfo = C_ChatInfo or {}
     C_ChatInfo.SendAddonMessage = function(p, m, ch) sent[#sent + 1] = m end
