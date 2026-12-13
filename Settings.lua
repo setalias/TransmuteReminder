@@ -949,5 +949,5 @@ function ns.Settings_Toggle()
 end
 
 -- The other Forever addons' settings windows offer this one at the foot of their menu.
-Kit.RegisterSuite({ key = "TransmuteReminder", title = "TransmuteReminder", icon = MEDIA .. "icon",
+Kit.RegisterSuite({ key = "TransmuteReminder", title = "TransmuteReminder", icon = Kit.BadgeIcon("TransmuteReminder"),
     open = function() ns.Settings_Open() end, window = function() return S end })

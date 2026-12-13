@@ -2,7 +2,9 @@
 -- Compartment entry. Their tooltip is ns.FillTooltip in Popup.lua.
 
 local ADDON_NAME, ns = ...
-local LOGO_ICON = "Interface\\AddOns\\TransmuteReminder\\media\\icon"
+-- The family's lettered badge (TR), as in the compartment and the other addons' menus.
+local LOGO_ICON = LibStub("ForeverKit-1").BadgeIcon("TransmuteReminder")
+    or "Interface\\AddOns\\TransmuteReminder\\media\\icon"
 
 ---------------------------------------------------------------------------
 -- Minimap button

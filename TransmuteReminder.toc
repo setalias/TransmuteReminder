@@ -14,7 +14,7 @@
 ## Category-esMX: Profesiones
 ## X-Localizations: enUS, deDE, frFR, esES, esMX
 ## X-Curse-Project-ID: 1822226
-## IconTexture: Interface\AddOns\TransmuteReminder\media\icon
+## IconTexture: Interface\AddOns\TransmuteReminder\Libs\ForeverKit\media\badge_TR
 ## SavedVariables: TransmuteReminderAccountDB
 ## AddonCompartmentFunc: TransmuteReminder_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: TransmuteReminder_OnAddonCompartmentEnter
