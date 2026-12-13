@@ -462,6 +462,7 @@ function ns.Popup_Create()
         self:SetAlpha(1)
     end)
 
+    ns.Popup_CreateCastBar()
     f:Hide()
 end
 
@@ -664,6 +665,7 @@ function ns.Popup_Set(state)
         f.accent:Hide()
     end
     f.shine:SetHeight(height)
+    ns.Popup_PlaceCastBar(flat)
 
     local wasShown = f:IsShown()
     f:Show()
@@ -674,3 +676,128 @@ function ns.Popup_Set(state)
     if not wasShown and not f.hovered then schedule_dim() end
 end
 
+
+---------------------------------------------------------------------------
+-- Cast bar: a thin gold line along the bottom edge that fills while a craft
+-- started from the reminder is casting, so the click visibly did something.
+---------------------------------------------------------------------------
+local BAR_H = 2
+local GOLD = { 1, 0.82, 0.1 }
+local castbar
+
+-- The cast's start and end in milliseconds, from the game's cast info.
+-- Falls back to the spell's cast time if the cast info can't be read.
+local function cast_times(spellID)
+    local ok, _, _, _, startMS, endMS, isTrade = pcall(UnitCastingInfo, "player")
+    if ok and type(startMS) == "number" and type(endMS) == "number"
+        and not ns.is_secret(startMS) and not ns.is_secret(endMS) and endMS > startMS then
+        return startMS, endMS, isTrade
+    end
+    local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spellID)
+    local castMS = info and tonumber(info.castTime)
+    if castMS and castMS > 0 then
+        local now = GetTime() * 1000
+        return now, now + castMS, nil
+    end
+end
+
+local function bar_update(self)
+    local w = self:GetWidth()
+    if not w or w <= 0 then return end
+    local frac = (GetTime() * 1000 - self.startMS) / (self.endMS - self.startMS)
+    if frac < 0 then frac = 0 elseif frac > 1 then frac = 1 end
+    self.fill:SetWidth(math.max(0.01, w * frac))
+end
+
+local function bar_start(startMS, endMS)
+    castbar.fadeOut:Stop()
+    castbar.startMS, castbar.endMS = startMS, endMS
+    castbar.done = false
+    castbar:SetAlpha(1)
+    castbar.fill:SetWidth(0.01)
+    castbar:SetScript("OnUpdate", bar_update)
+    castbar:Show()
+end
+
+-- Ends the bar: filled and faded out on success, just faded on a cancel.
+local function bar_finish(success)
+    if not castbar:IsShown() or castbar.done then return end
+    castbar.done = true
+    castbar.spell = nil
+    castbar:SetScript("OnUpdate", nil)
+    if success then castbar.fill:SetWidth(math.max(0.01, castbar:GetWidth())) end
+    castbar.fadeOut:Play()
+end
+
+function ns.Popup_CreateCastBar()
+    castbar = CreateFrame("Frame", nil, f)
+    castbar:SetHeight(BAR_H)
+    castbar:SetFrameLevel(f:GetFrameLevel() + 3)
+
+    castbar.track = castbar:CreateTexture(nil, "BACKGROUND")
+    castbar.track:SetAllPoints()
+    castbar.track:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.12)
+
+    castbar.fill = castbar:CreateTexture(nil, "ARTWORK")
+    castbar.fill:SetPoint("TOPLEFT")
+    castbar.fill:SetPoint("BOTTOMLEFT")
+    castbar.fill:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.85)
+    castbar.fill:SetWidth(0.01)
+
+    -- A soft glint trailing the leading edge.
+    castbar.spark = castbar:CreateTexture(nil, "OVERLAY")
+    castbar.spark:SetTexture(FADE)
+    castbar.spark:SetTexCoord(1, 0, 0, 1)
+    castbar.spark:SetBlendMode("ADD")
+    castbar.spark:SetVertexColor(1, 0.95, 0.6, 0.9)
+    castbar.spark:SetSize(16, BAR_H)
+    castbar.spark:SetPoint("RIGHT", castbar.fill, "RIGHT")
+
+    castbar.fadeOut = castbar:CreateAnimationGroup()
+    local a = castbar.fadeOut:CreateAnimation("Alpha")
+    a:SetFromAlpha(1)
+    a:SetToAlpha(0)
+    a:SetStartDelay(0.25)
+    a:SetDuration(0.5)
+    castbar.fadeOut:SetScript("OnFinished", function() castbar:Hide() end)
+    castbar:Hide()
+
+    local watch = CreateFrame("Frame")
+    for _, ev in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_STOP",
+        "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
+        watch:RegisterUnitEvent(ev, "player")
+    end
+    watch:SetScript("OnEvent", function(_, event, _, _, spellID)
+        if spellID == nil or ns.is_secret(spellID) then return end
+        if event == "UNIT_SPELLCAST_START" then
+            -- Only a craft the reminder started.
+            if not ns.craftingNow then return end
+            local startMS, endMS, isTrade = cast_times(spellID)
+            if not startMS then return end
+            if spellID ~= ns.craftingNow and not isTrade then return end
+            castbar.spell = spellID
+            bar_start(startMS, endMS)
+        elseif spellID ~= castbar.spell then
+            return
+        elseif event == "UNIT_SPELLCAST_DELAYED" then
+            local startMS, endMS = cast_times(spellID)
+            if startMS then castbar.startMS, castbar.endMS = startMS, endMS end
+        elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+            bar_finish(true)
+        elseif event == "UNIT_SPELLCAST_STOP" then
+            -- STOP also comes with a finished cast: count it done if the bar ran out.
+            bar_finish(GetTime() * 1000 >= (castbar.endMS or 0) - 150)
+        else
+            bar_finish(false)
+        end
+    end)
+end
+
+-- Lays the bar inside the border along the bottom, as wide as the reminder.
+function ns.Popup_PlaceCastBar(flat)
+    if not castbar then return end
+    local inset = flat and 1 or 4
+    castbar:ClearAllPoints()
+    castbar:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", inset, inset)
+    castbar:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -inset, inset)
+end
