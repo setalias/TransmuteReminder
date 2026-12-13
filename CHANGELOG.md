@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Icon repainted: bigger, bolder gold letters over Alliance blue and Horde red, so it is easier to spot among your minimap buttons.
+- New icon: painted art (a flask and an hourglass) replaces the lettered badge on the minimap button, in the AddOns list and in the settings menu.
 
 ## 2.5.1
 
