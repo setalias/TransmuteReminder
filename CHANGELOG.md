@@ -1,9 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Icon repainted: bolder letters, a thicker gold ring and a color of its own (purple), so it is easier to spot among your minimap buttons.
-
 ## 2.5.1
 
 - A thin gold bar along the bottom of the reminder fills while a transmute or craft you started from it is casting, so you can see it has begun.
