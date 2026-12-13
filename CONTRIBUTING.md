@@ -54,3 +54,18 @@ Each release:
 1. Add a section for the new version at the top of `CHANGELOG.md`.
 2. On GitHub, draft a new release with a new tag such as `v1.0.1`, titled `TransmuteReminder v1.0.1`, and publish it. Creating the tag starts the workflow. Pushing a tag from the command line works too.
 3. Check the Release run's log for the CurseForge upload.
+
+## Commit authorship
+
+Every commit is authored and committed as Sandy Lee, with the GitHub noreply email that the existing commits in this repository use (`git log -1 --format='%an <%ae>'`). Set it before committing:
+
+```
+git config user.name "Sandy Lee"
+git config user.email "$(git log -1 --format=%ae)"
+```
+
+Claude never appears as a commit author or committer. When Claude helped, it is credited only with a trailer at the end of the commit message:
+
+```
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
