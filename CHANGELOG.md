@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Settings: the buttons for your other Forever addons at the foot of the menu now show each one's initials (BN, PYB, PP, TR) in gold over its art, so you can tell them apart.
+
 ## 2.5.0
 
 - Settings: a search box finds any setting on any page, a long page lists its sections in the menu, and the scroll thumb can be dragged. Your other Forever addons' settings are one click away at the foot of the menu.
