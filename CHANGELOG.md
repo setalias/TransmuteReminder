@@ -3,7 +3,6 @@
 ## 2.5.1
 
 - A thin gold bar along the bottom of the reminder fills while a transmute or craft you started from it is casting, so you can see it has begun.
-
 - New icon: a dark round badge with the addon's initials in gold (BN, PYB, PP, TR). It is the minimap button, the AddOns list and compartment icon, and the button for each addon at the foot of the settings menu, so you can tell them apart without hovering.
 
 ## 2.5.0
