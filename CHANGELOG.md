@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.3
 
 - Fixed: after a transmute, a cooldown could show as about 50 days away (for example "Arcanite ready in 50d 0h") when it really had hours left. The game sometimes reports a cooldown's start time wrapped around, and TransmuteReminder now corrects it.
 - The addon no longer prints chat lines on its own. Starting a transmute no longer prints "next ... ready in", and clicking a reminder you lack reagents for no longer repeats "missing reagents" in chat: the reminder already shows what is missing in red. Chat only answers commands you type, like /tmr scan.
