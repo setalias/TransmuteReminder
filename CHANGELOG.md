@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.2
 
 - New icon: painted art (a flask and an hourglass) replaces the lettered badge on the minimap button, in the AddOns list and in the settings menu.
 
