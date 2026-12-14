@@ -98,7 +98,14 @@ check(not popup().__shown, "hidden after casting the ready transmute")
 check(math.abs(ns.me.cooldowns["g:222"].expiry - (M.now() + 3598)) < 5, "Iron to Gold expiry updated")
 check(math.abs(ns.me.cooldowns["g:111"].expiry - arcExpiry) < 30, "Arcanite expiry untouched by Iron to Gold cast")
 check(ns.me.cooldowns["g:111"].count == 3, "Arcanite group intact")
-check(printed("next Iron to Gold ready in 59m."), "clean cast message")
+check(not printed("next Iron to Gold"), "no chat line after a cast")
+
+-- a cooldown whose start comes back wrapped (about 49.7 days ahead) is read right
+M.spellCooldowns[111] = { GetTime() - 3605 + 2 ^ 32 / 1000, 130000 }
+M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 222)
+M.advance(2); M.runTimers()
+check(math.abs(ns.me.cooldowns["g:111"].expiry - arcExpiry) < 30, "wrapped cooldown start unwrapped")
+M.spellCooldowns[111] = { GetTime() - 3609, 130000 }
 check(ns.me.recipes[222].duration == 3600, "duration remembered")
 
 -- ===== Fallback uses the remembered duration =====
@@ -108,7 +115,7 @@ M.printed = {}
 M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 222)
 M.advance(2); M.runTimers()
 check(math.abs(ns.me.cooldowns["g:222"].expiry - (M.now() - 2 + 3600)) < 5, "fallback uses last seen 1h duration")
-check(printed("(estimated)"), "estimate is labeled")
+check(#M.printed == 0, "fallback estimate prints nothing")
 check(ns.me.cooldowns["g:111"] ~= nil, "Arcanite group survives a fallback cast")
 
 -- unknown first-time transmute with no data uses the hours setting
@@ -188,7 +195,7 @@ check(popup().sub.__text:find("Missing: Item12363 (0/1)", 1, true), "missing rea
 M.opened = nil; M.crafted = {}; M.printed = {}
 M.fire(ns, "TRADE_SKILL_SHOW")
 try("click with missing reagents", shiftclick)
-check(#M.crafted == 0 and M.opened == 111 and printed("missing reagents"), "no craft without reagents")
+check(#M.crafted == 0 and M.opened == 111 and not printed("missing reagents"), "no craft without reagents, no chat line")
 M.fire(ns, "TRADE_SKILL_CLOSE")
 M.bags = { [12359] = 1, [12363] = 1, [7080] = 1 }
 
@@ -694,7 +701,7 @@ M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 19566)
 M.advance(2); M.runTimers()
 local salt = ns.me.cooldowns["i:15846"]
 check(salt and math.abs(salt.expiry - (M.now() - 2 + 259200)) < 5, "Salt Shaker cooldown read from the item")
-check(printed("next Item15846 ready in 2d 23h"), "Salt Shaker cast announced")
+check(#M.printed == 0, "Salt Shaker cast prints nothing")
 -- it survives a profession scan (not a recipe)
 scan({ [222] = 600 })
 check(ns.me.cooldowns["i:15846"] ~= nil, "item cooldown kept through a scan")

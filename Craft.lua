@@ -235,7 +235,7 @@ function ns.Craft(item)
     if not info then return false end
 
     if info.missing then
-        ns.print(L["missing reagents for %s: %s."]:format(info.name, missing_text(info.missing)))
+        -- The reminder already says "Missing: ..." in red, so no chat line.
         open_recipe(info.id)
         return true
     end

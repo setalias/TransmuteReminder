@@ -255,14 +255,12 @@ function ns.set_cooldown(key, name, expiry, source, extra, quiet)
         if ns.Options_Refresh then ns.Options_Refresh() end
         return
     end
-    local note = ""
+    -- No chat line for a new cooldown: the reminder, panel and /tmr show it.
+    -- Debug mode still says where the time came from.
     if s.debug then
-        note = " (" .. L[source] .. ")"
-    elseif extra and extra.estimated then
-        note = " (" .. L["estimated"] .. ")"
+        print_msg(L["next %s ready in %s%s."]:format(ns.short_label(e),
+            ns.format_duration(expiry - GetServerTime()), " (" .. L[source] .. ")"))
     end
-    print_msg(L["next %s ready in %s%s."]:format(
-        ns.short_label(e), ns.format_duration(expiry - GetServerTime()), note))
     if ns.Options_Refresh then ns.Options_Refresh() end
 end
 
@@ -291,6 +289,23 @@ end
 -- Reading cooldowns from the game (never in combat)
 ---------------------------------------------------------------------------
 
+-- The game keeps cooldown starts in 32-bit milliseconds, so a cooldown that
+-- began before the PC's timer wrapped comes back with a start about 49.7 days
+-- in the future ("next Arcanite ready in 50d 0h"). Take the wrap back out.
+local WRAP = 2 ^ 32 / 1000
+local function unwrap_start(start)
+    if start > GetTime() + 86400 then start = start - WRAP end
+    return start
+end
+
+-- Seconds left from a start and a duration, or nil when it is over or makes
+-- no sense (more left than the whole cooldown).
+local function time_left(start, duration)
+    local remaining = (unwrap_start(start) + duration) - GetTime()
+    if remaining <= 0 or remaining > duration + 60 then return nil end
+    return remaining
+end
+
 -- Returns an expiry timestamp (server time) and the full duration from a
 -- spell's cooldown, or nil.
 local function read_expiry(spellID)
@@ -299,8 +314,8 @@ local function read_expiry(spellID)
     if not start or not duration then return nil end
     if is_secret(start) or is_secret(duration) then return nil end
     if duration < MIN_REAL_COOLDOWN or start <= 0 then return nil end
-    local remaining = (start + duration) - GetTime()
-    if remaining <= 0 then return nil end
+    local remaining = time_left(start, duration)
+    if not remaining then return nil end
     return GetServerTime() + remaining, duration
 end
 
@@ -479,8 +494,8 @@ local function item_cooldown(itemID)
     if not ok or type(start) ~= "number" or type(duration) ~= "number" then return nil end
     if is_secret(start) or is_secret(duration) then return nil end
     if duration < MIN_REAL_COOLDOWN or start <= 0 then return nil end
-    local remaining = (start + duration) - GetTime()
-    if remaining <= 0 then return nil end
+    local remaining = time_left(start, duration)
+    if not remaining then return nil end
     return remaining, duration
 end
 
