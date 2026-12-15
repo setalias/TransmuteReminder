@@ -167,7 +167,8 @@ check(M.opened == 111 and #M.crafted == 0 and popup().__shown, "left-click opens
 M.opened = nil
 try("shift click opens", shiftclick)
 check(M.opened == 111 and #M.crafted == 0, "first shift-click opens the recipe without crafting")
-check(popup().__shown and popup().sub.__text:find("Click again to start the transmute", 1, true), "box asks for a second click")
+check(popup().__shown and popup().main.__text == "Click again to transmute", "title asks for a second click: " .. tostring(popup().main.__text))
+check(popup().sub.__text:find(ns.CraftInfo(ns.lastState.own[1]).name, 1, true), "and the line under it names what it makes")
 -- window opens; second shift-click crafts
 M.fire(ns, "TRADE_SKILL_SHOW")
 try("shift click crafts", shiftclick)

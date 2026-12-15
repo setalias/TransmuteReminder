@@ -123,7 +123,7 @@ end
 
 -- The line for the second click of a craft, after the first opened the window.
 function ns.CraftAgainText(craft)
-    return craft.transmute and L["Click again to start the transmute"] or L["Click again to start crafting"]
+    return craft.transmute and L["Click again to transmute"] or L["Click again to craft"]
 end
 
 -- What a plain left-click on the reminder does for this cooldown: "open" the
@@ -481,7 +481,13 @@ function ns.Popup_Set(state)
     local craft = state.own[1] and ns.CraftInfo(state.own[1]) or nil
     -- While one of them casts, the title says what is being made.
     local castTitle = not state.preview and ns.CastTitle(state.own)
-    if castTitle then mainText = castTitle end
+    if castTitle then
+        mainText = castTitle
+    elseif craft and craft.awaiting and not craft.missing then
+        -- Second step: the title asks for the click, the line under it names
+        -- what it makes.
+        mainText = ns.CraftAgainText(craft)
+    end
 
     -- Lines under the main text: what a click crafts, the other ready
     -- cooldowns, then alts. Each line is escaped on its own so the craft line
@@ -496,7 +502,7 @@ function ns.Popup_Set(state)
         elseif craft.awaiting then
             -- Step two reads as a new step, in gold: the first click opened
             -- the window, this one starts the craft.
-            parts[#parts + 1] = "|cffffd24d" .. ns.CraftAgainText(craft) .. "|r"
+            parts[#parts + 1] = "|cffffd24d" .. name .. "|r"
         else
             local fmt = craft.transmute and L["Click to transmute: %s"] or L["Click to craft: %s"]
             parts[#parts + 1] = "|cff66ff66" .. fmt:format(name) .. "|r"
