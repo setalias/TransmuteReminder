@@ -28,6 +28,13 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
 
     if cmd == "test" then
         ns.Preview()
+    elseif cmd == "show" then
+        -- Brings back every reminder you dismissed or snoozed.
+        wipe(ns.acct.dismissed)
+        if ns.acct.altSnoozed then wipe(ns.acct.altSnoozed) end
+        ns.snoozeUntil, ns.acct.snoozeUntil, ns.acct.snoozeChar = nil, nil, nil
+        ns.Update()
+        print_msg(L["dismissed and snoozed reminders are back."])
     elseif cmd == "options" or cmd == "config" then
         if ns.OpenOptions then ns.OpenOptions() end
     elseif cmd == "welcome" then
@@ -135,7 +142,7 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         end
     else
         ns.PrintStatus()
-        print_msg(L["commands: /tmr options, test, scan, whatsnext, summary, guild, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]"])
+        print_msg(L["commands: /tmr options, test, show, scan, whatsnext, summary, guild, reset, clear, lock, unlock, minimap, message <text>, scale <n>, hours <n>, alts, forget <name>, debug [on|off]"])
     end
 end
 

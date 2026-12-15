@@ -39,6 +39,7 @@ Settings: right-click the minimap button, or type `/tmr options`.
 *   `/tmr` shows every tracked cooldown, including your other characters
 *   `/tmr options` opens the settings window
 *   `/tmr test` previews the reminder
+*   `/tmr show` brings back reminders you dismissed or snoozed
 *   `/tmr summary` shows what's ready and what's next
 *   `/tmr scan` lists each transmute with its time left
 *   `/tmr whatsnext` shows the next cooldown to finish
