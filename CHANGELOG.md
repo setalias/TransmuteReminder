@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.4
 
 - While a transmute or craft casts, the reminder's title says what is being made ("Transmuting: Gold Bar", "Crafting: Refined Deeprock Salt") instead of "Check transmutes". This works however you start it: from the reminder, the profession window or a bag item like the Salt Shaker.
 - After the first click opens the recipe, the reminder's title says "Click again to transmute" (or "Click again to craft"), with what it makes in gold underneath.
