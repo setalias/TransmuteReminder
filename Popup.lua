@@ -479,6 +479,9 @@ function ns.Popup_Set(state)
     local named = primary and not primary.transmute
     local mainText = ns.title_for(primary)
     local craft = state.own[1] and ns.CraftInfo(state.own[1]) or nil
+    -- While one of them casts, the title says what is being made.
+    local castTitle = not state.preview and ns.CastTitle(state.own)
+    if castTitle then mainText = castTitle end
 
     -- Lines under the main text: what a click crafts, the other ready
     -- cooldowns, then alts. Each line is escaped on its own so the craft line
@@ -488,9 +491,8 @@ function ns.Popup_Set(state)
         local name = ns.escape_pipes(craft.name)
         if craft.missing then
             parts[#parts + 1] = "|cffff6666" .. L["Missing: %s"]:format(ns.escape_pipes(ns.missing_text(craft.missing))) .. "|r"
-        elseif craft.casting then
-            local fmt = craft.transmute and L["Transmuting: %s"] or L["Crafting: %s"]
-            parts[#parts + 1] = "|cffffd24d" .. fmt:format(name) .. "|r"
+        elseif craft.casting then   -- luacheck: ignore 542
+            -- the title already says "Transmuting: Gold Bar"
         elseif craft.awaiting then
             -- Step two reads as a new step, in gold: the first click opened
             -- the window, this one starts the craft.

@@ -68,6 +68,7 @@ ns.AddLocale("frFR", {
 	["Chat messages"] = "Messages de discussion",
 	["Check %s"] = "Vérifier %s",
 	["Check reagents across characters"] = "Vérifier les composants entre personnages",
+	["Casting: %s"] = "Incantation : %s",
 	["Check transmutes"] = "Vérifier les transmutations",
 	["Checked at login. Useful after deleting characters."] = "Vérifié à la connexion. Utile après avoir supprimé des personnages.",
 	["Classic Gold"] = "Or classique",

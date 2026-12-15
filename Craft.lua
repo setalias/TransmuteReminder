@@ -218,15 +218,89 @@ local function set_crafting(id)
     end)
 end
 
-local castWatch = CreateFrame("Frame")
-castWatch:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
-castWatch:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
-castWatch:SetScript("OnEvent", function(_, _, _, _, spellID)
-    if ns.craftingNow and spellID == ns.craftingNow then
+
+-- Any cast of a tracked cooldown, however it was started (the reminder, the
+-- profession window, a bag item like the Salt Shaker): the reminder's title
+-- says what is being made while it casts. ns.castingNow = { spell, key }.
+-- A cast that goes through keeps it until the cooldown is read (that takes
+-- the reminder away) or CRAFT_WAIT seconds pass.
+ns.castingNow = nil
+local castToken = 0
+
+-- The cooldown key a spell belongs to on this character, or nil.
+local function key_for_spell(spellID)
+    local rec = me().recipes[spellID]
+    if rec and rec.group then return rec.group end
+    for key, e in pairs(me().cooldowns) do
+        if e.spellID == spellID or e.recipeID == spellID then return key end
+        if e.itemID and ns.item_spell and ns.item_spell(e.itemID) == spellID then return key end
+    end
+end
+
+local function set_casting(cast)
+    castToken = castToken + 1
+    ns.castingNow = cast
+    ns.Update()
+end
+
+local castAny = CreateFrame("Frame")
+for _, ev in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED",
+    "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
+    castAny:RegisterUnitEvent(ev, "player")
+end
+castAny:SetScript("OnEvent", function(_, event, _, _, spellID)
+    if type(spellID) ~= "number" or (ns.is_secret and ns.is_secret(spellID)) then return end
+    if (event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED")
+        and ns.craftingNow and spellID == ns.craftingNow then
         set_crafting(nil)
         ns.Update()
     end
+    local cast = ns.castingNow
+    if event == "UNIT_SPELLCAST_START" then
+        if InCombatLockdown() or not ns.s then return end
+        local key = key_for_spell(spellID)
+        if key then set_casting({ spell = spellID, key = key }) end
+    elseif not cast or cast.spell ~= spellID then
+        return
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        cast.done = true
+        local token = castToken
+        C_Timer.After(CRAFT_WAIT, function()
+            if token == castToken then set_casting(nil) end
+        end)
+    elseif event == "UNIT_SPELLCAST_STOP" then
+        -- STOP also comes with a cast that went through, sometimes before
+        -- SUCCEEDED: give SUCCEEDED a moment to arrive.
+        local token = castToken
+        C_Timer.After(0.5, function()
+            if token == castToken and ns.castingNow and not ns.castingNow.done then set_casting(nil) end
+        end)
+    else
+        set_casting(nil)
+    end
 end)
+
+-- The reminder's title while one of its cooldowns is being cast, or nil:
+-- "Transmuting: Gold Bar", "Crafting: Refined Deeprock Salt", "Casting: X".
+function ns.CastTitle(own)
+    for _, item in ipairs(own or {}) do
+        local craft = ns.CraftInfo(item)
+        if craft and craft.casting then
+            return (craft.transmute and L["Transmuting: %s"] or L["Crafting: %s"]):format(craft.name)
+        end
+        local cast = ns.castingNow
+        if cast and cast.key == item.key then
+            local rec = me().recipes[cast.spell]
+            if rec then
+                local name = ns.RecipeDisplay(cast.spell)
+                return (item.transmute and L["Transmuting: %s"] or L["Crafting: %s"]):format(name)
+            end
+            local name = (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(cast.spell))
+                or (GetSpellInfo and GetSpellInfo(cast.spell)) or item.name
+            return (item.itemID and L["Crafting: %s"] or L["Casting: %s"]):format(name)
+        end
+    end
+end
 
 -- Left-click on the reminder. Returns true if it handled the click.
 function ns.Craft(item)

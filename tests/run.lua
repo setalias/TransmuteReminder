@@ -172,9 +172,10 @@ check(popup().__shown and popup().sub.__text:find("Click again to start the tran
 M.fire(ns, "TRADE_SKILL_SHOW")
 try("shift click crafts", shiftclick)
 check(M.crafted[1] == 111, "second click crafts Arcanite")
-check(popup().sub.__text:find("Transmuting: ", 1, true), "while it casts the box says so: " .. tostring(popup().sub.__text))
+check(popup().main.__text:find("Transmuting: ", 1, true), "while it casts the title says so: " .. tostring(popup().main.__text))
+check(not popup().sub.__text:find("Transmuting: ", 1, true), "and the line under it does not repeat it")
 M.fire(ns, "UNIT_SPELLCAST_INTERRUPTED", "player", "cast", 111)
-check(not popup().sub.__text:find("Transmuting: ", 1, true), "an interrupted cast puts the click line back")
+check(not popup().main.__text:find("Transmuting: ", 1, true), "an interrupted cast puts the title back")
 -- the cast lands: window we opened closes, cooldown moves on
 M.spellCooldowns = { [111] = { GetTime(), 130000 }, [777] = { GetTime(), 130000 } }
 M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 111)
@@ -712,6 +713,13 @@ M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 19566)
 M.advance(2); M.runTimers()
 salt = ns.me.cooldowns["i:15846"]
 check(salt and math.abs(salt.expiry - (M.now() - 2 + 72 * 3600)) < 5, "known item length when the game gives none")
+-- using it once it is ready: the title says what is being made
+M.advance(72 * 3600 + 10); M.runTimers(); ns.Update()
+M.spells[19566] = "Refined Deeprock Salt"
+M.fire(ns, "UNIT_SPELLCAST_START", "player", "cast", 19566)
+check(popup().main.__text == "Crafting: Refined Deeprock Salt", "Salt Shaker cast in the title: " .. tostring(popup().main.__text))
+M.fire(ns, "UNIT_SPELLCAST_FAILED", "player", "cast", 19566)
+check(popup().main.__text ~= "Crafting: Refined Deeprock Salt", "failed cast puts the title back")
 -- not owned: nothing tracked at login
 M.bags = {}
 ns.me.cooldowns["i:15846"] = nil

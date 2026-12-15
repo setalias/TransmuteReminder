@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- While a transmute or craft casts, the reminder's title says what is being made ("Transmuting: Gold Bar", "Crafting: Refined Deeprock Salt") instead of "Check transmutes". This works however you start it: from the reminder, the profession window or a bag item like the Salt Shaker.
+
 ## 2.5.3
 
 - Fixed: after a transmute, a cooldown could show as about 50 days away (for example "Arcanite ready in 50d 0h") when it really had hours left. The game sometimes reports a cooldown's start time wrapped around, and TransmuteReminder now corrects it.

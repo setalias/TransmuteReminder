@@ -514,6 +514,7 @@ local function item_spell(itemID)
     if ok and type(spellID) == "number" then return spellID end
     return nil
 end
+ns.item_spell = item_spell
 
 -- Every item to read: { [itemID] = { key, name, hours, long } }. The known
 -- list, long cooldowns found in your bags (while that option is on) and your
