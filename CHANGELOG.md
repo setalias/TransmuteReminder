@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0
+
+### Changed
+- Settings window: the header now runs across the whole window with the banner at its left, each page's title sits over its settings, and the open page and the checkboxes are gold.
+- The other addons in the family (BagsNasty, PackYerBags, FullSend, GoFish, PermanentPet, PanicProtocol) now share this window's look and colors.
+
 ## 2.5.4
 
 - While a transmute or craft casts, the reminder's title says what is being made ("Transmuting: Gold Bar", "Crafting: Refined Deeprock Salt") instead of "Check transmutes". This works however you start it: from the reminder, the profession window or a bag item like the Salt Shaker.

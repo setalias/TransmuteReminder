@@ -1,15 +1,16 @@
--- ForeverKit settings window: a left column (logo on top, nav under it) and a right side with a
--- page header (title and subtitle of the page showing), the page and a footer, drawn
+-- ForeverKit settings window: a full-width header (the addon's painted banner at the left, the game
+-- showing through at the far left, solid to the right), under it a left column (nav) and a right side with the
+-- page's title and subtitle, the page and a footer, drawn
 -- with flat textures (check mark, chevron, close X, slider dot and fade in the kit's media).
 --
 --   local S = Kit.NewSettings({
 --     name = "MyAddonSettings",           -- global frame name (Escape closes it)
 --     db = function() return db end,      -- where size, spot and last page are saved
---     header = { texture = path, width = 512, height = 128 } or { text = "MyAddon" }, -- fitted to the left column
---                                         -- header.fadeFrom: logo background opacity at the left edge (0.2)
+--     header = { texture = path, width = 512, height = 128 } or { text = "MyAddon" }, -- as tall as the header
+--                                         -- header.fadeFrom: header opacity at the left edge (0.7)
 --     pages = { { group = "Label", power = { get, set } }, { key, label, subtitle, build, db }, ... },
 --     footer = { { "Label", width, onClick, group = groupDef }, ... },  -- off with its group
---     headerHeight = 92,                  -- optional
+--     headerHeight = 96,                  -- optional
 --     onError = fn(text),                 -- a page that fails to build
 --     colors = { bg = {r,g,b,a}, ... },   -- optional: this window's own palette (see BASE below)
 --     onShow = fn(), onHide = fn(),       -- optional: the window opened / closed
@@ -47,6 +48,14 @@
 -- The family. Kit.RegisterSuite({ key, title, icon, open = fn(), window = fn() -> window }) names
 -- an addon's settings window. Every kit window shows the other registered addons as small icons
 -- at the foot of its left column; a click opens that addon's window in the same spot.
+--
+-- One menu for several addons. An entry may also name host = "OtherAddon", pages = { group def,
+-- page defs... } (or a function returning them) and db = fn() -> its saved settings. While the
+-- host addon is running, the host's window lists those pages under the guest's own heading (with
+-- its power button), and the guest opens the host's window instead of its own:
+--   if Kit.OpenHosted("MyAddon", pageKey) then return end   -- else open my own window
+--   Kit.ToggleHosted("MyAddon")  Kit.HostOf("MyAddon") -> the host's window, or nil
+-- In such a window each heading is a menu item of its own: a click opens it and folds the others.
 
 local _, ns = ...
 local Kit = ns.ForeverKitLoading
@@ -56,27 +65,38 @@ end
 
 local W, H = 780, 600
 local MIN_W, MIN_H, MAX_W, MAX_H = 660, 500, 1200, 900
-local HEADER_H, NAV_W, FOOTER_H = 92, 220, 46 -- HEADER_H: the default; opts.headerHeight changes it
+local HEADER_H, NAV_W, FOOTER_H = 96, 220, 46 -- HEADER_H: the default; opts.headerHeight changes it
 local ROW_H, PAD = 30, 20
+local TITLE_H = 42 -- the page's title strip, over the page
 local SEARCH_H, FOOT_H, OUTLINE_H = 44, 32, 20 -- the search box strip, the nav's foot, a section entry
 local SUITE_SIZE, REST = 24, 0.8 -- a switcher button in the nav's foot; how bright it sits until hovered
 local MAX_HITS = 60
+local POWER_ICON, POWER_BOX = 14, 30 -- a heading's power button: the icon drawn, and the square that takes the click
+local HEAD_ICON = 16 -- an addon's icon beside its heading, in a window that lists several addons
 -- Font sizes, close to EllesmereUI's scale (sandy 2026-12-06: ours read too large).
-local F = { title = 20, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
+local F = { title = 18, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
 
--- Colors: dark leather, gold trim, toxic green accent.
-local BASE = {
-	bg = { 0.075, 0.058, 0.043, 0.97 },
-	panel = { 0.11, 0.085, 0.06, 1 },
-	box = { 0.04, 0.03, 0.02, 1 },
-	row = { 1, 0.9, 0.7, 0.035 },
-	line = { 1, 0.9, 0.7, 0.08 },
-	border = { 0.36, 0.28, 0.18, 1 },
-	gold = { 0.95, 0.76, 0.35, 1 },
+-- Colors: night violet and gold, the palette TransmuteReminder's window was first drawn in (sandy
+-- 2026-12-16: every addon's window looks like that one). Cool and nearly black, so the painted
+-- banners and the gold stand out. accent is each addon's to use for its own marks; the kit's own
+-- controls are gold.
+-- The table an older copy of the kit made is kept and refilled: an addon that loaded before this
+-- copy already holds it ("local C = Kit.COLORS"), and its windows change with everyone else's.
+local BASE = type(Kit.COLORS) == "table" and Kit.COLORS or {}
+for name, color in pairs({
+	bg = { 0.067, 0.055, 0.094, 0.97 },
+	panel = { 0.098, 0.082, 0.137, 1 },
+	box = { 0.04, 0.03, 0.06, 1 },
+	row = { 1, 1, 1, 0.03 },
+	line = { 1, 1, 1, 0.08 },
+	border = { 0.32, 0.27, 0.40, 1 },
+	gold = { 1, 0.80, 0.30, 1 },
 	accent = { 0.36, 0.62, 0.30, 1 },
-	text = { 0.93, 0.90, 0.85, 1 },
-	dim = { 0.62, 0.57, 0.50, 1 },
-}
+	text = { 0.92, 0.90, 0.95, 1 },
+	dim = { 0.60, 0.57, 0.66, 1 },
+}) do
+	BASE[name] = color
+end
 Kit.COLORS = BASE
 
 -- The palette in use. A window may bring its own (opts.colors); it is the theme while that
@@ -115,6 +135,22 @@ local function Fade(parent, color, layer)
 	t:SetVertexColor(color[1], color[2], color[3], color[4] or 1)
 	return t
 end
+
+-- A texture that runs from one color to another: dir "HORIZONTAL" (from on the left) or
+-- "VERTICAL" (from at the bottom). A client without gradients gets the stronger color, flat.
+local function Gradient(parent, dir, from, to, layer, sub)
+	local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub)
+	if t.SetGradient and _G.CreateColor then
+		t:SetColorTexture(1, 1, 1, 1)
+		t:SetGradient(dir, _G.CreateColor(from[1], from[2], from[3], from[4] or 1),
+			_G.CreateColor(to[1], to[2], to[3], to[4] or 1))
+	else
+		local c = (from[4] or 1) >= (to[4] or 1) and from or to
+		t:SetColorTexture(c[1], c[2], c[3], (c[4] or 1) * 0.5)
+	end
+	return t
+end
+Kit.Gradient = Gradient
 
 -- A 1px outline drawn with four textures. Returns a function that recolors it.
 local function Outline(f, color)
@@ -235,15 +271,22 @@ local function FlatButton(parent, label, width, onClick)
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(width, 26)
 	Tex(b, C.panel):SetAllPoints()
+	Gradient(b, "VERTICAL", { 0, 0, 0, 0.35 }, { 1, 1, 1, 0.04 }, "BACKGROUND", 1):SetAllPoints()
 	local paint = Outline(b, C.border)
 	b.label = Text(b, F.button, C.text)
 	b.label:SetPoint("CENTER")
 	b.label:SetText(label)
 	b:SetScript("OnEnter", function()
 		paint(C.gold)
+		if not b.keepLabel then
+			b.label:SetTextColor(C.gold[1], C.gold[2], C.gold[3], 1)
+		end
 	end)
 	b:SetScript("OnLeave", function()
 		paint(C.border)
+		if not b.keepLabel then
+			b.label:SetTextColor(C.text[1], C.text[2], C.text[3], 1)
+		end
 	end)
 	b:SetScript("OnClick", onClick)
 	return b
@@ -258,6 +301,7 @@ local function PrimaryButton(parent, label, width, onClick)
 	fill:SetColorTexture(C.gold[1], C.gold[2], C.gold[3], 0.14)
 	fill:SetAllPoints()
 	b.label:SetTextColor(C.gold[1], C.gold[2], C.gold[3], 1)
+	b.keepLabel = true -- gold already
 	return b
 end
 Kit.PrimaryButton = PrimaryButton
@@ -299,26 +343,30 @@ local function Bar(parent)
 end
 Kit.Bar = Bar
 
--- A clean square checkbox: dark box, green fill and a white check when on. enabled() (optional)
+-- A clean square checkbox: dark box; a gold edge, a faint gold fill and a gold check when on. enabled() (optional)
 -- greys it out when it returns false. b.get() reads the setting.
 local function Checkbox(parent, get, set, enabled)
 	local C = theme
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(18, 18)
 	Tex(b, C.box):SetAllPoints()
-	local fill = Tex(b, C.accent, "ARTWORK")
+	local fill = Tex(b, { C.gold[1], C.gold[2], C.gold[3], 0.12 }, "ARTWORK")
 	fill:SetPoint("TOPLEFT", 1, -1)
 	fill:SetPoint("BOTTOMRIGHT", -1, 1)
 	local mark = b:CreateTexture(nil, "OVERLAY")
 	mark:SetTexture(Kit.MEDIA .. "check")
 	mark:SetPoint("TOPLEFT", 1, -1)
 	mark:SetPoint("BOTTOMRIGHT", -1, 1)
+	mark:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
 	local paint = Outline(b, C.border)
+	local edge = { C.gold[1] * 0.75, C.gold[2] * 0.75, C.gold[3] * 0.75, 1 } -- the box's edge while on
+	local over = false
 	b.Paint = function()
 		local on = get() and true or false
 		local active = not enabled or enabled()
 		fill:SetShown(on)
 		mark:SetShown(on)
+		paint(over and C.gold or (on and edge or C.border))
 		b:SetAlpha(active and 1 or 0.35)
 		b:SetEnabled(active)
 	end
@@ -328,10 +376,12 @@ local function Checkbox(parent, get, set, enabled)
 		Sound(get() and "on" or "off")
 	end)
 	b:SetScript("OnEnter", function()
+		over = true
 		paint(C.gold)
 	end)
 	b:SetScript("OnLeave", function()
-		paint(C.border)
+		over = false
+		b.Paint()
 	end)
 	b.get = get -- for tests
 	b.isCheck = true
@@ -352,7 +402,7 @@ local function SliderControl(parent, min, max, step, get, set, format)
 	sl:SetMinMaxValues(min, max)
 	sl:SetValueStep(step)
 	sl:SetObeyStepOnDrag(true)
-	local track = Tex(sl, { 1, 0.9, 0.7, 0.14 })
+	local track = Tex(sl, { 1, 1, 1, 0.12 })
 	track:SetHeight(4)
 	track:SetPoint("LEFT")
 	track:SetPoint("RIGHT")
@@ -649,30 +699,33 @@ function Page:Refresh()
 	end)
 end
 
--- A section heading: small gold capitals over a thin line. aside (optional) is a quiet grey
--- hint beside the heading.
+-- A section heading: small gold capitals, then a thin gold line that fades out to the right.
+-- aside (optional) is a quiet grey hint beside the heading.
 function Page:Section(label, aside)
 	local C = theme
 	local fs = Text(self.content, F.section, C.gold)
 	fs:SetText(label:upper())
+	local last = fs -- what the line starts after
 	if aside then
 		local hint = Text(self.content, F.note, C.dim)
 		hint:SetPoint("BOTTOMLEFT", fs, "BOTTOMRIGHT", 10, 0)
 		hint:SetText(aside)
+		last = hint
 	end
-	local line = Tex(self.content, C.line, "ARTWORK")
+	local line = Gradient(self.content, "HORIZONTAL", { C.gold[1], C.gold[2], C.gold[3], 0.38 },
+		{ C.gold[1], C.gold[2], C.gold[3], 0 }, "ARTWORK")
 	line:SetHeight(1)
 	local first = #self.items == 0
 	self.section = label
 	local item = self:Add({
 		place = function(y)
-			local top = first and 0 or 14
+			local top = first and 2 or 16
 			fs:ClearAllPoints()
 			fs:SetPoint("TOPLEFT", 4, -(y + top))
 			line:ClearAllPoints()
-			line:SetPoint("TOPLEFT", 0, -(y + top + 16))
-			line:SetPoint("TOPRIGHT", 0, -(y + top + 16))
-			return y + top + 22
+			line:SetPoint("LEFT", last, "RIGHT", 10, 0)
+			line:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+			return y + top + 18
 		end,
 	})
 	if self.sections then
@@ -1181,6 +1234,7 @@ function Window:PaintPower()
 		b.Paint()
 		b.heading:SetAlpha(def.power.get() and 1 or 0.45)
 	end
+	self:PaintHeads()
 	local page = self.current and self.pages[self.current]
 	if page then
 		local off = self:IsOff(page.def)
@@ -1214,7 +1268,7 @@ function Window:NewPage(def)
 	-- A pinned area stays at the top of the page; the scrolling part starts under it.
 	local pin = type(def.pinned) == "table" and def.pinned or nil
 	local pinH = pin and (tonumber(pin.height) or 80) or 0
-	scroll:SetPoint("TOPLEFT", PAD, -(14 + pinH))
+	scroll:SetPoint("TOPLEFT", PAD, -(TITLE_H + pinH + (pin and 6 or 0)))
 	scroll:SetPoint("BOTTOMRIGHT", -PAD, 8)
 	local content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(W - NAV_W - 2 * PAD, 10)
@@ -1252,8 +1306,8 @@ function Window:NewPage(def)
 	if pin then
 		-- A child of the body, not of the scroll frame, which would clip it.
 		local pinned = CreateFrame("Frame", nil, self.frame.body)
-		pinned:SetPoint("TOPLEFT", PAD, -8)
-		pinned:SetPoint("TOPRIGHT", -PAD, -8)
+		pinned:SetPoint("TOPLEFT", PAD, -TITLE_H)
+		pinned:SetPoint("TOPRIGHT", -PAD, -TITLE_H)
 		pinned:SetHeight(pinH)
 		pinned:Hide()
 		scroll:SetScript("OnShow", function()
@@ -1311,6 +1365,7 @@ function Window:Select(key)
 	end
 	self.frame.title:SetText(def.title or def.label)
 	self.frame.subtitle:SetText(def.subtitle or "")
+	self.FitHead()
 	for k, b in pairs(self.navButtons) do
 		b.SetSelected(k == def.key)
 	end
@@ -1411,14 +1466,14 @@ function Window:NavButton(nav, def)
 	local C = theme
 	local b = CreateFrame("Button", nil, nav)
 	b:SetHeight(30)
-	local sel = Fade(b, { C.accent[1], C.accent[2], C.accent[3], 0.45 })
+	local sel = Fade(b, { C.gold[1], C.gold[2], C.gold[3], 0.26 })
 	sel:SetPoint("TOPLEFT")
 	sel:SetPoint("BOTTOMLEFT")
 	local bar = Tex(b, C.gold, "ARTWORK")
-	bar:SetWidth(3)
+	bar:SetWidth(2)
 	bar:SetPoint("TOPLEFT")
 	bar:SetPoint("BOTTOMLEFT")
-	local hover = Fade(b, { 1, 0.9, 0.7, 0.07 })
+	local hover = Fade(b, { 1, 1, 1, 0.06 })
 	hover:SetPoint("TOPLEFT")
 	hover:SetPoint("BOTTOMLEFT")
 	hover:Hide()
@@ -1433,7 +1488,7 @@ function Window:NavButton(nav, def)
 	local label = Text(b, F.nav, C.text)
 	label:SetPoint("LEFT", 18, 0)
 	label:SetText(def.label)
-	-- Selected: green fade, bar and gold text. A page whose group is off reads dim.
+	-- Selected: gold fade, bar and gold text. A page whose group is off reads dim.
 	b.SetSelected = function(on)
 		local off = self:IsOff(def)
 		sel:SetShown(on)
@@ -1469,78 +1524,67 @@ function Window:DragBy(frame)
 	end)
 end
 
--- The logo block at the top of the left column: drag handle, background fading in from the
--- left, the banner (fitted to the column) or name.
+-- The header, across the top of the window: drag handle, the banner at the left as tall as the
+-- header (or the addon's name), a background that lets the game show through at the far left
+-- and is solid from the banner's right edge on, and a gold hairline that fades out to the right.
 function Window:CreateLogo()
 	local C = theme
 	local win = self.frame
-	local logo = CreateFrame("Frame", nil, win)
-	logo:SetPoint("TOPLEFT")
-	logo:SetSize(NAV_W, self.headerH)
-	self:DragBy(logo)
-	-- header.fadeFrom (20% by default) on the left, solid at the column's edge.
-	local p = C.panel
-	local from = (self.header and tonumber(self.header.fadeFrom)) or 0.2 -- opacity at the left edge
-	local fade = Tex(logo, { 1, 1, 1, 1 })
-	fade:SetAllPoints()
-	if fade.SetGradient and _G.CreateColor then
-		fade:SetGradient("HORIZONTAL", _G.CreateColor(p[1], p[2], p[3], from), _G.CreateColor(p[1], p[2], p[3], 1))
-	else
-		fade:SetColorTexture(p[1], p[2], p[3], from)
+	local h = self.header or {}
+	local hero = CreateFrame("Frame", nil, win)
+	hero:SetPoint("TOPLEFT")
+	hero:SetPoint("TOPRIGHT")
+	hero:SetHeight(self.headerH)
+	self:DragBy(hero)
+	win.hero = hero
+	-- How wide the banner comes out: the picture's shape at the header's height.
+	local bw = NAV_W
+	if h.texture then
+		local bh = math.min(self.headerH, h.height)
+		bw = math.min(bh * h.width / h.height, MIN_W - 80)
 	end
-	local line = Tex(logo, C.gold, "ARTWORK")
+	-- header.fadeFrom (70% by default) at the left edge, solid where the banner ends.
+	local p = C.panel
+	local from = tonumber(h.fadeFrom) or 0.7
+	local fade = Gradient(hero, "HORIZONTAL", { p[1], p[2], p[3], from }, { p[1], p[2], p[3], 1 })
+	fade:SetPoint("TOPLEFT")
+	fade:SetPoint("BOTTOMLEFT")
+	fade:SetWidth(bw)
+	local solid = Tex(hero, C.panel)
+	solid:SetPoint("TOPLEFT", bw, 0)
+	solid:SetPoint("BOTTOMRIGHT")
+	local line = Gradient(hero, "HORIZONTAL", { C.gold[1], C.gold[2], C.gold[3], 0.75 },
+		{ C.gold[1], C.gold[2], C.gold[3], 0.08 }, "ARTWORK")
 	line:SetHeight(1)
 	line:SetPoint("BOTTOMLEFT")
 	line:SetPoint("BOTTOMRIGHT")
-	line:SetAlpha(0.5)
-	local h = self.header or {}
 	if h.texture then
 		-- The picture sits in the top-left width x height of a texW x texH texture.
 		local tw, th = h.texWidth or 512, h.texHeight or 256
-		local x = h.x or 6
-		local banner = logo:CreateTexture(nil, "ARTWORK")
+		local banner = hero:CreateTexture(nil, "ARTWORK")
 		banner:SetTexture(h.texture)
 		banner:SetTexCoord(0, h.width / tw, 0, h.height / th)
-		local bh = math.min(self.headerH - (h.margin or 6), h.height, (NAV_W - 2 * x) * h.height / h.width)
-		banner:SetSize(bh * h.width / h.height, bh)
-		banner:SetPoint("CENTER", 0, 0)
+		banner:SetSize(bw, bw * h.height / h.width)
+		banner:SetPoint("LEFT", 0, 0)
 		win.banner = banner
 	else
-		local name = Text(logo, 24, C.gold)
-		name:SetPoint("CENTER")
+		local name = Text(hero, 24, C.gold)
+		name:SetPoint("LEFT", PAD, 0)
 		name:SetText(h.text or "")
 		win.banner = name
 	end
 end
 
--- The page header, right of the logo: drag handle, the page's title and subtitle (set by
--- Select), a quiet close X.
+-- A quiet close X at the top right of the header.
 function Window:CreateHeader()
 	local C = theme
 	local win = self.frame
-	local header = CreateFrame("Frame", nil, win)
-	header:SetPoint("TOPLEFT", NAV_W, 0)
-	header:SetPoint("TOPRIGHT")
-	header:SetHeight(self.headerH)
-	self:DragBy(header)
-	Tex(header, C.panel):SetAllPoints()
-	local line = Tex(header, C.gold, "ARTWORK")
-	line:SetHeight(1)
-	line:SetPoint("BOTTOMLEFT")
-	line:SetPoint("BOTTOMRIGHT")
-	line:SetAlpha(0.5)
-	-- Title and subtitle, centred as a block in the header.
-	win.title = Text(header, F.title, C.text)
-	win.title:SetPoint("BOTTOMLEFT", header, "LEFT", PAD + 4, 2)
-	win.subtitle = Text(header, F.subtitle, C.dim)
-	win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
-	win.subtitle:SetPoint("RIGHT", header, "RIGHT", -52, 0) -- wraps before the close X
-	local close = CreateFrame("Button", nil, header)
+	local close = CreateFrame("Button", nil, win.hero)
 	close:SetSize(28, 28)
-	close:SetPoint("RIGHT", -12, 0)
+	close:SetPoint("TOPRIGHT", -8, -8)
 	local x = close:CreateTexture(nil, "ARTWORK")
 	x:SetTexture(Kit.MEDIA .. "close")
-	x:SetSize(18, 18)
+	x:SetSize(16, 16)
 	x:SetPoint("CENTER")
 	x:SetVertexColor(C.dim[1], C.dim[2], C.dim[3], 0.45)
 	close:SetScript("OnEnter", function()
@@ -1554,15 +1598,39 @@ function Window:CreateHeader()
 	end)
 end
 
+-- The page's title strip, at the top of the right side: the title, and the subtitle after it on
+-- the same line (set by Select; cut short when the window is too narrow for it).
+function Window:CreatePageHead()
+	local C = theme
+	local win = self.frame
+	win.title = Text(win.body, F.title, C.text)
+	win.title:SetPoint("TOPLEFT", PAD + 4, -12)
+	win.subtitle = Text(win.body, F.subtitle, C.dim)
+	win.subtitle:SetPoint("BOTTOMLEFT", win.title, "BOTTOMRIGHT", 12, 1)
+	win.subtitle:SetWordWrap(false)
+	-- The subtitle gets the room the title leaves (one anchor and a width: a second anchor
+	-- would move its baseline).
+	self.FitHead = function()
+		local room = WidthOf(win.body, W - NAV_W) - 2 * PAD - 16 - Num(win.title:GetStringWidth(), 0)
+		win.subtitle:SetWidth(math.max(40, room))
+	end
+	win.body:SetScript("OnSizeChanged", self.FitHead)
+	self.FitHead()
+end
+
 -- The power button on a group heading: on or off for the whole group. A click saves it, then
 -- the nav and the page showing reload (greyed out while off).
 function Window:PowerButton(nav, def)
 	local C = theme
 	local b = CreateFrame("Button", nil, nav)
-	b:SetSize(20, 20)
+	-- A small icon in a click box as tall as the heading row (sandy: easy to hit, quiet to look at).
+	b:SetSize(POWER_BOX, POWER_BOX)
+	b:SetFrameLevel((nav:GetFrameLevel() or 1) + 5) -- over the heading's own click area
 	local icon = b:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(Kit.MEDIA .. "power")
-	icon:SetAllPoints()
+	icon:SetSize(POWER_ICON, POWER_ICON)
+	icon:SetPoint("CENTER")
+	b.icon = icon -- for tests
 	local hover = false
 	b.Paint = function()
 		local on = def.power.get() and true or false
@@ -1591,6 +1659,86 @@ function Window:PowerButton(nav, def)
 	b.Paint()
 	self.powerButtons[def] = b
 	return b
+end
+
+-- The first page def under group def, or nil.
+function Window:FirstOf(group)
+	local inside = false
+	for _, d in ipairs(self.defs) do
+		if d.group then
+			inside = d == group
+		elseif inside and d.key then
+			return d
+		end
+	end
+	return nil
+end
+
+-- The group whose pages the nav shows in a window that lists several addons: the open page's.
+function Window:OpenGroup()
+	local def = self.current and self:PageDef(self.current) or self:FirstPage()
+	return def and self:GroupOf(def) or nil
+end
+
+-- A group heading as a menu item of its own (a window that lists several addons): the addon's
+-- icon, its name, and a click that opens its first page. Returns { button, icon, inset }.
+function Window:HeadButton(nav, def)
+	local b = CreateFrame("Button", nil, nav)
+	b:SetHeight(30)
+	local hover = Fade(b, { 1, 1, 1, 0.06 })
+	hover:SetPoint("TOPLEFT")
+	hover:SetPoint("BOTTOMLEFT")
+	hover:Hide()
+	local function Fit()
+		hover:SetWidth(WidthOf(b, NAV_W - 1) * 2 / 3)
+	end
+	Fit()
+	b:SetScript("OnSizeChanged", Fit)
+	local head = { button = b, inset = 18 }
+	local texture = Kit.BadgeIcon(def.group)
+	if texture then
+		local icon = b:CreateTexture(nil, "ARTWORK")
+		icon:SetTexture(texture)
+		icon:SetSize(HEAD_ICON, HEAD_ICON)
+		icon:SetPoint("LEFT", 16, 0)
+		head.icon = icon
+		head.inset = 16 + HEAD_ICON + 8
+	end
+	b:SetScript("OnEnter", function()
+		hover:Show()
+	end)
+	b:SetScript("OnLeave", function()
+		hover:Hide()
+	end)
+	b:SetScript("OnClick", function()
+		local first = self:FirstOf(def)
+		if first and self:OpenGroup() ~= def then
+			Sound("tab")
+			self:Select(first.key)
+		end
+	end)
+	return head
+end
+
+-- In a window that lists several addons: the open addon's heading in gold, the others plain,
+-- and an addon that is switched off with a dim icon.
+function Window:PaintHeads()
+	if not self.folding then
+		return
+	end
+	local C = theme
+	local open = self:OpenGroup()
+	for _, it in ipairs(self.navItems or {}) do
+		if it.head then
+			local c = it.group == open and C.gold or C.text
+			it.heading:SetTextColor(c[1], c[2], c[3])
+			if it.head.icon then
+				local on = not it.group.power or it.group.power.get()
+				it.head.icon:SetAlpha(on and 1 or 0.4)
+				it.head.icon:SetDesaturated(not on)
+			end
+		end
+	end
 end
 
 -- The left nav, under the logo: the search box, then a group label over each group's pages
@@ -1638,13 +1786,18 @@ function Window:CreateNav()
 	self.navItems, self.outline = {}, {}
 	for _, def in ipairs(self.defs) do
 		if def.group then
-			local fs = Text(content, F.heading, C.gold)
+			-- In a window that lists several addons the heading is a button of its own.
+			local head = self.folding and self:HeadButton(content, def) or nil
+			local fs = Text(head and head.button or content, F.heading, C.gold)
 			fs:SetText(def.group)
+			if head then
+				fs:SetPoint("LEFT", head.inset, 0)
+			end
 			local power = def.power and self:PowerButton(content, def) or nil
 			if power then
 				power.heading = fs
 			end
-			self.navItems[#self.navItems + 1] = { group = def, heading = fs, power = power }
+			self.navItems[#self.navItems + 1] = { group = def, heading = fs, power = power, head = head }
 		else
 			self.navItems[#self.navItems + 1] = { def = def, button = self:NavButton(content, def) }
 		end
@@ -1703,17 +1856,43 @@ function Window:LayoutNav()
 		return
 	end
 	local page = not self.searching and self.current and self.pages[self.current] or nil
-	local y, used = 4, 0
+	-- A window that lists several addons: the host's pages, and the open guest's under its heading.
+	local openGroup = self.folding and self:OpenGroup() or nil
+	local y, used, group = 4, 0, nil
+	-- The window's first heading is the addon you are in (sandy 2026-12-16): with a power button
+	-- it goes under everything else, name beside the button; without one it is not shown at all.
+	-- In a window that lists several addons the host's pages always show, and each guest's
+	-- heading follows below them, with its pages under it while it is the open one. Later
+	-- headings of a one-addon window are labels over their pages.
+	local foot, first, host = nil, true, nil
 	for _, it in ipairs(self.navItems) do
-		if it.group then
-			it.heading:ClearAllPoints()
-			it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+		if it.group and first then
+			group, first, host = it.group, false, it.group
+			if it.power then
+				foot = it
+			else
+				(it.head and it.head.button or it.heading):Hide()
+			end
+		elseif it.group then
+			group = it.group
+			y = y + (self.folding and 6 or 0)
+			if it.head then
+				it.head.button:ClearAllPoints()
+				it.head.button:SetPoint("TOPLEFT", 0, -(y + 1))
+				it.head.button:SetPoint("TOPRIGHT", -1, -(y + 1))
+			else
+				it.heading:ClearAllPoints()
+				it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+			end
 			if it.power then
 				it.power:ClearAllPoints()
-				it.power:SetPoint("TOPRIGHT", -12, -(y + 8))
+				it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
 			end
 			y = y + 32
+		elseif self.folding and group ~= openGroup and group ~= host then
+			it.button:Hide()
 		else
+			it.button:Show()
 			it.button:ClearAllPoints()
 			it.button:SetPoint("TOPLEFT", 0, -y)
 			it.button:SetPoint("TOPRIGHT", -1, -y)
@@ -1733,6 +1912,21 @@ function Window:LayoutNav()
 				y = y + 6
 			end
 		end
+	end
+	if foot then
+		local it = foot
+		y = y + 6
+		if it.head then
+			it.head.button:ClearAllPoints()
+			it.head.button:SetPoint("TOPLEFT", 0, -(y + 1))
+			it.head.button:SetPoint("TOPRIGHT", -1, -(y + 1))
+		else
+			it.heading:ClearAllPoints()
+			it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+		end
+		it.power:ClearAllPoints()
+		it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
+		y = y + 32
 	end
 	for i = used + 1, #self.outline do
 		self.outline[i].button:Hide()
@@ -1784,7 +1978,8 @@ function Window:CreateSearch(nav)
 	box:SetTextInsets(26, 24, 0, 0)
 	box:SetMaxLetters(40)
 	Tex(box, C.box):SetAllPoints()
-	local paint = Outline(box, C.border)
+	local rest = { C.border[1], C.border[2], C.border[3], 0.55 } -- a quiet edge until the box has the keyboard
+	local paint = Outline(box, rest)
 	local glass = box:CreateTexture(nil, "OVERLAY")
 	glass:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
 	glass:SetSize(14, 14)
@@ -1837,7 +2032,7 @@ function Window:CreateSearch(nav)
 		paint(C.gold)
 	end)
 	box:SetScript("OnEditFocusLost", function()
-		paint(C.border)
+		paint(rest)
 	end)
 	clear:SetScript("OnClick", function()
 		self:EndSearch()
@@ -1913,7 +2108,7 @@ function Window:ResultsView()
 		return self.results
 	end
 	local scroll = CreateFrame("ScrollFrame", nil, self.frame.body)
-	scroll:SetPoint("TOPLEFT", PAD, -14)
+	scroll:SetPoint("TOPLEFT", PAD, -TITLE_H)
 	scroll:SetPoint("BOTTOMRIGHT", -PAD, 8)
 	local content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(W - NAV_W - 2 * PAD, 10)
@@ -2069,6 +2264,7 @@ function Window:Search(text)
 	self.frame.title:SetText(Kit.L["Search"])
 	self.frame.subtitle:SetText(#hits == 0 and "" or (#hits == 1 and Kit.L["1 setting found. Click it to go there."]
 		or Kit.L["%d settings found. Click one to go there."]:format(#hits)))
+	self.FitHead()
 end
 
 -- Leaves the search: empties the box (not with keepText) and brings the page back (not with
@@ -2134,10 +2330,15 @@ function Kit.RegisterSuite(entry)
 end
 
 -- The short name on an addon's switcher button: entry.badge, else the capitals of its key
--- (BagsNasty -> BN, PackYerBags -> PYB, FullSend -> FS), at most four letters.
+-- (BagsNasty -> BN, PackYerBags -> PYB, FullSend -> FS), at most four letters; PermanentPet -> PET.
+-- Addons whose capitals would clash with another's: PermanentPet would be PanicProtocol's PP.
+local SUITE_BADGES = { PermanentPet = "PET" }
 function Kit.SuiteBadge(entry)
 	if type(entry.badge) == "string" and entry.badge ~= "" then
 		return entry.badge
+	end
+	if SUITE_BADGES[entry.key] then
+		return SUITE_BADGES[entry.key]
 	end
 	local caps = (entry.key or ""):gsub("[^A-Z]", "")
 	if caps == "" then
@@ -2150,11 +2351,154 @@ end
 -- art/<initials>.png by tools/make-icons.py), or nil when the kit has none. Addons use it for
 -- their minimap button, and their TOC IconTexture points at the same file.
 -- GS is FullSend's art under its first name, GetSent, for copies of that version still installed.
-local BADGES = { BN = true, PYB = true, PP = true, TR = true, FS = true, GS = true, GF = true }
+local BADGES = { BN = true, PYB = true, PP = true, TR = true, FS = true, GS = true, GF = true, PET = true }
 function Kit.BadgeIcon(key)
 	local initials = Kit.SuiteBadge({ key = key })
 	return BADGES[initials] and (Kit.MEDIA .. "badge_" .. initials) or nil
 end
+
+-- The registered entry for an addon key, or nil.
+function Kit.SuiteEntry(key)
+	for _, e in ipairs(Kit.suite or {}) do
+		if e.key == key then
+			return e
+		end
+	end
+	return nil
+end
+
+-- The name a guest's page goes by in its host's window ("MyAddon:pagekey"), so two addons may
+-- both have a "help" page.
+function Kit.GuestKey(key, page)
+	return key .. ":" .. page
+end
+
+-- The pages an entry brings to its host's window, or nil.
+local function GuestPages(entry)
+	local pages = entry.pages
+	if type(pages) == "function" then
+		pages = pages()
+	end
+	return type(pages) == "table" and #pages > 0 and pages or nil
+end
+
+-- The host's settings window when addon key shows its pages there, else nil: its entry names a
+-- host that is registered too, and that window has not been built without it.
+function Kit.HostOf(key)
+	local entry = Kit.SuiteEntry(key)
+	local host = entry and type(entry.host) == "string" and entry.host ~= key and Kit.SuiteEntry(entry.host) or nil
+	if not host or type(host.window) ~= "function" or not GuestPages(entry) then
+		return nil
+	end
+	local window = host.window()
+	if type(window) ~= "table" or getmetatable(window) ~= Window or window.suite ~= host.key then
+		return nil
+	end
+	if window.frame and not (window.guests and window.guests[key]) then
+		return nil -- built before this addon registered
+	end
+	return window
+end
+
+-- Opens addon key's page (or its first) in its host's window. False when it has no host: the
+-- addon then opens its own window.
+function Kit.OpenHosted(key, page)
+	local window = Kit.HostOf(key)
+	if not window then
+		return false
+	end
+	if not window.frame then
+		window:Create()
+	end
+	local def = page and window:PageDef(Kit.GuestKey(key, page)) or nil
+	if not def then
+		-- Its last page while it is the one showing, else its first.
+		local current = window.current and window:PageDef(window.current)
+		def = current and current.guest == key and current or window.guests[key]
+	end
+	window:Open(def and def.key or nil)
+	return true
+end
+
+-- True while the host's window is open on one of addon key's pages.
+function Kit.HostedShown(key)
+	local window = Kit.HostOf(key)
+	local def = window and window:IsShown() and window.current and window:PageDef(window.current) or nil
+	return def ~= nil and def.guest == key
+end
+
+-- Opens addon key's pages in its host's window, or closes that window when they are showing.
+-- False when it has no host.
+function Kit.ToggleHosted(key)
+	local window = Kit.HostOf(key)
+	if not window then
+		return false
+	end
+	if Kit.HostedShown(key) then
+		window:Close()
+	else
+		Kit.OpenHosted(key)
+	end
+	return true
+end
+
+-- Before the nav is built: takes in the pages of every registered addon that names this window's
+-- addon as its host. Each gets its own heading; page keys become "Addon:key", and a page without
+-- a db of its own saves in the guest's. The window's own page list is left as the addon gave it.
+function Window:AdoptGuests()
+	self.guests = {}
+	if not self.suite then
+		return
+	end
+	local defs
+	for _, e in ipairs(Kit.suite or {}) do
+		local pages = e.host == self.suite and e.key ~= self.suite and GuestPages(e) or nil
+		if pages then
+			if not defs then
+				defs = {}
+				-- The window's own pages get a heading too, when the addon gave none.
+				if self.defs[1] and not self.defs[1].group then
+					defs[1] = { group = (Kit.SuiteEntry(self.suite) or {}).title or self.suite }
+				end
+				for _, d in ipairs(self.defs) do
+					defs[#defs + 1] = d
+				end
+			end
+			if not pages[1].group then
+				defs[#defs + 1] = { group = e.title or e.key }
+			end
+			for _, d in ipairs(pages) do
+				if d.group then
+					defs[#defs + 1] = d
+				elseif d.key then
+					local copy = {}
+					for k, v in pairs(d) do
+						copy[k] = v
+					end
+					copy.key = Kit.GuestKey(e.key, d.key)
+					copy.guest = e.key
+					copy.db = d.db or e.db
+					if type(d.aliases) == "table" then
+						copy.aliases = {}
+						for i, old in ipairs(d.aliases) do
+							copy.aliases[i] = Kit.GuestKey(e.key, old)
+						end
+					end
+					defs[#defs + 1] = copy
+					self.guests[e.key] = self.guests[e.key] or copy -- its first page
+				end
+			end
+		end
+	end
+	if defs then
+		self.defs = defs
+		self.folding = true
+	end
+end
+
+-- Addons that get no icon at the foot of the other addons' menus yet (sandy 2026-12-16:
+-- PanicProtocol is not ready to be shown there). Take a name out to bring its icon back.
+local NOT_YET = { PanicProtocol = true }
 
 -- Closes this window and opens another addon's in the same spot.
 function Window:SwitchTo(entry)
@@ -2162,7 +2506,7 @@ function Window:SwitchTo(entry)
 	local left, top = win:GetLeft(), win:GetTop()
 	self:Close()
 	entry.open()
-	local other = entry.window and entry.window()
+	local other = Kit.HostOf(entry.key) or (entry.window and entry.window())
 	if type(other) == "table" and other.frame and other.frame:IsShown() and type(left) == "number"
 		and type(top) == "number" then
 		other.frame:ClearAllPoints()
@@ -2177,7 +2521,9 @@ function Window:CreateNavFoot(nav)
 	local C = theme
 	local others = {}
 	for _, e in ipairs(Kit.suite or {}) do
-		if e.key ~= self.suite then
+		-- Not itself, not an addon whose pages are in this window's menu already, and not one
+		-- that is kept out of the other addons' menus for now (NOT_YET).
+		if e.key ~= self.suite and not (self.guests and self.guests[e.key]) and not NOT_YET[e.key] then
 			others[#others + 1] = e
 		end
 	end
@@ -2577,12 +2923,14 @@ function Window:Create()
 	bg:SetPoint("TOPLEFT", 0, -self.headerH)
 	bg:SetPoint("BOTTOMRIGHT")
 	Outline(win, C.border)
+	self:AdoptGuests()
 	self:CreateLogo()
 	self:CreateHeader()
 	self:CreateNav()
 	win.body = CreateFrame("Frame", nil, win)
 	win.body:SetPoint("TOPLEFT", NAV_W, -self.headerH)
 	win.body:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
+	self:CreatePageHead()
 	self:CreateGrip(self:CreateFooter())
 	win:SetScript("OnShow", function()
 		if self.onShow then
@@ -2654,6 +3002,7 @@ function Window:Refresh()
 			b.Paint()
 			b.heading:SetAlpha(def.power.get() and 1 or 0.45)
 		end
+		self:PaintHeads()
 	elseif page and self:IsShown() then
 		page:Refresh()
 		self:PaintPower()
