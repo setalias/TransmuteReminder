@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.1
 
 ### Fixed
 - The reminder no longer names the same cooldown twice ("Check Mooncloth, Also ready: Mooncloth"). This happened when Mooncloth (or another long cooldown) was used before its profession window was opened once. The extra copy is cleaned up on its own.
