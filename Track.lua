@@ -77,6 +77,36 @@ local function sort_items(list)
     return list
 end
 
+-- One cooldown can end up recorded twice for a character, for example
+-- Mooncloth found as a long cooldown when it was cast before the Tailoring
+-- window was ever read, and again as a recipe once it was. A list never names
+-- the same cooldown twice: per character, entries with the same name are one,
+-- and the recipe, item or your own entry wins over a "long cooldown" find,
+-- then the newest time.
+local function better(a, b)
+    if (a.long and true or false) ~= (b.long and true or false) then return not a.long end
+    return (a.expiry or 0) > (b.expiry or 0)
+end
+
+function ns.merge_twins(list, ownerField)
+    ownerField = ownerField or "charKey"
+    local keep, out = {}, {}
+    for _, it in ipairs(list) do
+        local id = tostring(it[ownerField] or "") .. "\031" .. tostring(it.name or it.key or ""):lower()
+        local prev = keep[id]
+        if not prev then
+            keep[id] = it
+            out[#out + 1] = it
+        elseif better(it, prev) then
+            for i, v in ipairs(out) do
+                if v == prev then out[i] = it break end
+            end
+            keep[id] = it
+        end
+    end
+    return out
+end
+
 -- True when a cooldown's name contains one of the comma separated parts in
 -- the ignore setting (case does not matter).
 function ns.is_ignored(name)
@@ -120,10 +150,11 @@ function ns.own_items()
                 transmute = e.transmute,
                 count = e.count,
                 duration = e.duration,
+                long = e.long,
             }
         end
     end
-    return sort_items(list)
+    return sort_items(ns.merge_twins(list))
 end
 
 function ns.ready_own()
@@ -153,12 +184,13 @@ function ns.alt_items()
                         icon = e.icon,
                         transmute = e.transmute,
                         duration = e.duration,
+                        long = e.long,
                     }
                 end
             end
         end
     end
-    return sort_items(list)
+    return sort_items(ns.merge_twins(list))
 end
 
 -- Ready cooldowns of your other characters, leaving out dismissed ones and
@@ -335,6 +367,14 @@ end
 -- lowest ID). Recipes that are ready keep the group they were last seen in.
 ---------------------------------------------------------------------------
 
+-- A spell first found as a "long cooldown" (cast before its profession
+-- window was read, or before it was added as your own cooldown) is dropped
+-- once the addon knows what it really is, so it is not tracked twice.
+local function drop_long_twin(spellID)
+    if type(me.longSpells) == "table" then me.longSpells[spellID] = nil end
+    me.cooldowns["s:" .. spellID] = nil
+end
+
 local function apply_group(key, info, expiry, source, manual, quiet)
     local e = me.cooldowns[key]
     if manual or not e or math.abs(e.expiry - expiry) > TOLERANCE then
@@ -369,6 +409,7 @@ local function regroup(readings, source, manual, quiet)
         if r.reagents then rec.reagents = r.reagents end
         if r.duration and r.duration >= MIN_REAL_COOLDOWN then rec.duration = r.duration end
         me.recipes[r.id] = rec
+        drop_long_twin(r.id)
         if r.remaining then oncd[#oncd + 1] = r end
     end
 
@@ -545,6 +586,12 @@ end
 function ns.check_items(announce, usedSpell)
     if not s or InCombatLockdown() then return end
     for itemID, info in pairs(items_to_read()) do
+        if info.custom and type(me.longItems) == "table" and me.longItems[itemID] then
+            -- Found as a long cooldown before you added it yourself.
+            me.longItems[itemID] = nil
+            local old = me.cooldowns["i:" .. itemID]
+            if old and old.long then me.cooldowns["i:" .. itemID] = nil end
+        end
         if has_item(itemID) then
             local key = info.key
             local e = me.cooldowns[key]
@@ -630,7 +677,13 @@ end
 -- At login: re-reads the long spells found before (quiet).
 function ns.read_long_spells()
     if not s.longCooldowns or type(me.longSpells) ~= "table" then return end
-    for spellID in pairs(me.longSpells) do track_long_spell(spellID, false) end
+    for spellID in pairs(me.longSpells) do
+        if me.recipes[spellID] or spellID == me.dedicatedID then
+            drop_long_twin(spellID)
+        else
+            track_long_spell(spellID, false)
+        end
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -658,6 +711,7 @@ local function custom_spell(spellID)
 end
 
 local function track_custom_spell(c, spellID, announce)
+    drop_long_twin(spellID)
     local expiry, duration = read_expiry(spellID)
     if not expiry then return end
     local key = ns.custom_key(c)
@@ -745,6 +799,7 @@ end
 
 local function track_dedicated(spellID, announce)
     if not s.dedicatedStudy then return end
+    drop_long_twin(spellID)
     local expiry, duration = read_expiry(spellID)
     local extra = { icon = get_spell_texture(spellID), spellID = spellID, count = 1,
         duration = duration or DEDICATED_HOURS * 3600 }
@@ -789,8 +844,12 @@ function ns.CleanupRecipes(manual)
         if ns.Options_Refresh then ns.Options_Refresh() end
     end
     if manual then
-        print_msg(removed > 0 and L["removed %d recipes from professions you dropped."]:format(removed)
-            or L["nothing to clean up on this character."])
+        if removed == 1 then
+            print_msg(L["removed 1 recipe from a profession you dropped."])
+        else
+            print_msg(removed > 0 and L["removed %d recipes from professions you dropped."]:format(removed)
+                or L["nothing to clean up on this character."])
+        end
     end
     return removed
 end
@@ -1026,7 +1085,7 @@ function ns.scan(manual)
             end
             return
         end
-        print_msg(L["scan found %d recipes:"]:format(#results))
+        print_msg(#results == 1 and L["scan found 1 recipe:"] or L["scan found %d recipes:"]:format(#results))
         for _, r in ipairs(results) do
             if s.debug then
                 print_msg(string.format("  %s (%s): recipe cooldown=%s, spell cooldown=%s",

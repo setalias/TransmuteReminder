@@ -925,7 +925,7 @@ ns.me.cooldowns["g:9999"] = { name = "Old", expiry = M.now() + 100 }
 C_TradeSkillUI.IsRecipeProfessionLearned = function(id) return id ~= 9999 end
 M.printed = {}
 check(ns.CleanupRecipes(true) == 1 and ns.me.cooldowns["g:9999"] == nil, "dropped profession cleaned up")
-check(printed("removed 1 recipes"), "cleanup says what it did")
+check(printed("removed 1 recipe from a profession"), "cleanup says what it did")
 C_TradeSkillUI.IsRecipeProfessionLearned = nil
 
 -- reagents across characters
@@ -1351,7 +1351,7 @@ do
     for _, it in ipairs(g) do if it.char == "Mallory" then bad = it end end
     check(bad and bad.class == nil and #bad.name <= 60 and not bad.name:find("|", 1, true),
         "a made-up class is ignored and the name is cut and cleaned")
-    for i = 1, 100 do hostile("Mallory-Area 52", "MAGE", "g:" .. i, soon, "x") end
+    for i = 1, 100 do hostile("Mallory-Area 52", "MAGE", "g:" .. i, soon, "x" .. i) end
     local n = 0
     for _, it in ipairs(ns.GuildItems()) do if it.char == "Mallory" then n = n + 1 end end
     check(n == 40, "one character cannot fill the list (" .. n .. ")")
@@ -1445,6 +1445,51 @@ do
     slash("notes")
     check(_G.TransmuteReminderNotes and _G.TransmuteReminderNotes.__shown, "/tmr notes shows it again")
     M.charName = nil
+end
+
+-- ===== Player report: "Check Mooncloth / Also ready: Mooncloth" =====
+-- Mooncloth cast before the Tailoring window was ever read is found as a long
+-- cooldown (s:333); reading the window later made a second entry (g:333).
+do
+    M.install()
+    TransmuteReminderAccountDB = nil
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    M.spellCooldowns[333] = { GetTime(), 345600 }
+    M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 333)
+    M.advance(2); M.runTimers()
+    check(ns.me.cooldowns["s:333"] and ns.me.cooldowns["s:333"].long, "Mooncloth cast first is found as a long cooldown")
+    scan({ [333] = 345600 })
+    check(ns.me.cooldowns["g:333"] ~= nil and ns.me.cooldowns["s:333"] == nil, "reading the window replaces the long cooldown")
+    check(not (ns.me.longSpells and ns.me.longSpells[333]), "and forgets it as a long spell")
+
+    -- Saved data from before this fix: both entries, and the long spell remembered.
+    ns.me.cooldowns["s:333"] = { name = "Primal Mooncloth", expiry = ns.me.cooldowns["g:333"].expiry - 60, long = true }
+    ns.me.longSpells = { [333] = true }
+    local n = 0
+    for _, it in ipairs(ns.own_items()) do if it.name == "Primal Mooncloth" then n = n + 1 end end
+    check(n == 1, "the list names Mooncloth once (" .. n .. ")")
+    check(ns.own_items()[1].key == "g:333", "the recipe entry wins over the long cooldown")
+    M.advance(345600 + 10); M.runTimers(); ns.Update()
+    local sub = popup().sub.__text or ""
+    check(popup().__shown and not sub:find("Also ready", 1, true) and not sub:find("Ready:", 1, true),
+        "reminder does not repeat Mooncloth: " .. popup().main.__text .. " / " .. sub)
+    ns.read_long_spells()
+    check(ns.me.cooldowns["s:333"] == nil and not ns.me.longSpells[333], "old twin cleaned up at login")
+
+    -- An alt's old data with the same twin shows once too, and an alt-only
+    -- reminder that names the cooldown in its title only says whose it is.
+    ns.acct.dismissed[ns.flag_key(ns.mykey, "g:333")] = ns.me.cooldowns["g:333"].expiry
+    local past = M.now() - 100
+    ns.acct.chars["Bree-Area 52"] = { cooldowns = {
+        ["g:333"] = { name = "Primal Mooncloth", expiry = past },
+        ["s:333"] = { name = "Primal Mooncloth", expiry = past - 50, long = true },
+    } }
+    check(#ns.alt_items() == 1, "an alt's twin is listed once")
+    ns.s.remindAlts = true
+    ns.Update()
+    check(popup().main.__text == "Check Primal Mooncloth" and popup().sub.__text == "Alts: Bree",
+        "alt line only names the alt: " .. tostring(popup().main.__text) .. " / " .. tostring(popup().sub.__text))
 end
 
 realprint(string.format("%d passed, %d failed", passed, failed))

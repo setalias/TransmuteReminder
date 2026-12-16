@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The reminder no longer names the same cooldown twice ("Check Mooncloth, Also ready: Mooncloth"). This happened when Mooncloth (or another long cooldown) was used before its profession window was opened once. The extra copy is cleaned up on its own.
+- An alt's reminder that already names the cooldown in its title now just says whose it is.
+- Guild cooldowns no longer list the same cooldown twice for one player.
+- "1 recipes", "1 cooldowns" and "seen 1 days ago" now read correctly.
+
 ## 2.6.0
 
 ### Changed

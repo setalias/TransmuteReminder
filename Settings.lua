@@ -796,11 +796,12 @@ local function build_characters(page)
                 seen = L["online now"]
             elseif type(it.c.lastSeen) == "number" then
                 local days = math.floor((GetServerTime() - it.c.lastSeen) / 86400)
-                seen = days < 1 and L["seen today"] or string.format(L["seen %d days ago"], days)
+                seen = days < 1 and L["seen today"] or days == 1 and L["seen 1 day ago"]
+                    or string.format(L["seen %d days ago"], days)
             else
                 seen = L["not seen since this was added"]
             end
-            r.note:SetText(string.format(L["%d cooldowns, %s"], n, seen))
+            r.note:SetText(n == 1 and L["1 cooldown, %s"]:format(seen) or string.format(L["%d cooldowns, %s"], n, seen))
             r.forget:SetShown(it.ckey ~= ns.mykey)
         end,
     })

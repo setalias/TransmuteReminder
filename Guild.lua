@@ -186,6 +186,7 @@ function ns.GuildItems()
             end
         end
     end
+    list = ns.merge_twins(list, "char")
     table.sort(list, function(a, b)
         if a.ready ~= b.ready then return a.ready end
         if a.expiry ~= b.expiry then return a.expiry < b.expiry end

@@ -529,10 +529,16 @@ function ns.Popup_Set(state)
         end
         -- One alt with one cooldown names it; otherwise a count per alt, so the
         -- box stays small. The tooltip lists every cooldown.
+        -- When the title already names that one cooldown ("Check Mooncloth"),
+        -- the alt line only says whose it is.
+        local titled = state.own[1] == nil and named and mainText == ns.title_for(primary)
+            and not ns.custom_message() and not (s.cdTexts and s.cdTexts[primary.key])
         local chunks = {}
         for _, c in ipairs(order) do
             local list = byChar[c]
-            if #order == 1 and #list == 1 then
+            if #order == 1 and #list == 1 and titled then
+                chunks[#chunks + 1] = c
+            elseif #order == 1 and #list == 1 then
                 chunks[#chunks + 1] = c .. " (" .. list[1] .. ")"
             else
                 chunks[#chunks + 1] = c .. " (" .. #list .. ")"
