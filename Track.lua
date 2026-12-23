@@ -55,6 +55,23 @@ local KNOWN_TRANSMUTES = {
     [17566] = true, [25146] = true, [1317279] = true,
 }
 
+-- Other recipes known to have a cooldown, by recipe ID, with its length in
+-- hours. A recipe that is ready reports no cooldown, so without this list one
+-- that was ready when its window was first read would never be tracked.
+local KNOWN_COOLDOWNS = {
+    [18560] = { item = 14342, hours = 92 },   -- Mooncloth
+}
+
+-- The known cooldown of a recipe, by its ID or by the item it makes, or nil.
+local function known_cooldown(id, output)
+    if KNOWN_COOLDOWNS[id] then return KNOWN_COOLDOWNS[id] end
+    if not output then return nil end
+    for _, k in pairs(KNOWN_COOLDOWNS) do
+        if k.item == output then return k end
+    end
+    return nil
+end
+
 local function is_transmute_name(name)
     return type(name) == "string" and not is_secret(name) and name:find("^Transmut") ~= nil
 end
@@ -411,6 +428,15 @@ local function regroup(readings, source, manual, quiet)
         me.recipes[r.id] = rec
         drop_long_twin(r.id)
         if r.remaining then oncd[#oncd + 1] = r end
+        -- A known cooldown that is ready and was never tracked: ready now.
+        if r.known and not r.remaining and not (rec.group and me.cooldowns[rec.group]) then
+            local key = "g:" .. r.id
+            rec.group = key
+            rec.duration = rec.duration or r.known.hours * 3600
+            ns.set_cooldown(key, r.name, now, source, {
+                icon = rec.icon, recipeID = r.id, count = 1, transmute = false, duration = rec.duration,
+            }, true)
+        end
     end
 
     table.sort(oncd, function(x, y) return x.remaining < y.remaining end)
@@ -498,7 +524,8 @@ local function after_cast(spellID)
     local key = rec.group or ("g:" .. spellID)
     rec.group = key
     local old = me.cooldowns[key]
-    local duration = rec.duration or (old and old.duration)
+    local known = known_cooldown(spellID)
+    local duration = rec.duration or (old and old.duration) or (known and known.hours * 3600)
     local source
     if duration then
         source = "using the last cooldown length seen"
@@ -874,7 +901,7 @@ function ns.on_cast(spellID)
         C_Timer.After(1.5, function() ns.check_items(true, spellID) end)
         return
     end
-    if me.recipes[spellID] or is_transmute(spellID, name) then
+    if me.recipes[spellID] or is_transmute(spellID, name) or known_cooldown(spellID) then
         -- Give the game a moment to apply the cooldown before reading it.
         C_Timer.After(1.5, function() after_cast(spellID) end)
         return
@@ -1013,7 +1040,13 @@ function ns.recipe_ids()
     return nil
 end
 
--- Readings for each transmute recipe and each recipe currently on cooldown.
+-- True when a spell is already tracked as a long cooldown or as your own.
+local function tracked_elsewhere(id)
+    return custom_spell(id) ~= nil or (s.longCooldowns and me.cooldowns["s:" .. id] ~= nil)
+end
+
+-- Readings for each transmute recipe, each recipe known to have a cooldown and
+-- each recipe currently on cooldown.
 local function collect()
     local results = {}
 
@@ -1031,13 +1064,15 @@ local function collect()
                 if not remaining or remaining <= 0 then remaining = viaSpell end
                 if not remaining or remaining <= 0 then remaining = nil end
                 local transmute = is_transmute(id, info.name)
-                if transmute or remaining then
+                local d = ns.recipe_details and ns.recipe_details(id)
+                local known = known_cooldown(id, d and d.output)
+                if known and not remaining and tracked_elsewhere(id) then known = nil end
+                if transmute or remaining or known then
                     results[#results + 1] = {
                         id = id, name = info.name, icon = info.icon, transmute = transmute,
                         remaining = remaining, duration = duration,
-                        viaRecipe = viaRecipe, viaSpell = viaSpell,
+                        viaRecipe = viaRecipe, viaSpell = viaSpell, known = known,
                     }
-                    local d = ns.recipe_details and ns.recipe_details(id)
                     if d then
                         local r = results[#results]
                         r.output, r.outIcon, r.reagents = d.output, d.outIcon, d.reagents
@@ -1094,7 +1129,7 @@ function ns.scan(manual)
                 local suffix = ""
                 if r.remaining then
                     suffix = " - " .. ns.format_duration(r.remaining)
-                elseif r.transmute then
+                elseif r.transmute or r.known then
                     suffix = " - " .. L["ready"]
                 end
                 print_msg("  " .. r.name .. suffix)

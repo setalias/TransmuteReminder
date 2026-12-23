@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Mooncloth now reminds you even if it was already ready the first time you opened Tailoring. Before, only a Mooncloth that was on cooldown was noticed, so a ready one stayed silent until you had made one. Open your Tailoring window once and the reminder appears.
+
 ## 2.6.3
 
 ### Fixed

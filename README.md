@@ -12,7 +12,7 @@ Languages: English, Deutsch, Français, Español.
 *   **Click to craft.** Left-click opens Alchemy, then crafts.
 *   **Pick your transmute.** Choose the recipe for each cooldown.
 *   **Shared cooldowns understood.** Arcanite is one timer, Gold and Truesilver their own.
-*   **Works after install.** Open Alchemy once and every cooldown is read.
+*   **Works after install.** Open Alchemy or Tailoring once and your cooldowns are read.
 *   **Other cooldowns too.** Mooncloth, Salt Shaker.
 *   **Legacy perks.** Dedicated Study.
 *   **Alts.** Any character reminds you when an alt is ready.
@@ -29,7 +29,7 @@ Languages: English, Deutsch, Français, Español.
 ## Getting started
 
 1.  Install the addon and log in.
-2.  Open your Alchemy window once on each alchemist.
+2.  Open your Alchemy or Tailoring window once on each crafter.
 3.  Play as normal on any character. The reminder appears when a cooldown ends.
 
 Settings: right-click the minimap button, or type `/tmr options`.

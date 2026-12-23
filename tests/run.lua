@@ -1492,5 +1492,58 @@ do
         "alt line only names the alt: " .. tostring(popup().main.__text) .. " / " .. tostring(popup().sub.__text))
 end
 
+-- ===== Player report: Mooncloth is ready, but nothing reminds =====
+-- A ready recipe reports no cooldown, so the first read of the Tailoring window
+-- used to drop Mooncloth.
+do
+    local function fresh()
+        M.install()
+        TransmuteReminderAccountDB = nil
+        ns = M.load(FILES)
+        for _, r in ipairs(M.recipes) do if r.id == 18560 then r.learned = true end end
+        M.fire(ns, "PLAYER_LOGIN")
+    end
+    fresh()
+    M.fire(ns, "TRADE_SKILL_SHOW"); M.advance(2); M.runTimers()
+    local e = ns.me.cooldowns["g:18560"]
+    check(e and e.expiry <= M.now() and not e.transmute, "Mooncloth ready at the first read is tracked")
+    check(count(ns.me.cooldowns) == 1, "nothing else is made up")
+    check(popup().__shown and popup().main.__text == "Check Mooncloth", "and reminds right away")
+    ns.Dismiss()
+    M.advance(20)
+    M.fire(ns, "TRADE_SKILL_SHOW"); M.advance(2); M.runTimers()
+    check(not popup().__shown, "reading the window again does not undo a dismiss")
+
+    -- Used, with no cooldown reported: its own length, not the transmute setting.
+    M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 18560)
+    M.advance(2); M.runTimers()
+    check(math.abs(e.expiry - M.now() - 92 * 3600) < 10, "after a cast Mooncloth counts its own length")
+    M.advance(92 * 3600 + 10); M.runTimers(); ns.Update()
+    check(popup().__shown and popup().main.__text == "Check Mooncloth", "and reminds again when it ends")
+
+    -- Not learned: nothing.
+    M.install()
+    TransmuteReminderAccountDB = nil
+    ns = M.load(FILES)
+    M.fire(ns, "PLAYER_LOGIN")
+    scan({})
+    check(count(ns.me.cooldowns) == 0, "an unlearned Mooncloth is not tracked")
+
+    -- On cooldown at the first read: the game's time is used.
+    fresh()
+    scan({ [18560] = 50000 })
+    e = ns.me.cooldowns["g:18560"]
+    check(e and math.abs(e.expiry - M.now() - 50000) < 5, "on cooldown at the first read uses the game's time")
+
+    -- Already found as a long cooldown and dismissed: the read leaves it alone.
+    fresh()
+    local past = M.now() - 100
+    ns.me.cooldowns["s:18560"] = { name = "Mooncloth", expiry = past, long = true }
+    ns.acct.dismissed[ns.flag_key(ns.mykey, "s:18560")] = past
+    scan({})
+    ns.Update()
+    check(ns.me.cooldowns["g:18560"] == nil and not popup().__shown, "a dismissed long cooldown stays dismissed")
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

@@ -174,7 +174,7 @@ function M.install(opts)
 
     -- Spell and tradeskill data
     M.spells = { [111] = "Transmute: Arcanite", [222] = "Transmute: Iron to Gold", [333] = "Primal Mooncloth",
-        [444] = "Hearthstone", [666] = "Refined Scale of Onyxia", [777] = "Transmute: Water to Air" }
+        [444] = "Hearthstone", [18560] = "Mooncloth", [666] = "Refined Scale of Onyxia", [777] = "Transmute: Water to Air" }
     M.spellCooldowns = {}  -- spellID -> {start, duration} in GetTime() terms
     C_Spell = {
         GetSpellName = function(id) return M.spells[id] end,
@@ -192,6 +192,7 @@ function M.install(opts)
         { id = 555, name = "Elixir of Giants", icon = 135005 },
         { id = 666, name = "Refined Scale of Onyxia", icon = 135006 },
         { id = 777, name = "Transmute: Water to Air", icon = 135007 },
+        { id = 18560, name = "Mooncloth", icon = 135009, learned = false },
         { id = 888, name = "Transmute: Not Learned", icon = 135008, learned = false },
     }
     M.linked = false
