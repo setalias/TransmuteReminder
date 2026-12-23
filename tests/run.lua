@@ -1545,5 +1545,69 @@ do
     check(ns.me.cooldowns["g:18560"] == nil and not popup().__shown, "a dismissed long cooldown stays dismissed")
 end
 
+-- ===== The same gap for the other cooldowns: ready the first time they are read =====
+do
+    local function fresh(learned, setup)
+        M.install()
+        TransmuteReminderAccountDB = nil
+        ns = M.load(FILES)
+        for _, r in ipairs(M.recipes) do
+            for _, id in ipairs(learned or {}) do if r.id == id then r.learned = true end end
+        end
+        if setup then setup() end
+        M.fire(ns, "PLAYER_LOGIN")
+    end
+    local function open_window() M.advance(20); M.fire(ns, "TRADE_SKILL_SHOW"); M.advance(2); M.runTimers() end
+
+    -- Transmutes: the shared timer is one entry; Iron to Gold waits for its first use.
+    fresh({ 11479, 17187, 17562, 1317279 })
+    open_window()
+    local e = ns.me.cooldowns["g:17187"]
+    check(e and e.count == 3 and e.transmute and e.expiry <= M.now(), "a ready Arcanite timer is tracked at the first read")
+    check(count(ns.me.cooldowns) == 1, "as one entry, without Iron to Gold")
+    check(popup().__shown and popup().main.__text == "Check transmutes", "and reminds")
+    ns.Dismiss()
+    open_window()
+    check(not popup().__shown, "dismissed stays dismissed after another read")
+    for _, id in ipairs({ 17187, 17562, 1317279 }) do M.spellCooldowns[id] = { GetTime(), 169200 } end
+    M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 17562)
+    M.advance(2); M.runTimers()
+    check(count(ns.me.cooldowns) == 1 and ns.me.cooldowns["g:17187"].expiry > M.now() + 169000, "a cast moves that same entry")
+
+    -- Already on cooldown at the first read: nothing is called ready.
+    fresh({ 17187, 17562 })
+    scan({ [17187] = 5000, [17562] = 5001 })
+    check(count(ns.me.cooldowns) == 1 and ns.me.cooldowns["g:17187"].expiry > M.now(), "on cooldown at the first read")
+
+    -- Salt Shaker: only for a leatherworker.
+    fresh({}, function() M.bags = { [15846] = 1 } end)
+    ns.check_items()
+    check(ns.me.cooldowns["i:15846"] == nil, "a Salt Shaker on another profession is left alone")
+    fresh({}, function()
+        M.bags = { [15846] = 1, [17716] = 1 }
+        M.professions = { { "Leatherworking", 1, 165 } }
+    end)
+    M.combat = true
+    ns.check_items()
+    check(ns.me.cooldowns["i:15846"] == nil, "nothing is read in combat")
+    M.combat = false
+    ns.check_items()
+    check(ns.me.cooldowns["i:15846"] and popup().__shown, "a ready Salt Shaker reminds a leatherworker")
+    check(ns.me.cooldowns["i:17716"] == nil, "the Snowmaster 9000 waits for its first use")
+
+    -- Your own: items in your bags, spells this character knows, learned recipes.
+    fresh({}, function() M.bags = { [6000] = 1 } end)
+    M.spells[7001], M.spells[7002] = "Thing A", "Thing B"
+    M.knownSpells[7001] = true
+    check(ns.AddCustom("item", "6000") and ns.me.cooldowns["ci:6000"], "your own item, ready when added, is tracked")
+    check(ns.AddCustom("spell", "7001") and ns.me.cooldowns["cs:7001"], "your own spell, ready when added, is tracked")
+    check(ns.AddCustom("spell", "7002") and ns.me.cooldowns["cs:7002"] == nil, "not on a character without the spell")
+    check(ns.AddCustom("spell", "18560") and ns.me.cooldowns["cs:18560"] == nil, "a recipe waits for its window")
+    for _, r in ipairs(M.recipes) do if r.id == 18560 then r.learned = true end end
+    open_window()
+    check(ns.me.cooldowns["cs:18560"] and ns.me.cooldowns["g:18560"] == nil, "then it is tracked once, as your own")
+    check(ns.me.cooldowns["ci:6000"] and ns.me.cooldowns["cs:7001"], "reading a window keeps your own timers")
+end
+
 realprint(string.format("%d passed, %d failed", passed, failed))
 if failed > 0 then os.exit(1) end

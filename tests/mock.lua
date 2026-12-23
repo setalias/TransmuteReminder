@@ -185,6 +185,8 @@ function M.install(opts)
             return { startTime = 0, duration = 0, isEnabled = true }
         end,
     }
+    M.knownSpells = {}     -- spellID -> true when in the spellbook
+    C_SpellBook = { IsSpellKnown = function(id) return M.knownSpells[id] == true end }
     M.recipes = {
         { id = 111, name = "Transmute: Arcanite", icon = 135001 },
         { id = 222, name = "Transmute: Iron to Gold", icon = 135002 },
@@ -192,6 +194,10 @@ function M.install(opts)
         { id = 555, name = "Elixir of Giants", icon = 135005 },
         { id = 666, name = "Refined Scale of Onyxia", icon = 135006 },
         { id = 777, name = "Transmute: Water to Air", icon = 135007 },
+        { id = 11479, name = "Transmute: Iron to Gold", icon = 135010, learned = false },
+        { id = 17187, name = "Transmute: Arcanite", icon = 135011, learned = false },
+        { id = 17562, name = "Transmute: Water to Air", icon = 135012, learned = false },
+        { id = 1317279, name = "Transmute: Legionite", icon = 135013, learned = false },
         { id = 18560, name = "Mooncloth", icon = 135009, learned = false },
         { id = 888, name = "Transmute: Not Learned", icon = 135008, learned = false },
     }

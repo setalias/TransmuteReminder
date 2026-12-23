@@ -16,6 +16,7 @@ local TOLERANCE = 90           -- seconds; smaller changes to a cooldown are not
 local GROUP_TOLERANCE = 3      -- seconds; recipes sharing a cooldown report identical times
 local DEDICATED_NAME = "Dedicated Study"   -- legacy perk with a 23 hour cooldown
 local DEDICATED_HOURS = 23
+local custom_spell -- defined with your own cooldowns below
 local s, me, mykey -- settings, this character's record, its key (set at login)
 ns.OnInit(function() s, me, mykey = ns.s, ns.me, ns.mykey end)
 
@@ -53,6 +54,13 @@ local KNOWN_TRANSMUTES = {
     [11479] = true, [11480] = true, [17187] = true, [17559] = true, [17560] = true,
     [17561] = true, [17562] = true, [17563] = true, [17564] = true, [17565] = true,
     [17566] = true, [25146] = true, [1317279] = true,
+}
+
+-- The transmutes that share the long cooldown (Arcanite, the elemental ones,
+-- Legionite). Iron to Gold and Mithril to Truesilver have short timers of their own.
+local SHARED_TRANSMUTES = {
+    [17187] = true, [17559] = true, [17560] = true, [17561] = true, [17562] = true, [17563] = true,
+    [17564] = true, [17565] = true, [17566] = true, [1317279] = true,
 }
 
 -- Other recipes known to have a cooldown, by recipe ID, with its length in
@@ -368,6 +376,14 @@ local function read_expiry(spellID)
     return GetServerTime() + remaining, duration
 end
 
+-- True only when the game clearly says a cooldown is over: readable, out of
+-- combat, and nothing longer than a global cooldown running.
+local function is_over(start, duration)
+    if InCombatLockdown() or start == nil or duration == nil then return false end
+    if is_secret(start) or is_secret(duration) then return false end
+    return start <= 0 or duration < MIN_REAL_COOLDOWN or time_left(start, duration) == nil
+end
+
 local function recipe_cooldown_seconds(recipeID)
     if not (C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown) then return nil end
     local ok, cd = pcall(C_TradeSkillUI.GetRecipeCooldown, recipeID)
@@ -409,10 +425,31 @@ local function prune_groups()
         if rec.group then used[rec.group] = true end
     end
     for key in pairs(me.cooldowns) do
-        if not used[key] and not key:find("^[is]:") then
+        if key:find("^g:") and not used[key] then
             me.cooldowns[key] = nil
         end
     end
+end
+
+-- The shared transmute timer when it is ready and was never tracked (every
+-- transmute was ready the first time Alchemy was opened): ready now, as one entry.
+local function add_ready_shared(readings, source)
+    local rep, members = nil, {}
+    for _, r in ipairs(readings) do
+        if SHARED_TRANSMUTES[r.id] then
+            local rec = me.recipes[r.id]
+            if r.remaining or custom_spell(r.id) or (rec.group and me.cooldowns[rec.group]) then return end
+            members[#members + 1] = rec
+            if not rep or r.id < rep.id then rep = r end
+        end
+    end
+    if not rep then return end
+    local key = "g:" .. rep.id
+    for _, rec in ipairs(members) do rec.group = key end
+    local rec = me.recipes[rep.id]
+    ns.set_cooldown(key, rec.name, GetServerTime(), source, {
+        icon = rec.icon, recipeID = rep.id, count = #members, transmute = true, duration = rec.duration,
+    }, true)
 end
 
 local function regroup(readings, source, manual, quiet)
@@ -471,6 +508,7 @@ local function regroup(readings, source, manual, quiet)
         }, now + rep.remaining, source, manual, quiet)
     end
 
+    if quiet then add_ready_shared(readings, source) end
     prune_groups()
 end
 
@@ -550,16 +588,19 @@ end
 ---------------------------------------------------------------------------
 
 local ITEM_COOLDOWNS = {
-    [15846] = { name = "Salt Shaker", hours = 72 },   -- Leatherworking: Salt to Refined Deeprock Salt
+    [15846] = { name = "Salt Shaker", hours = 72, skillLine = 165 },   -- Leatherworking: Salt to Refined Deeprock Salt
     [17716] = { name = "Snowmaster 9000", hours = 24 }, -- Engineering: one snowball a day
 }
 ns.ITEM_COOLDOWNS = ITEM_COOLDOWNS
 
+-- Seconds left and the full length, or nil. The third value is true when the
+-- game clearly says the item is ready.
 local function item_cooldown(itemID)
     local fn = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
     if type(fn) ~= "function" then return nil end
     local ok, start, duration = pcall(fn, itemID)
     if not ok or type(start) ~= "number" or type(duration) ~= "number" then return nil end
+    if is_over(start, duration) then return nil, nil, true end
     if is_secret(start) or is_secret(duration) then return nil end
     if duration < MIN_REAL_COOLDOWN or start <= 0 then return nil end
     local remaining = time_left(start, duration)
@@ -572,6 +613,14 @@ local function has_item(itemID)
     if type(fn) ~= "function" then return false end
     local ok, n = pcall(fn, itemID)
     return ok and type(n) == "number" and n > 0
+end
+
+-- True when this character has the profession with this skill line.
+local function has_profession(skillLine)
+    for _, p in pairs(me.profs or {}) do
+        if p.skillLine == skillLine then return true end
+    end
+    return false
 end
 
 -- The spell an item casts when used, so a cast can be matched to its item.
@@ -590,7 +639,7 @@ ns.item_spell = item_spell
 local function items_to_read()
     local list = {}
     for itemID, info in pairs(ITEM_COOLDOWNS) do
-        list[itemID] = { key = "i:" .. itemID, name = info.name, hours = info.hours }
+        list[itemID] = { key = "i:" .. itemID, name = info.name, hours = info.hours, skillLine = info.skillLine }
     end
     if s.longCooldowns and type(me.longItems) == "table" then
         for itemID, hours in pairs(me.longItems) do
@@ -628,13 +677,18 @@ function ns.check_items(announce, usedSpell)
             local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)
             local extra = { icon = icon, itemID = itemID, count = 1, long = info.long or nil,
                 custom = info.custom or nil }
-            local remaining, duration = item_cooldown(itemID)
+            local remaining, duration, ready = item_cooldown(itemID)
             if remaining then
                 local expiry = GetServerTime() + remaining
                 if not e or math.abs(e.expiry - expiry) > TOLERANCE then
                     extra.duration = duration
                     ns.set_cooldown(key, name, expiry, "read from the item", extra, not announce)
                 end
+            elseif ready and not e and not announce
+                and (info.custom or (info.skillLine and has_profession(info.skillLine))) then
+                -- Never tracked and ready: an item you added, or the Salt Shaker
+                -- on a leatherworker. Other items wait for their first use.
+                ns.set_cooldown(key, name, GetServerTime(), "read from the item", extra, true)
             elseif announce and info.hours and usedSpell and item_spell(itemID) == usedSpell then
                 -- Just used, but the game gave no cooldown: use the known length.
                 extra.estimated = true
@@ -728,7 +782,7 @@ function ns.custom_key(c)
 end
 
 -- The entry a spell ID belongs to, or nil.
-local function custom_spell(spellID)
+function custom_spell(spellID)
     for _, c in ipairs(ns.custom_list()) do
         if c.kind == "spell" then
             for _, id in ipairs(c.ids) do if id == spellID then return c end end
@@ -737,12 +791,30 @@ local function custom_spell(spellID)
     return nil
 end
 
+local function knows_spell(spellID)
+    if not (C_SpellBook and C_SpellBook.IsSpellKnown) then return false end
+    local ok, known = pcall(C_SpellBook.IsSpellKnown, spellID)
+    return ok and not is_secret(known) and known == true
+end
+
+local function add_ready_custom(c, spellID)
+    ns.set_cooldown(ns.custom_key(c), c.name or get_spell_name(spellID) or L["spell %d"]:format(spellID),
+        GetServerTime(), "read from game",
+        { icon = get_spell_texture(spellID), spellID = spellID, count = 1, custom = true }, true)
+end
+
 local function track_custom_spell(c, spellID, announce)
     drop_long_twin(spellID)
-    local expiry, duration = read_expiry(spellID)
-    if not expiry then return end
     local key = ns.custom_key(c)
     local e = me.cooldowns[key]
+    local expiry, duration = read_expiry(spellID)
+    if not expiry then
+        -- Never tracked and ready, on a character that knows the spell.
+        if not e and not announce and knows_spell(spellID) and is_over(get_spell_cooldown(spellID)) then
+            add_ready_custom(c, spellID)
+        end
+        return
+    end
     if announce or not e or math.abs(e.expiry - expiry) > TOLERANCE then
         ns.set_cooldown(key, c.name or get_spell_name(spellID) or L["spell %d"]:format(spellID), expiry, "read from game",
             { icon = get_spell_texture(spellID), spellID = spellID, count = 1, duration = duration, custom = true },
@@ -1066,6 +1138,9 @@ local function collect()
                 local transmute = is_transmute(id, info.name)
                 local d = ns.recipe_details and ns.recipe_details(id)
                 local known = known_cooldown(id, d and d.output)
+                -- A recipe you added by its ID: ready and never tracked.
+                local own = not remaining and custom_spell(id)
+                if own and not me.cooldowns[ns.custom_key(own)] then add_ready_custom(own, id) end
                 if known and not remaining and tracked_elsewhere(id) then known = nil end
                 if transmute or remaining or known then
                     results[#results + 1] = {

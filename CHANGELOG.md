@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- More cooldowns that are already ready the first time they are seen now remind you, like Mooncloth in 2.6.4: the shared Arcanite transmute timer, a leatherworker's Salt Shaker, and cooldowns you added yourself.
+- Opening a profession window no longer drops the timers of cooldowns you added yourself.
+
 ## 2.6.4
 
 ### Fixed
