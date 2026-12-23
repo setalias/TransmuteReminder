@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.6.5
 
 ### Fixed
 - More cooldowns that are already ready the first time they are seen now remind you, like Mooncloth in 2.6.4: the shared Arcanite transmute timer, a leatherworker's Salt Shaker, and cooldowns you added yourself.
