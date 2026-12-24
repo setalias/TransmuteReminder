@@ -908,6 +908,7 @@ S = Kit.NewSettings({
     onError = function(text) ns.print(text) end,
     version = Kit.Version("TransmuteReminder"),
     suite = "TransmuteReminder",
+    lookPage = "look", -- the menu's own look sits with the reminder's
 })
 ns.SettingsWindow = S
 
