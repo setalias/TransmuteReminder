@@ -88,7 +88,7 @@ ns.DEFAULTS = {
     hideGroup = false,
     minimapHide = false,
     minimapAngle = 215,
-    minimapSwap = false,       -- true: left-click opens settings, right-click scans and lists timers
+    minimapScanLeft = false,   -- true: left-click scans and lists timers, right-click opens settings
     remindAlts = true,
     clickOpens = true,         -- left-click opens the chosen recipe (when clickCrafts is off)
     clickCrafts = true,        -- left-click crafts: the first click opens the recipe, the second crafts
@@ -188,6 +188,9 @@ local function init_db()
     acct.warned = acct.warned or {}        -- ["Char-Realm|groupKey"] = expiry that already got a heads-up
     acct.altSnoozed = acct.altSnoozed or {} -- ["Char-Realm|groupKey"] = expiry snoozed on other characters
 
+    -- Until 2.6 the scan was on the left click, and minimapSwap turned that around. Now
+    -- everyone starts with settings on the left click (minimapScanLeft).
+    acct.settings.minimapSwap = nil
     s = setmetatable(acct.settings, { __index = ns.DEFAULTS })
     if type(rawget(s, "disabled")) ~= "table" then s.disabled = {} end
     if type(rawget(s, "cdIcons")) ~= "table" then s.cdIcons = {} end   -- [groupKey] = icon choice for that cooldown

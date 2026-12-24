@@ -827,15 +827,15 @@ local function build_more(page)
         0, 60, 5, function() return s.snoozeMinutes end, function(v) s.snoozeMinutes = v end, fmt(L["%d min"]))
 
     page:Section(L["Minimap"])
-    page:Check(L["Minimap button"], L["Left-click scans the open profession window and lists your timers. Right-click opens this window."],
+    page:Check(L["Minimap button"], L["Left-click opens this window. Right-click scans the open profession window and lists your timers."],
         function() return not s.minimapHide end,
         function(v)
             s.minimapHide = not v
             ns.Minimap_Update()
         end)
 
-    page:Toggle("minimapSwap", L["Swap the minimap button's clicks"],
-        L["On: left-click opens this window and right-click scans. Also for the AddOn Compartment entry."])
+    page:Toggle("minimapScanLeft", L["Swap the minimap button's clicks"],
+        L["On: left-click scans and right-click opens this window. Also for the AddOn Compartment entry."])
 
     page:Section(L["Commands"])
     page:Table({

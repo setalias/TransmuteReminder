@@ -32,7 +32,7 @@ Languages: English, Deutsch, Français, Español.
 2.  Open your Alchemy or Tailoring window once on each crafter.
 3.  Play as normal on any character. The reminder appears when a cooldown ends.
 
-Settings: right-click the minimap button, or type `/tmr options`.
+Settings: click the minimap button, or type `/tmr options`.
 
 ## Commands
 

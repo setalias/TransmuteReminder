@@ -543,37 +543,37 @@ end)
 if ns.SettingsWindow:IsShown() then ns.SettingsWindow:Close() end
 M.printed = {}
 ns.tradeOpen = false
-mb.__scripts["OnClick"](mb, "LeftButton")
-check(#M.printed == #ns.StatusLines(), "minimap left-click lists timers in chat")
+mb.__scripts["OnClick"](mb, "RightButton")
+check(#M.printed == #ns.StatusLines(), "minimap right-click lists timers in chat")
 M.printed = {}
-mb.__scripts["OnClick"](mb, "RightButton")
-check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "minimap right-click opens the settings")
-mb.__scripts["OnClick"](mb, "RightButton")
+mb.__scripts["OnClick"](mb, "LeftButton")
+check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "minimap left-click opens the settings")
+mb.__scripts["OnClick"](mb, "LeftButton")
 check(not ns.SettingsWindow:IsShown(), "the same click again closes them")
 -- "Swap the minimap button's clicks" turns them around, tooltip included
-ns.s.minimapSwap = true
+ns.s.minimapScanLeft = true
 M.printed = {}
-mb.__scripts["OnClick"](mb, "LeftButton")
-check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "swapped: left-click opens the settings")
-mb.__scripts["OnClick"](mb, "LeftButton")
-check(not ns.SettingsWindow:IsShown(), "swapped: left-click again closes them")
 mb.__scripts["OnClick"](mb, "RightButton")
-check(#M.printed == #ns.StatusLines(), "swapped: right-click lists timers")
+check(#M.printed == 0 and ns.SettingsWindow:IsShown(), "swapped: right-click opens the settings")
+mb.__scripts["OnClick"](mb, "RightButton")
+check(not ns.SettingsWindow:IsShown(), "swapped: right-click again closes them")
+mb.__scripts["OnClick"](mb, "LeftButton")
+check(#M.printed == #ns.StatusLines(), "swapped: left-click lists timers")
 M.tooltipLines = {}
 ns.FillTooltip(GameTooltip, "minimap")
-check(table.concat(M.tooltipLines, "|"):find("Left-click: options", 1, true), "swapped: the tooltip says so")
-ns.s.minimapSwap = nil
+check(table.concat(M.tooltipLines, "|"):find("Left-click: scan and list timers", 1, true), "swapped: the tooltip says so")
+ns.s.minimapScanLeft = nil
 M.tooltipLines = {}
 ns.FillTooltip(GameTooltip, "minimap")
-check(table.concat(M.tooltipLines, "|"):find("Left-click: scan and list timers", 1, true), "default tooltip: left-click scans")
+check(table.concat(M.tooltipLines, "|"):find("Left-click: options", 1, true), "default tooltip: left-click opens settings")
 do
     local scans, real = 0, ns.scan
     ns.scan = function(manual) if manual then scans = scans + 1 end end
     ns.tradeOpen = true
-    mb.__scripts["OnClick"](mb, "LeftButton")
+    mb.__scripts["OnClick"](mb, "RightButton")
     ns.tradeOpen = false
     ns.scan = real
-    check(scans == 1, "with a profession window open, left-click scans it")
+    check(scans == 1, "with a profession window open, right-click scans it")
 end
 try("compartment right click", function() TransmuteReminder_OnAddonCompartmentClick("TransmuteReminder", "RightButton") end)
 try("compartment", function()
@@ -770,8 +770,8 @@ do
     check(registered and registered.name == "TransmuteReminder" and ns.minimapButton == nil, "registered with LibDBIcon, no own button")
     check(registered.db.minimapPos == 215 and registered.db.hide == false, "LibDBIcon gets the saved position")
     M.printed = {}
-    registered.obj.OnClick(nil, "LeftButton")
-    check(#M.printed > 0, "LibDBIcon left-click lists timers")
+    registered.obj.OnClick(nil, "RightButton")
+    check(#M.printed > 0, "LibDBIcon right-click lists timers")
     slash("minimap")
     check(shown == false, "/tmr minimap hides the LibDBIcon button")
     slash("minimap")

@@ -40,13 +40,13 @@ function ns.Broker_Update()
     if obj.text ~= text then obj.text = text end
 end
 
--- Left-click scans: it reads the open profession window, or just lists your
--- timers when none is open. Right-click opens the settings window.
+-- Left-click opens the settings window. Right-click scans: it reads the open
+-- profession window, or just lists your timers when none is open.
 -- "Swap the minimap button's clicks" turns the two around.
 local function minimap_click(button)
-    local right = button == "RightButton"
-    if ns.s.minimapSwap then right = not right end
-    if right then
+    local scan = button == "RightButton"
+    if ns.s.minimapScanLeft then scan = not scan end
+    if not scan then
         if ns.Settings_Toggle then ns.Settings_Toggle() end
     elseif ns.tradeOpen then
         ns.scan(true)
