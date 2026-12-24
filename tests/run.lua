@@ -1228,8 +1228,10 @@ end
 -- the window is drawn in TransmuteReminder's colors, and the kit keeps its own
 do
     local Kit = LibStub("ForeverKit-1")
+    Kit.SetLook("night") -- in the WoW Forever look every window wears the same colors
     check(ns.SettingsWindow.colors.accent[1] == 0.55 and Kit.COLORS.accent[1] ~= 0.55, "own palette over the kit's")
     check(ns.SettingsWindow.colors.gold ~= nil and ns.SettingsWindow.colors.box[3] == 0.06, "missing colors come from the kit")
+    Kit.SetLook("forever")
 end
 
 -- a snooze lasts through a reload
