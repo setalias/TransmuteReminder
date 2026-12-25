@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.8.0
 
 ### Added
 - What a cooldown is worth, if you use Auctionator: hover the reminder, the countdown panel or a cooldown's name in the settings. It takes the last scanned price after the auction house's 5% cut and subtracts the materials. If another transmute on the same cooldown makes more, it says which. The Shift-right-click recipe menu shows the profit of each.
