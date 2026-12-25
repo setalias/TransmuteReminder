@@ -42,6 +42,7 @@ Popup.lua
 Minimap.lua
 Reagents.lua
 Panel.lua
+Worth.lua
 Options.lua
 Settings.lua
 Welcome.lua

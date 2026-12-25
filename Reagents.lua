@@ -29,17 +29,12 @@ local function item_name(itemID)
     return L["item %d"]:format(itemID)
 end
 
-local function char_name(ckey)
-    local name, realm = ckey:match("^(.-)%-(.*)$")
-    if name and realm == GetRealmName() then return name end
-    return ckey
-end
-
 -- The recipe a character crafts for a cooldown: its pick, else the group's own.
 local function recipe_for(c, key, e)
     local id = (type(c.picks) == "table" and c.picks[key]) or e.recipeID
     return id and type(c.recipes) == "table" and c.recipes[id]
 end
+ns.recipe_for, ns.reagent_name, ns.reagent_count = recipe_for, item_name, item_count
 
 -- Every reagent any character's tracked cooldowns use: { [itemID] = true }.
 local function wanted_items()
@@ -82,15 +77,11 @@ function ns.ReagentNeeds()
                         local have = c.items[r.itemID]
                         if have and have < r.count then
                             local donors = {}
-                            for dkey, d in pairs(chars) do
-                                local n = dkey ~= ckey and type(d.items) == "table" and d.items[r.itemID]
-                                if n and n > 0 then
-                                    donors[#donors + 1] = { charKey = dkey, char = char_name(dkey), count = n }
-                                end
+                            for _, h in ipairs(ns.WhoHas(r.itemID)) do
+                                if h.charKey ~= ckey then donors[#donors + 1] = h end
                             end
-                            table.sort(donors, function(a, b) return a.count > b.count end)
                             needs[#needs + 1] = {
-                                charKey = ckey, char = char_name(ckey), cooldown = ns.short_label(e),
+                                charKey = ckey, char = ns.short_name(ckey), cooldown = ns.short_label(e),
                                 itemID = r.itemID, name = item_name(r.itemID),
                                 need = r.count, have = have, donors = donors,
                             }
@@ -136,7 +127,7 @@ function ns.MailReagent(need)
         return false
     end
     if MailFrameTab_OnClick then MailFrameTab_OnClick(nil, 2) end   -- the Send Mail tab
-    if SendMailNameEditBox then SendMailNameEditBox:SetText(need.char) end
+    if SendMailNameEditBox then SendMailNameEditBox:SetText(ns.full_name(need.charKey)) end
     -- Runs only from the player's click on the Mail button.
     C_Container.UseContainerItem(bagSlot[1], bagSlot[2])
     ns.print(L["attached %s for %s. Check the mail and press Send."]:format(need.name, need.char))

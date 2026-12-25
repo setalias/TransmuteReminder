@@ -11,12 +11,22 @@ ns.OnInit(function() s, me, mykey = ns.s, ns.me, ns.mykey end)
 -- Slash commands
 ---------------------------------------------------------------------------
 
+-- The saved character a typed name means: its full name, or a first or last
+-- name only one of them has. The second value is true when several match.
 local function find_char(query)
     query = query:lower()
+    local found, several
     for ckey in pairs(ns.acct.chars) do
-        if ckey:lower() == query or short_name(ckey):lower() == query then return ckey end
+        local full = ns.full_name(ckey):lower()
+        if ckey:lower() == query or full == query then return ckey end
+        local first, last = full:match("^(%S+) (.+)$")
+        if first == query or last == query then
+            several = found ~= nil
+            found = found or ckey
+        end
     end
-    return nil
+    if several then return nil, true end
+    return found
 end
 
 SLASH_TRANSMUTEREMINDER1 = "/tmr"
@@ -109,18 +119,21 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
             end
         end
     elseif cmd == "forget" then
-        local ckey = find_char(arg)
+        local ckey, several = find_char(arg)
         if arg == "" then
             print_msg(L["usage: /tmr forget <character name>"])
+        elseif several then
+            print_msg(L["more than one character has that name. Type the first and last name."])
         elseif not ckey then
             print_msg(L["no saved character matches that name. Use /tmr alts to see who is saved."])
         elseif ckey == mykey then
             print_msg(L["that is this character. Use /tmr clear instead."])
         else
+            local name = short_name(ckey)
             ns.acct.chars[ckey] = nil
             ns.prune_flags()
             ns.Update()
-            print_msg(L["%s forgotten."]:format(short_name(ckey)))
+            print_msg(L["%s forgotten."]:format(name))
         end
     elseif cmd == "debug" then
         if arg == "on" then

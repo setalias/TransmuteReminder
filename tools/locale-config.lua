@@ -5,7 +5,7 @@ return {
 	locales = { "deDE", "frFR", "esES" },
 	code = {
 		"Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua",
-		"Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Guild.lua", "Commands.lua",
+		"Reagents.lua", "Panel.lua", "Worth.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Guild.lua", "Commands.lua",
 	},
 	data = function()
 		return {

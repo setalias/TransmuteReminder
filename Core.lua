@@ -20,7 +20,8 @@
 -- deciding what shows), Craft.lua (click to craft, menu), Look.lua (choice
 -- lists, presets, icons), Popup.lua (reminder, tooltip), Minimap.lua (minimap
 -- button, broker text), Reagents.lua (reagents across characters), Panel.lua
--- (countdown panel), Options.lua (Options > AddOns entry), Settings.lua
+-- (countdown panel), Worth.lua (prices and who has the materials, from
+-- Auctionator and Syndicator), Options.lua (Options > AddOns entry), Settings.lua
 -- (settings window), Welcome.lua (first-login card), Guild.lua (guild sync),
 -- Commands.lua (/tmr). Shared state lives on the addon
 -- namespace (ns).
@@ -90,6 +91,9 @@ ns.DEFAULTS = {
     minimapAngle = 215,
     minimapScanLeft = false,   -- true: left-click scans and lists timers, right-click opens settings
     remindAlts = true,
+    charNames = "full",        -- first | last | full: how characters are named everywhere
+    showWorth = true,          -- tooltips say what a cooldown is worth (needs Auctionator)
+    showMaterials = true,      -- tooltips say which characters have the materials
     clickOpens = true,         -- left-click opens the chosen recipe (when clickCrafts is off)
     clickCrafts = true,        -- left-click crafts: the first click opens the recipe, the second crafts
     hours = 36,                -- manual cooldown, used when the game reports none and none was seen before
@@ -166,10 +170,67 @@ function ns.short_label(item)
     return name
 end
 
-function ns.short_name(ckey)
+---------------------------------------------------------------------------
+-- Character names
+-- A character is saved under "Name-Realm". On Forever a character has a first
+-- and a last name, only both together are unique, and there is no realm name,
+-- so the key is "First Last-". Up to 2.7.0 it was "First-", which two
+-- characters with the same first name shared (see ns.adopt_old_record).
+---------------------------------------------------------------------------
+
+ns.NAME_CHOICES = {
+    { key = "full", name = L["First and last name"] },
+    { key = "first", name = L["First name"] },
+    { key = "last", name = L["Last name"] },
+}
+
+-- This character's key, and the key 2.7.0 and older used (the same
+-- where characters have no last name).
+local function character_keys()
+    local first, last = UnitName("player")
+    first = first or "?"
+    local realm = GetRealmName() or "?"
+    local old = first .. "-" .. realm
+    -- UnitName's second value is the last name only where the game has them.
+    if not (RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled()) then return old, old end
+    if type(last) ~= "string" or last == "" then return old, old end
+    return first .. " " .. last .. "-" .. realm, old
+end
+
+-- "Im", "Main", and the realm when it is another one than yours.
+local function name_parts(ckey)
     local name, realm = ckey:match("^(.-)%-(.*)$")
-    if name and realm == GetRealmName() then return name end
-    return ckey
+    if not name then return ckey end
+    if realm == "" or realm == "?" or realm == GetRealmName() then realm = nil end
+    local first, last = name:match("^(%S+) (.+)$")
+    return first or name, last, realm
+end
+
+local function name_as(style, ckey)
+    local first, last, realm = name_parts(ckey)
+    local name = first
+    if last and style == "last" then
+        name = last
+    elseif last and style ~= "first" then
+        name = first .. " " .. last
+    end
+    return realm and (name .. "-" .. realm) or name
+end
+
+-- The whole name, as the mailbox wants it.
+function ns.full_name(ckey) return name_as("full", ckey) end
+
+-- A character's name the way the player wants names shown (s.charNames). When
+-- that would be the same for two characters, both are shown in full. among is
+-- the table of keys it must be told apart from (your characters if left out).
+function ns.short_name(ckey, among)
+    local style = s and s.charNames or "full"
+    local name = name_as(style, ckey)
+    if style == "full" then return name end
+    for other in pairs(among or ns.acct.chars) do
+        if other ~= ckey and name_as(style, other) == name then return name_as("full", ckey) end
+    end
+    return name
 end
 
 ---------------------------------------------------------------------------
@@ -196,7 +257,7 @@ local function init_db()
     if type(rawget(s, "cdIcons")) ~= "table" then s.cdIcons = {} end   -- [groupKey] = icon choice for that cooldown
     if type(rawget(s, "cdTexts")) ~= "table" then s.cdTexts = {} end   -- [groupKey] = reminder text for that cooldown
 
-    mykey = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+    mykey, ns.oldKey = character_keys()
     me = acct.chars[mykey] or {}
     acct.chars[mykey] = me
 
@@ -344,6 +405,7 @@ events:SetScript("OnEvent", function(self, event, ...)
         self:RegisterEvent("TRADE_SKILL_CLOSE")
         self:RegisterEvent("SKILL_LINES_CHANGED")
         pcall(ns.read_professions)
+        ns.adopt_old_record()
 
         for _, c in pairs(ns.acct.chars) do
             for _, e in pairs(c.cooldowns or {}) do
@@ -395,7 +457,10 @@ events:SetScript("OnEvent", function(self, event, ...)
         ns.OnTradeSkillClosed()
 
     elseif event == "SKILL_LINES_CHANGED" then
-        if not InCombatLockdown() then pcall(ns.read_professions) end
+        if not InCombatLockdown() then
+            pcall(ns.read_professions)
+            ns.adopt_old_record()
+        end
 
     else
         -- PLAYER_REGEN_DISABLED, PLAYER_REGEN_ENABLED, PLAYER_ENTERING_WORLD, ZONE_CHANGED_NEW_AREA, GROUP_ROSTER_UPDATE

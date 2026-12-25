@@ -151,6 +151,10 @@ function ns.FillTooltip(tt, mode)
         tt:AddLine(line, 1, 1, 1, true)
     end
     tt:AddLine(" ")
+    -- What the cooldown the reminder is about is worth, and who has its materials.
+    if mode == "popup" and not ns.previewUntil and ns.lastState then
+        if ns.AddDetails(tt, ns.lastState.own[1] or ns.lastState.alts[1]) then tt:AddLine(" ") end
+    end
     -- What each click does: only what a click would really do right now.
     local s = ns.s
     if mode == "popup" then
@@ -521,11 +525,12 @@ function ns.Popup_Set(state)
     if #state.alts > 0 then
         local order, byChar = {}, {}
         for _, it in ipairs(state.alts) do
-            if not byChar[it.char] then
-                byChar[it.char] = {}
-                order[#order + 1] = it.char
+            local owner = it.charKey or it.char
+            if not byChar[owner] then
+                byChar[owner] = { char = it.char }
+                order[#order + 1] = owner
             end
-            table.insert(byChar[it.char], ns.short_label(it))
+            table.insert(byChar[owner], ns.short_label(it))
         end
         -- One alt with one cooldown names it; otherwise a count per alt, so the
         -- box stays small. The tooltip lists every cooldown.
@@ -534,8 +539,9 @@ function ns.Popup_Set(state)
         local titled = state.own[1] == nil and named and mainText == ns.title_for(primary)
             and not ns.custom_message() and not (s.cdTexts and s.cdTexts[primary.key])
         local chunks = {}
-        for _, c in ipairs(order) do
-            local list = byChar[c]
+        for _, owner in ipairs(order) do
+            local list = byChar[owner]
+            local c = list.char
             if #order == 1 and #list == 1 and titled then
                 chunks[#chunks + 1] = c
             elseif #order == 1 and #list == 1 then

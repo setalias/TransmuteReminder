@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- What a cooldown is worth, if you use Auctionator: hover the reminder, the countdown panel or a cooldown's name in the settings. It takes the last scanned price after the auction house's 5% cut and subtracts the materials. If another transmute on the same cooldown makes more, it says which. The Shift-right-click recipe menu shows the profit of each.
+- Who has the materials: the same tooltips list which of your characters have each one. With Syndicator that includes bank and mail, and characters TransmuteReminder hasn't seen.
+- Choose how characters are named: first name, last name, or both (the default). Settings > Characters > Character names.
+
+### Fixed
+- Two characters with the same first name no longer share one record. Each now has its own cooldowns and its own line under Saved characters. Cooldowns saved earlier move over by themselves when you log in on the character with that profession.
+- The Mail button for missing reagents now fills in the first and last name, which the mailbox needs.
+- Reset page in the settings no longer gives an error.
+
 ## 2.7.0
 
 ### Changed

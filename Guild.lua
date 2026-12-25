@@ -117,6 +117,9 @@ local function store(guild, owner, class, key, expiry, name)
     local g = ns.acct.guild[guild] or {}
     ns.acct.guild[guild] = g
     local o = g[owner]
+    -- 2.7.0 and older sent only the first name: the full name replaces it.
+    local first, realm = owner:match("^(%S+) [^%-]+(%-.*)$")
+    if first then g[first .. realm] = nil end
     if not o then
         if count(g) >= MAX_OWNERS then return end
         o = { cooldowns = {} }
@@ -133,8 +136,9 @@ local function on_message(text, sender)
     local guild = guild_name()
     if not guild then return end
     if text == "H" then
+        -- Your own hello comes back too. The sender is "Name", "Name-Realm" or "First Last".
         local short = type(sender) == "string" and sender:match("^[^-]+")
-        if short == UnitName("player") then return end
+        if short == UnitName("player") or short == mykey:match("^[^-]+") then return end
         local now = GetServerTime()
         if now - lastAnswer >= HELLO_GAP then
             lastAnswer = now
@@ -181,12 +185,12 @@ function ns.GuildItems()
     for owner, o in pairs(g) do
         for key, e in pairs(o.cooldowns or {}) do
             if type(e.expiry) == "number" and not ns.is_ignored(e.name or key) then
-                list[#list + 1] = { char = ns.short_name(owner), class = o.class, name = e.name or key,
+                list[#list + 1] = { char = ns.short_name(owner, g), charKey = owner, class = o.class, name = e.name or key,
                     expiry = e.expiry, ready = e.expiry <= now }
             end
         end
     end
-    list = ns.merge_twins(list, "char")
+    list = ns.merge_twins(list)
     table.sort(list, function(a, b)
         if a.ready ~= b.ready then return a.ready end
         if a.expiry ~= b.expiry then return a.expiry < b.expiry end

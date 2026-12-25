@@ -127,8 +127,11 @@ function M.install(opts)
             M.menu = root
         end,
     }
-    UnitName = function() return M.charName or "Ayla" end
-    GetRealmName = function() return "Area 52" end
+    -- M.lastName: Forever, where a character has a last name and there is no realm name.
+    UnitName = function() return M.charName or "Ayla", M.lastName end
+    GetRealmName = function() return M.lastName and "" or "Area 52" end
+    RegionalUniqueNamesEnabled = function() return M.lastName ~= nil end
+    Auctionator, Syndicator = nil, nil
     UnitClass = function() return "Mage", "MAGE" end
     GetCursorPosition = function() return 600, 400 end
 

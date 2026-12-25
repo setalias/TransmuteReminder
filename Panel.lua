@@ -78,12 +78,16 @@ local function row(i)
     end)
     r:SetScript("OnEnter", function(self)
         local it = self.item
-        if row_action(it) ~= "open" then return end
-        self.hover:Show()
+        if not it then return end
+        local opens = row_action(it) == "open"
+        self.hover:SetShown(opens)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine(ns.short_label(it), 1, 0.82, 0)
-        GameTooltip:AddLine(ns.CraftInfo(it) and L["Left-click: craft"] or L["Left-click: open the recipe"], 0.6, 0.8, 1)
-        GameTooltip:Show()
+        local details = ns.AddDetails(GameTooltip, it)
+        if opens then
+            GameTooltip:AddLine(ns.CraftInfo(it) and L["Left-click: craft"] or L["Left-click: open the recipe"], 0.6, 0.8, 1)
+        end
+        if opens or details then GameTooltip:Show() else GameTooltip:Hide() end
     end)
     r:SetScript("OnLeave", function(self)
         self.hover:Hide()

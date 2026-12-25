@@ -5,7 +5,7 @@ local realprint = print
 local M = require("mock")
 
 local FILES = { "Libs/LibStub/LibStub.lua", "Libs/ForeverKit/Kit.lua", "Libs/ForeverKit/Items.lua", "Libs/ForeverKit/Settings.lua", "Libs/ForeverKit/Panel.lua",
-    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Locales/deDE.lua", "Locales/frFR.lua", "Locales/esES.lua", "Locales/ptBR.lua", "Locales/ruRU.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Guild.lua", "Commands.lua" }
+    "Libs/ForeverKit/TextWindow.lua", "Libs/ForeverKit/Minimap.lua", "Locale.lua", "Locales/deDE.lua", "Locales/frFR.lua", "Locales/esES.lua", "Locales/ptBR.lua", "Locales/ruRU.lua", "Core.lua", "Track.lua", "Alerts.lua", "Craft.lua", "Look.lua", "Popup.lua", "Minimap.lua", "Reagents.lua", "Panel.lua", "Worth.lua", "Options.lua", "Settings.lua", "Welcome.lua", "Guild.lua", "Commands.lua" }
 local passed, failed = 0, 0
 local function check(cond, msg)
     if cond then passed = passed + 1 else failed = failed + 1; realprint("FAIL: " .. msg) end
@@ -1609,6 +1609,178 @@ do
     open_window()
     check(ns.me.cooldowns["cs:18560"] and ns.me.cooldowns["g:18560"] == nil, "then it is tracked once, as your own")
     check(ns.me.cooldowns["ci:6000"] and ns.me.cooldowns["cs:7001"], "reading a window keeps your own timers")
+end
+
+-- ===== Forever names: a first and a last name, only both together are unique =====
+do
+    local function login(first, last, setup)
+        M.charName, M.lastName = first, last
+        M.install({ keepTime = true })
+        ns = M.load(FILES)
+        if setup then setup() end
+        M.fire(ns, "PLAYER_LOGIN")
+    end
+    local function text_of(rows) return table.concat(rows, "\n") end
+
+    -- Two characters called Im shared the record "Im-".
+    M.install()
+    local now = M.now()
+    TransmuteReminderAccountDB = { version = 2, dismissed = { ["Im-|g:111"] = now + 500 }, chars = { ["Im-"] = {
+        class = "MAGE", profs = { Alchemy = { skillLine = 171, scanned = 5 } }, picks = { ["g:111"] = 777 },
+        cooldowns = {
+            ["g:111"] = { name = "Transmute: Arcanite", expiry = now + 500, recipeID = 111, transmute = true },
+            ["g:18560"] = { name = "Mooncloth", expiry = now + 900, recipeID = 18560 },
+        },
+        recipes = {
+            [111] = { name = "Transmute: Arcanite", transmute = true, group = "g:111" },
+            [18560] = { name = "Mooncloth", group = "g:18560" },
+        },
+    } } }
+    login("Im", "Broke", function() M.professions = {} end)
+    check(ns.mykey == "Im Broke-" and count(ns.me.cooldowns) == 0, "an alt without the professions takes nothing over")
+    check(#ns.alt_items() == 2, "the shared record still reminds meanwhile")
+    login("Im", "Main", function() M.professions = { { "Alchemy", 1, 171 } } end)
+    check(ns.me.cooldowns["g:111"] and not ns.me.cooldowns["g:18560"], "the alchemist takes the transmute over")
+    check(ns.me.recipes[111] and ns.me.picks["g:111"] == 777 and ns.me.profs.Alchemy.scanned == 5, "with its recipe, pick and scan")
+    check(ns.acct.dismissed["Im Main-|g:111"] == now + 500, "and what was dismissed")
+    check(ns.acct.chars["Im-"].cooldowns["g:18560"] ~= nil, "Mooncloth waits for the tailor")
+    login("Im", "Sewing", function() M.professions = { { "Tailoring", 1, 197 } } end)
+    check(ns.me.cooldowns["g:18560"] and ns.acct.chars["Im-"] == nil, "the tailor takes the rest and the old record goes")
+    check(#ns.alt_items() == 1 and ns.alt_items()[1].charKey == "Im Main-", "three characters, each with its own record")
+
+    -- How names are shown.
+    check(ns.short_name("Im Main-") == "Im Main", "first and last name by default")
+    ns.s.charNames = "last"
+    check(ns.short_name("Im Main-") == "Main", "last name")
+    ns.s.charNames = "first"
+    check(ns.short_name("Im Main-") == "Im Main", "the same first name twice is shown in full")
+    check(ns.short_name("Ann Vale-", { ["Ann Vale-"] = true }) == "Ann", "first name")
+    ns.s.charNames = "last"
+    try("characters page with names", function() ns.Settings_Open("characters"); ns.Settings_Refresh() end)
+    ns.SettingsWindow:Close()
+    ns.SettingsWindow:Select("characters")
+    try("Reset page", function() ns.SettingsWindow:ResetPage() end)
+    check(ns.s.charNames == "full", "Reset page puts the names back")
+    ns.s.charNames = "full"
+
+    -- Both ready at once: two entries in the reminder, not one.
+    login("Cora", "Nerr", function() M.professions = {} end)
+    M.advance(1000); M.runTimers()
+    ns.acct.dismissed = {}
+    ns.Update()
+    check(popup().sub.__text:find("Im Main (1)", 1, true) and popup().sub.__text:find("Im Sewing (1)", 1, true),
+        "the reminder tells them apart: " .. tostring(popup().sub.__text))
+
+    -- /tmr forget needs the whole name when several share one.
+    M.printed = {}
+    slash("forget im")
+    check(printed("more than one character") and ns.acct.chars["Im Main-"], "a shared first name forgets nobody")
+    slash("forget Broke")
+    check(ns.acct.chars["Im Broke-"] == nil, "a last name only one has works")
+
+    -- The guild: the full name replaces what an older version sent.
+    IsInGuild = function() return true end
+    GetGuildInfo = function() return "Gold Club" end
+    ns.s.guildSync = true
+    local function send(owner)
+        ns.Guild_OnMessage(table.concat({ "C", owner, "MAGE", "g:111", tostring(M.now() + 60), "X" }, "\t"), "Bree Fern")
+    end
+    send("Bree-"); send("Bree Fern-"); send("Bree Oak-")
+    check(#ns.GuildItems() == 2, "guildmates with the same first name are two people, without an old copy")
+
+    -- Prices and materials.
+    ns.s.guildSync = false
+    ns.acct.chars["Im Main-"].recipes[111].reagents = { { itemID = 1, count = 2 }, { itemID = 2, count = 1 } }
+    ns.acct.chars["Im Main-"].recipes[111].output = 10
+    ns.acct.chars["Im Main-"].recipes[777] = { name = "Transmute: Water to Air", transmute = true, group = "g:111",
+        output = 11, reagents = { { itemID = 2, count = 1 } } }
+    ns.acct.chars["Im Main-"].picks["g:111"] = 111
+    ns.acct.chars["Im Main-"].items = { [1] = 1 }
+    ns.acct.chars["Im Sewing-"].items = { [1] = 7, [2] = 0 }
+    local item = { key = "g:111", charKey = "Im Main-" }
+    local function details()
+        local lines = {}
+        local added = ns.AddDetails({ AddLine = function(_, t) lines[#lines + 1] = t end }, item)
+        return text_of(lines), added
+    end
+    local out = details()
+    check(not out:find("profit", 1, true), "no price without Auctionator")
+    check(out:find("Item1 x2: Im Sewing 7, Im Main 1", 1, true) and out:find("Item2 x1: nobody has any", 1, true),
+        "materials from our own counts: " .. out)
+
+    local prices, vendor, age = { ["10"] = 100000, ["11"] = 200000, ["1"] = 10000, ["2"] = 50000 }, { ["2"] = 25000 }, 5
+    Auctionator = { API = { v1 = {
+        GetAuctionPriceByItemID = function(who, id) assert(type(who) == "string"); return prices[tostring(id)] end,
+        GetVendorPriceByItemID = function(_, id) return vendor[tostring(id)] end,
+        GetAuctionAgeByItemID = function() return age end,
+    } } }
+    out = details()
+    -- 10g less 5% = 9g 50s; materials 2 x 1g + 2g 50s from a vendor = 4g 50s
+    check(out:find("Arcanite: 5g profit", 1, true) and out:find("Sells for 9g 50s, materials 4g 50s", 1, true), "profit: " .. out)
+    check(out:find("Most profit: Water to Air, 16g 50s", 1, true), "names the better transmute")
+    check(out:find("5 days old", 1, true), "says when prices are old")
+    prices["1"] = 90000
+    check(details():find("8g loss|r", 1, true) == nil and details():find("11g loss", 1, true), "a loss is a loss: " .. details())
+    prices["1"] = nil
+    out = details()
+    check(out:find("Arcanite: sells for 9g 50s", 1, true) and not out:find("profit:", 1, true) and not out:find("materials", 1, true),
+        "a material without a price: only the sale price")
+    check(ns.WorthTag(ns.acct.chars["Im Main-"].recipes[777]) == "|cff66ff66+16g 50s|r", "menu tag")
+    prices["10"] = nil
+    check(not details():find("sells", 1, true), "no price, no line")
+
+    -- Syndicator: knows bank and mail, more characters, and beats our older counts.
+    local chars = {
+        ["Im Main-PvP"] = { details = { character = "Im Main", show = { inventory = true } } },
+        ["Im Sewing-PvP"] = { details = { character = "Im Sewing", show = { inventory = true } } },
+        ["Bank Alt-PvP"] = { details = { character = "Bank Alt", show = { inventory = true } } },
+    }
+    Syndicator = { API = {
+        IsReady = function() return true end,
+        GetAllCharacters = function() local t = {} for k in pairs(chars) do t[#t + 1] = k end return t end,
+        GetCharacter = function(k) return chars[k] end,
+        GetInventoryInfoByItemID = function(id)
+            if id ~= 1 then return { characters = {} } end
+            return { characters = {
+                { character = "Im Main", bags = 2, bank = 0, mail = 0 },
+                { character = "Bank Alt", bags = 1, bank = 20, mail = 3, auctions = 9 },
+            } }
+        end,
+    } }
+    out = details()
+    check(out:find("Item1 x2: Bank Alt 24 (20 in bank, 3 in mail), Im Main 2", 1, true), "Syndicator's counts: " .. out)
+    check(not out:find("Im Sewing", 1, true), "and no stale count of ours next to them")
+    ns.acct.chars["Im Main-"].items = { [1] = 0 }
+    local needs = ns.ReagentNeeds()
+    check(needs[1] and needs[1].donors[1].char == "Bank Alt", "the Characters page lists them as spares")
+    chars["Im Sewing-PvP"].details.show.inventory = false
+    check(details():find("Im Sewing 7", 1, true), "a character hidden in Syndicator keeps our count")
+    Syndicator.API.GetInventoryInfoByItemID = function() error("changed") end
+    check(details():find("Im Sewing 7", 1, true), "a broken Syndicator falls back to our counts")
+    ns.s.showWorth, ns.s.showMaterials = false, false
+    check(select(2, details()) == false, "both can be turned off")
+    ns.s.showWorth, ns.s.showMaterials = true, true
+
+    try("tooltips", function()
+        ns.FillTooltip(GameTooltip, "popup")
+        ns.Settings_Open("timers"); ns.Settings_Refresh()
+        for _, fr in ipairs(M.frames) do
+            if fr.__scripts.OnEnter then fr.__scripts.OnEnter(fr) end
+        end
+        ns.SettingsWindow:Close()
+    end)
+
+    -- Mail wants the whole name, however names are shown.
+    ns.s.charNames = "last"
+    SendMailNameEditBox = { SetText = function(self, t) self.text = t end }
+    C_Container.GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end
+    C_Container.GetContainerItemID = function() return 1 end
+    C_Container.UseContainerItem = function() end
+    ns.mailOpen = true
+    ns.MailReagent({ charKey = "Im Main-", char = "Main", itemID = 1, name = "Item1",
+        donors = { { charKey = ns.mykey, count = 3 } } })
+    check(SendMailNameEditBox.text == "Im Main", "mail is addressed to the first and last name")
+    M.charName, M.lastName = nil, nil
 end
 
 realprint(string.format("%d passed, %d failed", passed, failed))

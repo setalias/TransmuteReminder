@@ -459,7 +459,7 @@ local function regroup(readings, source, manual, quiet)
         local rec = me.recipes[r.id] or {}
         rec.name, rec.icon = r.name, r.icon or rec.icon
         rec.transmute = r.transmute or nil
-        if r.output then rec.output, rec.outIcon = r.output, r.outIcon end
+        if r.output then rec.output, rec.outIcon, rec.outCount = r.output, r.outIcon, r.outCount end
         if r.reagents then rec.reagents = r.reagents end
         if r.duration and r.duration >= MIN_REAL_COOLDOWN then rec.duration = r.duration end
         me.recipes[r.id] = rec
@@ -1021,6 +1021,64 @@ function ns.read_professions()
     end
 end
 
+-- The profession a saved cooldown belongs to, or nil when it can't be told.
+local function profession_of(key, e)
+    if e.transmute then return 171 end
+    if e.recipeID and known_cooldown(e.recipeID) then return 197 end
+    local item = ITEM_COOLDOWNS[tonumber(key:match("^i:(%d+)$"))]
+    return item and item.skillLine
+end
+
+-- Up to 2.7.0 every character with the same first name shared one record.
+-- This character takes over the cooldowns that can be its own: those of a
+-- profession it has, and others when the class fits. The rest stays for the
+-- characters they belong to. Runs at login and again when the game reports
+-- the professions late.
+function ns.adopt_old_record()
+    local acct, oldKey = ns.acct, ns.oldKey
+    if not oldKey or oldKey == mykey then return end
+    local old = acct.chars[oldKey]
+    if type(old) ~= "table" then return end
+    local cooldowns = type(old.cooldowns) == "table" and old.cooldowns or {}
+    local recipes = type(old.recipes) == "table" and old.recipes or {}
+    local sameClass = old.class == nil or old.class == me.class
+    local moved = {}
+    for key, e in pairs(cooldowns) do
+        local line = profession_of(key, e)
+        if (line and has_profession(line)) or (not line and sameClass) then moved[key] = e end
+    end
+    for key, e in pairs(moved) do
+        cooldowns[key] = nil
+        if not me.cooldowns[key] then
+            me.cooldowns[key] = e
+            for _, flags in ipairs({ acct.dismissed, acct.alerted, acct.warned, acct.altSnoozed }) do
+                flags[flag_key(mykey, key)] = flags[flag_key(oldKey, key)]
+            end
+        end
+        if type(old.picks) == "table" and me.picks[key] == nil then me.picks[key] = old.picks[key] end
+    end
+    for id, rec in pairs(recipes) do
+        if rec.group and moved[rec.group] then
+            me.recipes[id] = me.recipes[id] or rec
+            recipes[id] = nil
+        end
+    end
+    -- When each profession window was last read, so it isn't asked for again.
+    for name, p in pairs(type(old.profs) == "table" and old.profs or {}) do
+        local mineToo = me.profs and me.profs[name]
+        if mineToo and not mineToo.scanned then
+            mineToo.scanned, mineToo.hasCooldowns = p.scanned, mineToo.hasCooldowns or p.hasCooldowns
+        end
+    end
+    if sameClass then
+        me.longSpells = me.longSpells or old.longSpells
+        me.longItems = me.longItems or old.longItems
+        me.dedicatedID = me.dedicatedID or old.dedicatedID
+    end
+    if next(cooldowns) == nil then acct.chars[oldKey] = nil end
+    ns.prune_flags()
+end
+
 -- Name and skill line of the profession window that is open, or nil.
 local function open_profession()
     local ui = C_TradeSkillUI
@@ -1150,7 +1208,7 @@ local function collect()
                     }
                     if d then
                         local r = results[#results]
-                        r.output, r.outIcon, r.reagents = d.output, d.outIcon, d.reagents
+                        r.output, r.outIcon, r.outCount, r.reagents = d.output, d.outIcon, d.outCount, d.reagents
                     end
                 end
             end

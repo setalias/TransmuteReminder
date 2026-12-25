@@ -170,7 +170,7 @@ local function all_timers()
             for key, e in pairs(c.cooldowns) do
                 if type(e.expiry) == "number" then
                     list[#list + 1] = {
-                        char = ckey == ns.mykey and "" or (ckey:match("^(.-)%-") or ckey),
+                        char = ckey == ns.mykey and "" or ns.short_name(ckey), charKey = ckey,
                         mine = ckey == ns.mykey,
                         key = key, name = e.name or key, icon = e.icon,
                         transmute = e.transmute, expiry = e.expiry, ready = e.expiry <= now,
@@ -242,8 +242,17 @@ local function timer_row(parent)
     r.nameBtn = CreateFrame("Button", nil, r)
     r.nameBtn:SetPoint("TOPLEFT", r.name, "TOPLEFT", -2, 6)
     r.nameBtn:SetPoint("BOTTOMRIGHT", r.name, "BOTTOMRIGHT", 2, -6)
-    r.nameBtn:SetScript("OnEnter", function() r.name:SetTextColor(C.gold[1], C.gold[2], C.gold[3]) end)
-    r.nameBtn:SetScript("OnLeave", function() r.name:SetTextColor(C.text[1], C.text[2], C.text[3]) end)
+    r.nameBtn:SetScript("OnEnter", function(self)
+        r.name:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
+        if not r.item then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(ns.short_label(r.item), 1, 0.82, 0)
+        if ns.AddDetails(GameTooltip, r.item) then GameTooltip:Show() else GameTooltip:Hide() end
+    end)
+    r.nameBtn:SetScript("OnLeave", function()
+        r.name:SetTextColor(C.text[1], C.text[2], C.text[3])
+        GameTooltip:Hide()
+    end)
     r.edit = CreateFrame("EditBox", nil, r)
     r.edit:SetSize(240, 22)
     r.edit:SetPoint("LEFT", r.iconBtn, "RIGHT", 6, 0)
@@ -412,6 +421,13 @@ local function build_timers(page)
             return y + 12 + 26 + 6
         end,
     })
+
+    page:Section(L["Prices and materials"], L["shown when you hover a cooldown"])
+    toggle(page, "showWorth", L["What a cooldown is worth"],
+        L["Needs Auctionator. Its last scanned price after the 5% auction cut, minus the materials."],
+        nil, ns.HasPrices)
+    toggle(page, "showMaterials", L["Who has the materials"],
+        L["Your characters' bags and banks. With Syndicator, their mail too."])
 
     page:Section(L["This character's professions"], L["open each window once"])
     local profs = row_list(page, {
@@ -677,6 +693,16 @@ end
 local function build_characters(page)
     local s = ns.s
 
+    page:Section(L["Names"])
+    page:Cycler(L["Character names"], L["Two characters with the same one are always shown with both."],
+        function() return entries(ns.NAME_CHOICES) end,
+        function() return s.charNames end,
+        function(k)
+            s.charNames = k
+            ns.Update()
+            refresh()
+        end, 180)
+
     page:Section(L["Alts"])
     toggle(page, "remindAlts", L["Remind about your other characters"])
     toggle(page, "altDim", L["Quieter when only alts are ready"], L["Dimmer and still, since you can't craft it here."],
@@ -790,7 +816,7 @@ local function build_characters(page)
             r.ckey = it.ckey
             local n = 0
             for _ in pairs(type(it.c.cooldowns) == "table" and it.c.cooldowns or {}) do n = n + 1 end
-            r.text:SetText(ns.escape_pipes(it.ckey) .. (it.ckey == ns.mykey and L["  (this character)"] or ""))
+            r.text:SetText(ns.escape_pipes(ns.short_name(it.ckey)) .. (it.ckey == ns.mykey and L["  (this character)"] or ""))
             local seen
             if it.ckey == ns.mykey then
                 seen = L["online now"]
@@ -889,6 +915,7 @@ S = Kit.NewSettings({
     -- "Reset page" and its undo: everything that draws from the settings follows.
     defaults = ns.DEFAULTS,
     onReset = function(key)
+        local s = ns.s
         ns.Popup_ApplyScale()
         ns.Minimap_Update()
         if s.reagentCheck and ns.Reagents_Count then ns.Reagents_Count() end

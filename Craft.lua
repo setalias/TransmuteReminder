@@ -57,6 +57,7 @@ function ns.recipe_details(id)
     if type(sch.outputItemID) == "number" then
         d.output = sch.outputItemID
         d.outIcon = item_icon(sch.outputItemID)
+        d.outCount = type(sch.quantityMin) == "number" and sch.quantityMin > 0 and sch.quantityMin or nil
     end
     local reagents = {}
     for _, slot in ipairs(sch.reagentSlotSchematics or {}) do
@@ -391,6 +392,8 @@ function ns.OpenMenu(owner)
                     if missing and #missing > 0 then
                         label = label .. "  |cffff6666(" .. L["missing reagents"] .. ")|r"
                     end
+                    local worth = s.showWorth and ns.WorthTag(r.rec)
+                    if worth then label = label .. "  " .. worth end
                     local key, id = it.key, r.id
                     root:CreateRadio(label,
                         function() return ns.GetPick(key) == id end,
