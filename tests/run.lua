@@ -1704,7 +1704,8 @@ do
         return text_of(lines), added
     end
     local out = details()
-    check(not out:find("profit", 1, true), "no price without Auctionator")
+    check(not out:find("profit", 1, true), "no price without an auction addon")
+    check(not ns.HasPrices(), "the setting knows there is nobody to ask")
     check(out:find("Item1 x2: Im Sewing 7, Im Main 1", 1, true) and out:find("Item2 x1: nobody has any", 1, true),
         "materials from our own counts: " .. out)
 
@@ -1728,6 +1729,43 @@ do
     check(ns.WorthTag(ns.acct.chars["Im Main-"].recipes[777]) == "|cff66ff66+16g 50s|r", "menu tag")
     prices["10"] = nil
     check(not details():find("sells", 1, true), "no price, no line")
+
+    -- Each of the other auction addons alone gives the same worth.
+    local withAuctionator = Auctionator
+    local other = { [10] = 100000, [1] = 10000, [2] = 25000 }
+    local function alone(name, days)
+        check(ns.HasPrices(), name .. " counts as an auction addon")
+        local o = details()
+        check(o:find("Arcanite: 5g profit", 1, true), name .. ": " .. o)
+        check((o:find("days old", 1, true) ~= nil) == (days ~= nil), name .. ": age only when it is known: " .. o)
+    end
+    Auctionator = nil
+    AucAdvanced = { API = { GetMarketValue = function(item) return other[tonumber(tostring(item):match("%d+"))], 12, 3 end } }
+    alone("Auctioneer")
+    AucAdvanced.API.GetMarketValue = function() error("Invalid bounds") end
+    check(not details():find("sells", 1, true), "an Auctioneer error is no price")
+    AucAdvanced = nil
+    TSM_API = { GetCustomPriceValue = function(source, key) return source == "DBMarket" and other[tonumber(key:match("%d+"))] or nil end }
+    alone("TradeSkillMaster")
+    TSM_API = nil
+    AuxForeverAPI = { GetLatestPrice = function(id) return other[id], 6 end }
+    alone("auxForever", 6)
+    AuxForeverAPI = nil
+    AuctionDB = {
+        PlayerHouse = function() return "Horde" end,
+        LastPrice = function(_, id, house)
+            assert(house == "Horde")
+            return other[id] and { GetServerTime() - 4 * 86400 - 60, other[id], other[id] * 2, 7 } or nil
+        end,
+    }
+    alone("AHDB", 4)
+    -- Auctionator first, the others fill its gaps.
+    Auctionator = withAuctionator
+    prices["10"] = 200000
+    check(details():find("Sells for 19g", 1, true), "Auctionator's price wins: " .. details())
+    prices["10"] = nil
+    check(details():find("Sells for 9g 50s", 1, true), "another addon fills in what it doesn't have: " .. details())
+    AuctionDB = nil
 
     -- Syndicator: knows bank and mail, more characters, and beats our older counts.
     local chars = {

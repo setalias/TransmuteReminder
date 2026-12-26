@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- What a cooldown is worth now also works with Auctioneer, TradeSkillMaster, auxForever and Auction House DataBase (AHDB), not only Auctionator. If you have more than one, Auctionator is asked first and the others fill in prices it doesn't have.
+
 ## 2.8.0
 
 ### Added

@@ -424,7 +424,7 @@ local function build_timers(page)
 
     page:Section(L["Prices and materials"], L["shown when you hover a cooldown"])
     toggle(page, "showWorth", L["What a cooldown is worth"],
-        L["Needs Auctionator. Its last scanned price after the 5% auction cut, minus the materials."],
+        L["Needs an auction addon: Auctionator, Auctioneer, TradeSkillMaster, auxForever or AHDB. Its price after the 5% auction cut, minus the materials."],
         nil, ns.HasPrices)
     toggle(page, "showMaterials", L["Who has the materials"],
         L["Your characters' bags and banks. With Syndicator, their mail too."])

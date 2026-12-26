@@ -16,7 +16,7 @@ Popup.lua               reminder window and its tooltip
 Minimap.lua             minimap button, broker text, AddOn Compartment entry
 Reagents.lua            reagents across characters, mail to an alt
 Panel.lua               optional always-on countdown panel
-Worth.lua               what a cooldown is worth (Auctionator) and who has the materials (Syndicator)
+Worth.lua               what a cooldown is worth (auction addons, through the kit) and who has the materials (Syndicator)
 Options.lua             slim Options > AddOns entry that opens the settings window
 Settings.lua            the settings window (pages, controls)
 Welcome.lua             first-login card (this character's professions, Open buttons)

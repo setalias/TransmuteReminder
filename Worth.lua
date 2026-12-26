@@ -1,15 +1,16 @@
 -- TransmuteReminder: what a cooldown is worth and who has its materials.
 --
--- Prices come from Auctionator and stock from Syndicator, through the public
--- functions those addons offer. Both are optional: without Auctionator no
--- price is shown, and without Syndicator the counts are the ones Reagents.lua
--- keeps (bags and bank). Everything here is shown in tooltips and the recipe
+-- Prices come from whichever auction addon is installed (Kit.AUCTION_SOURCES:
+-- Auctionator, auxForever, TradeSkillMaster, Auctioneer, AHDB) and stock from
+-- Syndicator. All are optional: without an auction addon no price is shown, and
+-- without Syndicator the counts are the ones Reagents.lua keeps (bags and bank). Everything here is shown in tooltips and the recipe
 -- menu only. A price that isn't known is left out, never guessed.
 
 local _, ns = ...
 local L = ns.L
+local Kit = LibStub("ForeverKit-1")
 
-local CALLER = "TransmuteReminder"   -- Auctionator wants to know who is asking
+local CALLER = "TransmuteReminder"   -- some auction addons want to know who is asking
 local AFTER_CUT = 0.95               -- the faction auction house keeps 5%
 local OLD_PRICE_DAYS = 3             -- older prices are pointed out
 
@@ -17,30 +18,26 @@ local GREEN, RED = "|cff66ff66", "|cffff6666"
 local YELLOW, GREY = "|cffffd24d", "|cff999999"
 
 ---------------------------------------------------------------------------
--- Prices (Auctionator)
+-- Prices (the installed auction addon)
 ---------------------------------------------------------------------------
 
-local function auctionator()
+-- True when an auction addon is there to ask.
+function ns.HasPrices() return #Kit.AuctionSources() > 0 end
+
+-- What a vendor sells an item for, or nil. Only Auctionator keeps that.
+local function vendor_price(itemID)
     local a = Auctionator
-    return type(a) == "table" and type(a.API) == "table" and type(a.API.v1) == "table" and a.API.v1 or nil
-end
-
--- True when Auctionator is there to ask.
-function ns.HasPrices() return auctionator() ~= nil end
-
--- One of Auctionator's numbers for an item, or nil.
-local function ask(fname, itemID)
-    local api = auctionator()
-    if not api or type(api[fname]) ~= "function" then return nil end
-    local ok, n = pcall(api[fname], CALLER, itemID)
-    if ok and type(n) == "number" then return n end
+    local api = type(a) == "table" and type(a.API) == "table" and a.API.v1
+    if type(api) ~= "table" or type(api.GetVendorPriceByItemID) ~= "function" then return nil end
+    local ok, n = pcall(api.GetVendorPriceByItemID, CALLER, itemID)
+    if ok and type(n) == "number" and n > 0 then return n end
     return nil
 end
 
 -- What a material costs: the auction house or a vendor, whichever is less.
 local function buy_price(itemID)
-    local auction = ask("GetAuctionPriceByItemID", itemID)
-    local vendor = ask("GetVendorPriceByItemID", itemID)
+    local auction = Kit.AuctionPrice(CALLER, itemID)
+    local vendor = vendor_price(itemID)
     if auction and vendor then return math.min(auction, vendor) end
     return auction or vendor
 end
@@ -50,10 +47,9 @@ end
 -- profit are nil when a material has no price.
 function ns.RecipeWorth(rec)
     if type(rec) ~= "table" or not rec.output then return nil end
-    local price = ask("GetAuctionPriceByItemID", rec.output)
-    if not price or price <= 0 then return nil end
-    local w = { sale = math.floor(price * (rec.outCount or 1) * AFTER_CUT) }
-    w.age = ask("GetAuctionAgeByItemID", rec.output)
+    local price, age = Kit.AuctionPrice(CALLER, rec.output)
+    if not price then return nil end
+    local w = { sale = math.floor(price * (rec.outCount or 1) * AFTER_CUT), age = age }
     if type(rec.reagents) == "table" then
         local cost = 0
         for _, r in ipairs(rec.reagents) do

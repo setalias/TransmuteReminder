@@ -21,7 +21,7 @@
 -- lists, presets, icons), Popup.lua (reminder, tooltip), Minimap.lua (minimap
 -- button, broker text), Reagents.lua (reagents across characters), Panel.lua
 -- (countdown panel), Worth.lua (prices and who has the materials, from
--- Auctionator and Syndicator), Options.lua (Options > AddOns entry), Settings.lua
+-- auction addons and Syndicator), Options.lua (Options > AddOns entry), Settings.lua
 -- (settings window), Welcome.lua (first-login card), Guild.lua (guild sync),
 -- Commands.lua (/tmr). Shared state lives on the addon
 -- namespace (ns).
@@ -92,7 +92,7 @@ ns.DEFAULTS = {
     minimapScanLeft = false,   -- true: left-click scans and lists timers, right-click opens settings
     remindAlts = true,
     charNames = "full",        -- first | last | full: how characters are named everywhere
-    showWorth = true,          -- tooltips say what a cooldown is worth (needs Auctionator)
+    showWorth = true,          -- tooltips say what a cooldown is worth (needs an auction addon)
     showMaterials = true,      -- tooltips say which characters have the materials
     clickOpens = true,         -- left-click opens the chosen recipe (when clickCrafts is off)
     clickCrafts = true,        -- left-click crafts: the first click opens the recipe, the second crafts

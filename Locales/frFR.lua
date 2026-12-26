@@ -394,7 +394,7 @@ ns.AddLocale("frFR", {
 	["Prices and materials"] = "Prix et composants",
 	["shown when you hover a cooldown"] = "affiché au survol d'un temps de recharge",
 	["What a cooldown is worth"] = "Ce que vaut un temps de recharge",
-	["Needs Auctionator. Its last scanned price after the 5% auction cut, minus the materials."] = "Nécessite Auctionator. Son dernier prix relevé après la commission de 5% de l'hôtel des ventes, moins les composants.",
+	["Needs an auction addon: Auctionator, Auctioneer, TradeSkillMaster, auxForever or AHDB. Its price after the 5% auction cut, minus the materials."] = "Nécessite un addon d'enchères : Auctionator, Auctioneer, TradeSkillMaster, auxForever ou AHDB. Son prix après la commission de 5% de l'hôtel des ventes, moins les composants.",
 	["Who has the materials"] = "Qui a les composants",
 	["Your characters' bags and banks. With Syndicator, their mail too."] = "Les sacs et banques de vos personnages. Avec Syndicator, leur courrier aussi.",
 	["Names"] = "Noms",
