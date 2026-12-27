@@ -849,7 +849,7 @@ local function build_characters(page)
         end,
     })
     page:Toggle("autoForget", L["Forget characters not seen in 90 days"], L["Checked at login. Useful after deleting characters."])
-    page:Row(L["Recipes from dropped professions"], L["Also happens on its own when you open a profession."], function(r)
+    page:Row(L["Recipes from dropped professions"], L["Happens on its own when you drop a profession."], function(r)
         return Kit.FlatButton(r, L["Clean up"], 90, function() ns.CleanupRecipes(true); refresh() end)
     end)
 end

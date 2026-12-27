@@ -699,6 +699,8 @@ ns.s.sound = "none"
 ns.Dismiss()
 
 -- ===== Salt Shaker =====
+M.professions = { { "Alchemy", 136240, 171 }, { "Leatherworking", 136247, 165 } }
+ns.read_professions()
 M.bags = { [15846] = 1 }
 M.itemCooldowns[15846] = { GetTime(), 259200 }
 M.printed = {}
@@ -744,6 +746,8 @@ check(popup().__shown and popup().main.__text == "Check Item15846", "Salt Shaker
 M.opened = nil
 popup().__scripts["OnClick"](popup(), "LeftButton")
 check(not popup().__shown and M.opened == nil, "left-click dismisses an item reminder")
+M.professions = { { "Alchemy", 136240, 171 }, { "Tailoring", 136249, 197 } }
+ns.read_professions()
 
 -- ===== Stop reminding and snooze 1 hour =====
 ns.StopReminding("g:test", "Test")
@@ -1858,6 +1862,122 @@ do
     ns.MailReagent({ charKey = "Im Main-", char = "Main", itemID = 1, name = "Item1",
         donors = { { charKey = ns.mykey, count = 3 } } })
     check(SendMailNameEditBox.text == "Im Main", "mail is addressed to the first and last name")
+    M.charName, M.lastName = nil, nil
+end
+
+-- ===== Dropping a profession clears its timers =====
+do
+    local function login(first, profs)
+        M.charName, M.lastName = first, "Vale"
+        M.install({ keepTime = true })
+        M.professions = profs
+        ns = M.load(FILES)
+        M.fire(ns, "PLAYER_LOGIN")
+    end
+    local function settle() for _ = 1, 4 do M.advance(11); M.runTimers() end end
+    local ALCH, TAIL, HERB = { "Alchemy", 1, 171 }, { "Tailoring", 1, 197 }, { "Herbalism", 1, 182 }
+    local LEATHER = { "Leatherworking", 1, 165 }
+    -- A character with a ready Arcanite, Mooncloth and other timers.
+    local function record(profs)
+        local past = M.now() - 100
+        return { profs = profs, picks = { ["g:17187"] = 17562 }, transmutes = { "Transmute: Arcanite" },
+            cooldowns = {
+                ["g:17187"] = { name = "Transmute: Arcanite", expiry = past, recipeID = 17187, transmute = true },
+                ["g:18560"] = { name = "Mooncloth", expiry = past, recipeID = 18560 },
+                ["g:4000"] = { name = "Odd Potion", expiry = past, recipeID = 4000 },
+                ["i:17716"] = { name = "Snowmaster 9000", expiry = past, itemID = 17716 },
+                ["s:dedicated"] = { name = "Dedicated Study", expiry = past, spellID = 5 },
+            },
+            recipes = {
+                [17187] = { name = "Transmute: Arcanite", transmute = true, group = "g:17187" },
+                [18560] = { name = "Mooncloth", group = "g:18560" },
+                [4000] = { name = "Odd Potion", group = "g:4000", skillLine = 171 },
+            } }
+    end
+    local function saved(key, profs)
+        TransmuteReminderAccountDB = { version = 2, chars = { [key] = record(profs) } }
+    end
+    local BOTH = { Alchemy = { skillLine = 171 }, Tailoring = { skillLine = 197 } }
+    M.install()
+
+    -- Dropped while playing: no profession window is opened.
+    saved("Ann Vale-", BOTH)
+    login("Ann", { ALCH, TAIL })
+    settle()
+    check(count(ns.me.cooldowns) == 5, "nothing is cleared while both professions are there")
+    M.professions = { TAIL }
+    M.fire(ns, "SKILL_LINES_CHANGED")
+    check(ns.me.cooldowns["g:17187"], "one look is not enough to clear")
+    settle()
+    local cds = ns.me.cooldowns
+    check(not cds["g:17187"] and not cds["g:4000"], "Alchemy dropped: its timers go")
+    check(cds["g:18560"] and cds["i:17716"] and cds["s:dedicated"], "the others stay")
+    check(not ns.me.recipes[17187] and not ns.me.recipes[4000] and ns.me.recipes[18560]
+        and not ns.me.picks["g:17187"] and not ns.me.transmutes, "recipes and picks of Alchemy go too")
+    login("Bob", { HERB })
+    check(not has_key(ns.ready_alts(), "g:17187") and has_key(ns.ready_alts(), "g:18560"), "an alt is no longer reminded of it")
+
+    -- The only profession dropped, and combat.
+    saved("Ann Vale-", { Alchemy = { skillLine = 171 }, Tailoring = { skillLine = 197 } })
+    login("Ann", { ALCH, TAIL })
+    settle()
+    M.professions = {}
+    M.combat = true
+    M.fire(ns, "SKILL_LINES_CHANGED")
+    settle()
+    check(ns.me.cooldowns["g:17187"], "nothing happens in combat")
+    M.combat = false
+    M.advance(31); M.runTimers(); settle()
+    check(not ns.me.cooldowns["g:17187"] and not ns.me.cooldowns["g:18560"] and ns.me.cooldowns["i:17716"],
+        "no professions left: both go after the fight")
+
+    -- The game reports the professions late, or not in full.
+    saved("Ann Vale-", BOTH)
+    login("Ann", {})
+    M.advance(6); M.runTimers()
+    M.professions = { ALCH, TAIL }
+    M.fire(ns, "SKILL_LINES_CHANGED")
+    settle()
+    check(count(ns.me.cooldowns) == 5, "professions reported late clear nothing")
+    M.professions = { { "Alchemy", 1, nil }, TAIL }
+    M.fire(ns, "SKILL_LINES_CHANGED")
+    settle()
+    check(count(ns.me.cooldowns) == 5, "an incomplete answer clears nothing")
+
+    -- Dropped before this version, seen from another character.
+    saved("Ann Vale-", { Herbalism = { skillLine = 182 }, Tailoring = { skillLine = 197 } })
+    login("Bob", { HERB })
+    local ann = ns.acct.chars["Ann Vale-"].cooldowns
+    check(not ann["g:17187"] and not ann["g:4000"] and ann["g:18560"] and ann["i:17716"], "leftovers on another character go at login")
+    saved("Ann Vale-", {})
+    login("Bob", { HERB })
+    check(ns.acct.chars["Ann Vale-"].cooldowns["g:17187"], "a character saved without any profession waits until it is played")
+    saved("Ann-", { Herbalism = { skillLine = 182 } })
+    login("Bob", { HERB })
+    check(ns.acct.chars["Ann-"].cooldowns["g:17187"], "a record shared by several characters is left alone")
+
+    -- A Salt Shaker still in the bags, cooling down.
+    TransmuteReminderAccountDB = nil
+    login("Ann", { LEATHER })
+    M.bags = { [15846] = 1 }
+    M.itemCooldowns[15846] = { GetTime(), 259200 }
+    settle()
+    check(ns.me.cooldowns["i:15846"], "Salt Shaker tracked on a leatherworker")
+    M.professions = { HERB }
+    M.fire(ns, "SKILL_LINES_CHANGED")
+    settle()
+    ns.check_items(true)
+    check(not ns.me.cooldowns["i:15846"], "Leatherworking dropped: gone, and it doesn't come back")
+
+    -- A scan remembers which profession a recipe belongs to.
+    TransmuteReminderAccountDB = nil
+    login("Ann", { ALCH, HERB })
+    scan({ [555] = 90000 })
+    check(ns.me.recipes[555] and ns.me.recipes[555].skillLine == 171, "a scan saves the profession")
+    M.professions = { HERB }
+    M.fire(ns, "SKILL_LINES_CHANGED")
+    settle()
+    check(count(ns.me.cooldowns) == 0, "so its timer goes with the profession")
     M.charName, M.lastName = nil, nil
 end
 

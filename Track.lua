@@ -471,6 +471,7 @@ local function regroup(readings, source, manual, quiet)
         rec.transmute = r.transmute or nil
         if r.output then rec.output, rec.outIcon, rec.outCount = r.output, r.outIcon, r.outCount end
         if r.reagents then rec.reagents = r.reagents end
+        rec.skillLine = r.skillLine or rec.skillLine
         if r.duration and r.duration >= MIN_REAL_COOLDOWN then rec.duration = r.duration end
         me.recipes[r.id] = rec
         drop_long_twin(r.id)
@@ -678,7 +679,11 @@ function ns.check_items(announce, usedSpell)
             local old = me.cooldowns["i:" .. itemID]
             if old and old.long then me.cooldowns["i:" .. itemID] = nil end
         end
-        if has_item(itemID) then
+        -- A Salt Shaker still in the bags of someone who dropped Leatherworking
+        -- is left alone, even while it cools down. Using it proves the profession.
+        local dropped = info.skillLine and not has_profession(info.skillLine)
+            and not (usedSpell and item_spell(itemID) == usedSpell)
+        if has_item(itemID) and not dropped then
             local key = info.key
             local e = me.cooldowns[key]
             local name = (info.custom and info.name)
@@ -695,7 +700,7 @@ function ns.check_items(announce, usedSpell)
                     ns.set_cooldown(key, name, expiry, "read from the item", extra, not announce)
                 end
             elseif ready and not e and not announce
-                and (info.custom or (info.skillLine and has_profession(info.skillLine))) then
+                and (info.custom or info.skillLine) then
                 -- Never tracked and ready: an item you added, or the Salt Shaker
                 -- on a leatherworker. Other items wait for their first use.
                 ns.set_cooldown(key, name, GetServerTime(), "read from the item", extra, true)
@@ -1008,17 +1013,20 @@ end
 ns.COOLDOWN_PROFESSIONS = { [171] = "recipes", [197] = "recipes", [165] = "item" }
 ns.SALT_SHAKER = 15846
 
--- Reads this character's two main professions into me.profs[name].
+-- Reads this character's two main professions into me.profs[name]. Returns
+-- true when the game answered in full.
 function ns.read_professions()
-    if type(GetProfessions) ~= "function" or type(GetProfessionInfo) ~= "function" then return end
+    if type(GetProfessions) ~= "function" or type(GetProfessionInfo) ~= "function" then return false end
     local ok, first, second = pcall(GetProfessions)
-    if not ok then return end
+    if not ok then return false end
     me.profs = me.profs or {}
-    local seen = {}
+    local seen, complete = {}, true
     for _, index in ipairs({ first or false, second or false }) do
         if index then
             local okInfo, name, icon, _, _, _, _, skillLine = pcall(GetProfessionInfo, index)
-            if okInfo and type(name) == "string" and not is_secret(name) then
+            if not okInfo or type(name) ~= "string" or is_secret(name) or type(skillLine) ~= "number" then
+                complete = false
+            else
                 seen[name] = true
                 local p = me.profs[name] or {}
                 p.icon, p.skillLine = icon, skillLine
@@ -1026,17 +1034,105 @@ function ns.read_professions()
             end
         end
     end
+    if not complete then return false end
     for name in pairs(me.profs) do
         if not seen[name] then me.profs[name] = nil end
     end
+    return true
+end
+
+-- The profession a recipe belongs to, or nil when it can't be told. rec is
+-- its saved record, if there is one.
+local function recipe_profession(id, rec)
+    if rec and rec.skillLine then return rec.skillLine end
+    if KNOWN_TRANSMUTES[id] or (rec and rec.transmute) then return 171 end
+    return known_cooldown(id) and 197 or nil
 end
 
 -- The profession a saved cooldown belongs to, or nil when it can't be told.
-local function profession_of(key, e)
+-- recipes is the saved recipes of the same character.
+local function profession_of(key, e, recipes)
     if e.transmute then return 171 end
-    if e.recipeID and known_cooldown(e.recipeID) then return 197 end
+    local id = e.recipeID or e.spellID
+    if id then return recipe_profession(id, type(recipes) == "table" and recipes[id] or nil) end
     local item = ITEM_COOLDOWNS[tonumber(key:match("^i:(%d+)$"))]
     return item and item.skillLine
+end
+
+---------------------------------------------------------------------------
+-- Dropped professions: their timers go, on this character and on others.
+---------------------------------------------------------------------------
+
+local DROP_CONFIRM = 10   -- seconds between the two looks before anything is cleared
+local DROP_RETRY = 30     -- seconds until the next try when in combat
+
+-- Clears a character's cooldowns and recipes of professions it doesn't have.
+-- With dryRun it only looks. Returns true when there are any.
+local function clear_dropped(c, dryRun)
+    local has = {}
+    for _, p in pairs(c.profs or {}) do
+        if p.skillLine then has[p.skillLine] = true end
+    end
+    local lost, lostRecipes = {}, {}
+    for key, e in pairs(c.cooldowns or {}) do
+        local line = profession_of(key, e, c.recipes)
+        if line and not has[line] then lost[#lost + 1] = key end
+    end
+    for id, rec in pairs(c.recipes or {}) do
+        local line = recipe_profession(id, rec)
+        if line and not has[line] then lostRecipes[#lostRecipes + 1] = id end
+    end
+    local any = #lost > 0 or #lostRecipes > 0
+    if dryRun or not any then return any end
+    for _, key in ipairs(lost) do
+        c.cooldowns[key] = nil
+        if type(c.picks) == "table" then c.picks[key] = nil end
+    end
+    for _, id in ipairs(lostRecipes) do c.recipes[id] = nil end
+    if not has[171] then c.transmutes = nil end
+    return true
+end
+
+local function after_clearing()
+    ns.prune_flags()
+    ns.Update()
+    if ns.Options_Refresh then ns.Options_Refresh() end
+end
+
+-- This character. The game can report no professions for a moment while it
+-- loads, so a profession has to be missing twice, DROP_CONFIRM apart.
+local drop_check_queued = false
+local function queue_drop_check(delay, confirmed)
+    if drop_check_queued then return end
+    drop_check_queued = true
+    C_Timer.After(delay, function()
+        drop_check_queued = false
+        ns.CheckDropped(confirmed)
+    end)
+end
+
+function ns.CheckDropped(confirmed)
+    if InCombatLockdown() then return queue_drop_check(DROP_RETRY) end
+    if not ns.read_professions() or not clear_dropped(me, true) then return end
+    if not confirmed then return queue_drop_check(DROP_CONFIRM, true) end
+    clear_dropped(me)
+    after_clearing()
+end
+
+-- Your other characters, from the professions they had when last played. One
+-- saved with no professions at all waits until you play it, because that can
+-- also mean the game had not reported them yet. So does a record from 2.7.0 or
+-- older, which characters with the same first name shared.
+function ns.ClearDroppedAlts()
+    local lastNames = RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled()
+    local cleared = false
+    for ckey, c in pairs(ns.acct.chars) do
+        local shared = lastNames and not ckey:match("^%S+ [^%-]+%-")
+        if ckey ~= mykey and not shared and type(c.profs) == "table" and next(c.profs) then
+            cleared = clear_dropped(c) or cleared
+        end
+    end
+    if cleared then after_clearing() end
 end
 
 -- Up to 2.7.0 every character with the same first name shared one record.
@@ -1054,7 +1150,7 @@ function ns.adopt_old_record()
     local sameClass = old.class == nil or old.class == me.class
     local moved = {}
     for key, e in pairs(cooldowns) do
-        local line = profession_of(key, e)
+        local line = profession_of(key, e, recipes)
         if (line and has_profession(line)) or (not line and sameClass) then moved[key] = e end
     end
     for key, e in pairs(moved) do
@@ -1252,6 +1348,11 @@ function ns.scan(manual)
             if r.remaining then p.hasCooldowns = true end
         end
         me.profs[profName] = p
+        -- Only one of the two main professions says which profession a recipe
+        -- belongs to (read_professions gave it an icon). Others, like Cooking, can't be told apart when dropped.
+        if p.icon then
+            for _, r in ipairs(results) do r.skillLine = p.skillLine end
+        end
     end
 
     if manual then

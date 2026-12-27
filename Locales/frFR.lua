@@ -50,7 +50,7 @@ ns.AddLocale("frFR", {
 	["Alarm clock"] = "Réveil",
 	["Alchemy"] = "Alchimie",
 	["All read. You're set."] = "Tout est lu. C'est bon.",
-	["Also happens on its own when you open a profession."] = "Se fait aussi automatiquement quand vous ouvrez un métier.",
+	["Happens on its own when you drop a profession."] = "Se fait automatiquement quand vous abandonnez un métier.",
 	["Also ready: %s"] = "Aussi prêt : %s",
 	["Alts"] = "Rerolls",
 	["Alts, reagents across characters, and saved characters."] = "Rerolls, composants entre personnages et personnages enregistrés.",

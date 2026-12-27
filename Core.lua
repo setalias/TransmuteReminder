@@ -406,6 +406,7 @@ events:SetScript("OnEvent", function(self, event, ...)
         self:RegisterEvent("SKILL_LINES_CHANGED")
         pcall(ns.read_professions)
         ns.adopt_old_record()
+        ns.ClearDroppedAlts()
 
         for _, c in pairs(ns.acct.chars) do
             for _, e in pairs(c.cooldowns or {}) do
@@ -429,6 +430,7 @@ events:SetScript("OnEvent", function(self, event, ...)
             ns.find_long_items()
             ns.read_long_spells()
             ns.read_custom_spells()
+            ns.CheckDropped()
         end)
         if me.dedicatedID then
             C_Timer.After(5, function() ns.track_dedicated(me.dedicatedID, false) end)
@@ -461,6 +463,7 @@ events:SetScript("OnEvent", function(self, event, ...)
             pcall(ns.read_professions)
             ns.adopt_old_record()
         end
+        ns.CheckDropped()
 
     else
         -- PLAYER_REGEN_DISABLED, PLAYER_REGEN_ENABLED, PLAYER_ENTERING_WORLD, ZONE_CHANGED_NEW_AREA, GROUP_ROSTER_UPDATE
