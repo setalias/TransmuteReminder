@@ -115,7 +115,7 @@ SlashCmdList["TRANSMUTEREMINDER"] = function(input)
         else
             local now = GetServerTime()
             for _, it in ipairs(alts) do
-                print_msg("  " .. ns.status_line(it, now, false))
+                print_msg("  " .. ns.chat_line(it, now, false))
             end
         end
     elseif cmd == "forget" then

@@ -1697,7 +1697,7 @@ do
     ns.acct.chars["Im Main-"].picks["g:111"] = 111
     ns.acct.chars["Im Main-"].items = { [1] = 1 }
     ns.acct.chars["Im Sewing-"].items = { [1] = 7, [2] = 0 }
-    local item = { key = "g:111", charKey = "Im Main-" }
+    local item = { key = "g:111", charKey = "Im Main-", name = "Transmute: Arcanite", transmute = true }
     local function details()
         local lines = {}
         local added = ns.AddDetails({ AddLine = function(_, t) lines[#lines + 1] = t end }, item)
@@ -1727,6 +1727,46 @@ do
     check(out:find("Arcanite: sells for 9g 50s", 1, true) and not out:find("profit:", 1, true) and not out:find("materials", 1, true),
         "a material without a price: only the sale price")
     check(ns.WorthTag(ns.acct.chars["Im Main-"].recipes[777]) == "|cff66ff66+16g 50s|r", "menu tag")
+    -- The same in words, for the settings list, scans and the timers in chat.
+    local green = "|cff66ff66"
+    prices["1"] = 10000
+    check(ns.ItemWorthText(item) == green .. "5g profit|r", "profit in words: " .. tostring(ns.ItemWorthText(item)))
+    prices["1"] = 90000
+    check(ns.ItemWorthText(item) == "|cffff666611g loss|r", "loss in words")
+    prices["1"] = nil
+    check(ns.ItemWorthText(item) == "|cff999999sells for 9g 50s|r", "only the sale price in words")
+    ns.acct.chars["Im Main-"].picks["g:111"] = 777
+    check(ns.ItemWorthText(item) == "Water to Air: " .. green .. "16g 50s profit|r", "names a picked transmute the cooldown isn't listed under")
+    ns.acct.chars["Im Main-"].picks["g:111"] = 111
+    prices["1"] = 10000
+    M.printed = {}
+    slash("")
+    check(printed("5g profit"), "/tmr lists the profit")
+    check(not table.concat(ns.StatusLines(), "\n"):find("profit", 1, true), "tooltips' timer lines stay plain")
+    -- A scan prices each recipe from the window itself.
+    local mocked = { M.recipes, C_TradeSkillUI.GetRecipeSchematic }
+    M.recipes = { { id = 901, name = "Transmute: Iron to Gold", learned = true } }
+    C_TradeSkillUI.GetRecipeSchematic = function()
+        return { outputItemID = 10, quantityMin = 1, reagentSlotSchematics = {
+            { required = true, quantityRequired = 2, reagents = { { itemID = 1 } } } } }
+    end
+    M.printed = {}
+    slash("scan")
+    check(printed("Iron to Gold - ready - " .. green .. "7g 50s profit|r"), "scan shows the profit: " .. table.concat(M.printed, "\n"))
+    M.recipes, C_TradeSkillUI.GetRecipeSchematic = mocked[1], mocked[2]
+    ns.Settings_Open("timers"); ns.Settings_Refresh()
+    local shown
+    for _, fr in ipairs(M.frames) do
+        local it = rawget(fr, "nameBtn") and rawget(fr, "item")
+        if it and it.key == "g:111" and it.charKey == "Im Main-" then shown = fr end
+    end
+    check(shown and shown.worth.__text == green .. "5g profit|r", "the settings list shows it under the name")
+    ns.s.showWorth = false
+    ns.Settings_Refresh()
+    check(shown and shown.worth.__text == "" and ns.ItemWorthText(item) == nil, "turned off with the setting")
+    ns.s.showWorth = true
+    ns.SettingsWindow:Close()
+    prices["1"] = nil
     prices["10"] = nil
     check(not details():find("sells", 1, true), "no price, no line")
 

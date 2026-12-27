@@ -3,8 +3,8 @@
 -- Prices come from whichever auction addon is installed (Kit.AUCTION_SOURCES:
 -- Auctionator, auxForever, TradeSkillMaster, Auctioneer, AHDB) and stock from
 -- Syndicator. All are optional: without an auction addon no price is shown, and
--- without Syndicator the counts are the ones Reagents.lua keeps (bags and bank). Everything here is shown in tooltips and the recipe
--- menu only. A price that isn't known is left out, never guessed.
+-- without Syndicator the counts are the ones Reagents.lua keeps (bags and bank). Shown in tooltips, the recipe
+-- menu, the settings' list of cooldowns and the chat lists of /tmr and scans. A price that isn't known is left out, never guessed.
 
 local _, ns = ...
 local L = ns.L
@@ -80,6 +80,17 @@ function ns.WorthTag(rec)
     local w = ns.RecipeWorth(rec)
     if not w or not w.profit then return nil end
     return (w.profit >= 0 and GREEN .. "+" or RED .. "-") .. ns.money(w.profit) .. "|r"
+end
+
+-- What one craft of a recipe brings, in words: "11s 52c profit" in green, "2g
+-- loss" in red, "sells for 9g" when a material has no price. nil when the price
+-- isn't known or the setting is off.
+function ns.WorthText(rec)
+    local w = ns.s.showWorth and ns.RecipeWorth(rec)
+    if not w then return nil end
+    if not w.profit then return GREY .. L["sells for %s"]:format(ns.money(w.sale)) .. "|r" end
+    if w.profit < 0 then return RED .. L["%s loss"]:format(ns.money(w.profit)) .. "|r" end
+    return GREEN .. L["%s profit"]:format(ns.money(w.profit)) .. "|r"
 end
 
 local function recipe_name(rec)
@@ -220,14 +231,31 @@ local function material_lines(tt, ckey, rec)
     return #rec.reagents > 0
 end
 
+-- The recipe a listed cooldown would craft, and its character's record.
+-- it: { key, charKey } as the item lists hold them.
+local function item_recipe(it)
+    local ckey = it and (it.charKey or ns.mykey)
+    local c = ckey and ns.acct.chars[ckey]
+    local e = c and type(c.cooldowns) == "table" and c.cooldowns[it.key]
+    return e and ns.recipe_for(c, it.key, e) or nil, c, ckey
+end
+
+-- WorthText for a listed cooldown. The recipe is named when it isn't the one
+-- the cooldown is listed under (you picked another transmute).
+function ns.ItemWorthText(it)
+    local rec = item_recipe(it)
+    local text = rec and ns.WorthText(rec)
+    if not text then return nil end
+    local name = ns.short_label(rec)
+    if name ~= ns.short_label(it) then return ns.escape_pipes(name) .. ": " .. text end
+    return text
+end
+
 -- Adds what a cooldown is worth and who has its materials to a tooltip.
 -- it: { key, charKey } as the item lists hold them. Returns true when it
 -- added anything.
 function ns.AddDetails(tt, it)
-    local ckey = it and (it.charKey or ns.mykey)
-    local c = ckey and ns.acct.chars[ckey]
-    local e = c and type(c.cooldowns) == "table" and c.cooldowns[it.key]
-    local rec = e and ns.recipe_for(c, it.key, e)
+    local rec, c, ckey = item_recipe(it)
     if not rec then return false end
     local added = ns.s.showWorth and worth_lines(tt, c, rec)
     return ns.s.showMaterials and material_lines(tt, ckey, rec) or added or false

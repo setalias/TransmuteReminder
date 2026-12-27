@@ -16,6 +16,7 @@ local Kit = LibStub("ForeverKit-1")
 
 local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
 local ROW_H = 30
+local WORTH_ROW_H = 38   -- a cooldown's row with what it is worth under its name
 
 -- Colors, from the logo: deep purple, gold, amber. Anything not named here
 -- comes from the kit.
@@ -88,6 +89,7 @@ end
 -- opts.make(parent) builds a row frame and opts.fill(row, entry) loads it.
 -- Rows are reused. With opts.wraps the rows are text_row()s, which grow when
 -- their text wraps; row.rightGap keeps the text clear of the buttons.
+-- opts.height() (optional) is the height of every row, ROW_H unless given.
 -- opts.empty() (optional) is the text shown when the list is empty.
 local function row_list(page, opts)
     local rows, list = {}, {}
@@ -121,7 +123,7 @@ local function row_list(page, opts)
             end
             for i = 1, #list do
                 local r = rows[i]
-                local h = ROW_H
+                local h = opts.height and opts.height() or ROW_H
                 if opts.wraps then
                     r.text:ClearAllPoints()
                     r.text:SetPoint("TOPLEFT", 10, 0)
@@ -216,9 +218,15 @@ local function icon_menu(owner, item)
     end)
 end
 
+-- Rows of "Your cooldowns" are taller when what a cooldown is worth can stand
+-- under its name. All of them, so rows can change places without a new layout.
+local function timer_row_height()
+    return ns.s.showWorth and ns.HasPrices() and WORTH_ROW_H or ROW_H
+end
+
 -- One row of "Your cooldowns": icon (click to pick), name (click to give it
--- its own reminder text), character, time left, a Test button and the
--- checkbox that turns its reminders on or off.
+-- its own reminder text) with what it is worth under it, character, time left,
+-- a Test button and the checkbox that turns its reminders on or off.
 local function timer_row(parent)
     local s = ns.s
     local r = CreateFrame("Frame", nil, parent)
@@ -238,6 +246,8 @@ local function timer_row(parent)
     r.iconBtn:SetScript("OnClick", function(self) icon_menu(self, r.item) end)
     r.name = Kit.Text(r, 12, C.text)
     r.name:SetPoint("LEFT", r.iconBtn, "RIGHT", 8, 0)
+    r.worth = Kit.Text(r, 11, C.dim)
+    r.worth:SetPoint("LEFT", r.iconBtn, "RIGHT", 8, -8)
     -- Click the name to give this cooldown its own reminder text.
     r.nameBtn = CreateFrame("Button", nil, r)
     r.nameBtn:SetPoint("TOPLEFT", r.name, "TOPLEFT", -2, 6)
@@ -274,6 +284,7 @@ local function timer_row(parent)
         end
         r.edit:Hide()
         r.name:Show()
+        r.worth:Show()
         refresh()
     end
     r.edit:SetScript("OnTextChanged", function(self)
@@ -285,6 +296,7 @@ local function timer_row(parent)
     r.nameBtn:SetScript("OnClick", function()
         if not r.item then return end
         r.name:Hide()
+        r.worth:Hide()
         r.edit:SetText(s.cdTexts[r.item.key] or "")
         r.placeholder:SetShown((s.cdTexts[r.item.key] or "") == "")
         r.edit:Show()
@@ -315,6 +327,10 @@ local function fill_timer_row(r, it)
     local own = s.cdTexts[it.key]
     r.name:SetText(ns.escape_pipes(ns.short_label(it))
         .. (own and ("  |cff8a8494\"" .. ns.escape_pipes(own) .. "\"|r") or ""))
+    -- What it is worth goes under the name, which moves up to make room.
+    local worth = ns.ItemWorthText(it)
+    r.worth:SetText(worth or "")
+    r.name:SetPoint("LEFT", r.iconBtn, "RIGHT", 8, worth and 7 or 0)
     r.char:SetText(it.char ~= "" and ns.escape_pipes(it.char) or "")
     if it.ready then
         r.time:SetText(L["Ready"])
@@ -396,6 +412,7 @@ local function build_timers(page)
         list = all_timers,
         make = timer_row,
         fill = fill_timer_row,
+        height = timer_row_height,
         empty = function() return L["Nothing yet. %s on each crafter."]:format(ns.OpenHint()) end,
     })
 
@@ -422,7 +439,7 @@ local function build_timers(page)
         end,
     })
 
-    page:Section(L["Prices and materials"], L["shown when you hover a cooldown"])
+    page:Section(L["Prices and materials"], L["hover a cooldown for details"])
     toggle(page, "showWorth", L["What a cooldown is worth"],
         L["Needs an auction addon: Auctionator, Auctioneer, TradeSkillMaster, auxForever or AHDB. Its price after the 5% auction cut, minus the materials."],
         nil, ns.HasPrices)

@@ -265,9 +265,19 @@ local function status_line(it, now, withTime)
     return line
 end
 ns.status_line = status_line
+
+-- A status line for chat, with what the cooldown is worth at its end. Tooltips
+-- use the plain line: they have their own lines about that.
+function ns.chat_line(it, now, withTime)
+    local line, worth = status_line(it, now, withTime), ns.ItemWorthText(it)
+    return worth and line .. " - " .. worth or line
+end
 ns.time_label = time_label
 
-function ns.StatusLines()
+-- One line per tracked timer. make (optional) writes a line: status_line unless
+-- given.
+function ns.StatusLines(make)
+    make = make or status_line
     local lines = {}
     local now = GetServerTime()
     local own = ns.own_items()
@@ -276,21 +286,21 @@ function ns.StatusLines()
         return { L["No cooldowns recorded yet. Open your profession windows (Alchemy, Tailoring) once on each crafter to start tracking."] }
     end
     for _, it in ipairs(own) do
-        lines[#lines + 1] = status_line(it, now, true)
+        lines[#lines + 1] = make(it, now, true)
     end
     for i, it in ipairs(alts) do
         if i > 8 then
             lines[#lines + 1] = L["...and %d more on other characters."]:format(#alts - 8)
             break
         end
-        lines[#lines + 1] = status_line(it, now, false)
+        lines[#lines + 1] = make(it, now, false)
     end
     return lines
 end
 
 -- Every tracked timer in chat (minimap right-click and /tmr).
 function ns.PrintStatus()
-    for _, line in ipairs(ns.StatusLines()) do print_msg(line) end
+    for _, line in ipairs(ns.StatusLines(ns.chat_line)) do print_msg(line) end
 end
 
 function ns.set_cooldown(key, name, expiry, source, extra, quiet)
@@ -1265,6 +1275,8 @@ function ns.scan(manual)
                 elseif r.transmute or r.known then
                     suffix = " - " .. L["ready"]
                 end
+                local worth = ns.WorthText(r)
+                if worth then suffix = suffix .. " - " .. worth end
                 print_msg("  " .. r.name .. suffix)
             end
         end
