@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.8.3
 
 ### Fixed
 - Dropping a profession now clears its timers within a few seconds, so your other characters stop getting reminders for it. Before, they stayed until that character opened another profession window. Timers left over from a profession you dropped earlier are cleared too.
