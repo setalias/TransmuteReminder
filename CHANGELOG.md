@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.8.2
 
 ### Added
 - What a cooldown is worth now shows without hovering: under each cooldown's name in the settings (Timers > Your cooldowns), after each recipe when you scan a profession window, and after each timer that /tmr lists in chat. It needs an auction addon, as before.
