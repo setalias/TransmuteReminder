@@ -295,7 +295,7 @@ local function wake()
     if f.dimmed then
         f.dimmed = false
         f:SetAlpha(base_alpha())
-        if not f.animDone and not f.altOnly and ns.s.animation ~= "none" then play_animation(ns.s.animation) end
+        if not f.animDone and not f.calm and ns.s.animation ~= "none" then play_animation(ns.s.animation) end
     end
 end
 
@@ -692,7 +692,11 @@ function ns.Popup_Set(state)
     if not wasShown then pin() end
     f.animMode = nil   -- size may have changed; restart so the shine spans it
     f.altOnly = altOnly
-    set_animation(altOnly and "none" or s.animation)
+    -- The animation says "look at me". It rests when only alts are ready, and
+    -- once the player is on it: the click opened the recipe, or it is casting.
+    local busy = castTitle or (not state.preview and craft and craft.awaiting and not craft.missing)
+    f.calm = (altOnly or busy) and true or false
+    set_animation(f.calm and "none" or s.animation)
     if not wasShown and not f.hovered then schedule_dim() end
 end
 

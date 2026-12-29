@@ -160,9 +160,14 @@ check(popup().sub.__text:find("Click to transmute: Item12360", 1, true), "craft 
 check(popup().icon.__texture == 900000 + 12360 or true, "result item icon")
 -- window closed: a left-click opens the profession window to the recipe, no craft yet
 M.fire(ns, "TRADE_SKILL_CLOSE")
+local function anim() return (popup().animMode or ""):match("^%a+") end
+check(anim() == ns.s.animation and anim() ~= "none", "the animation runs while the reminder waits: " .. tostring(anim()))
 M.opened = nil; M.crafted = {}
 try("plain left click", function() onclick(popup(), "LeftButton") end)
 check(M.opened == 111 and #M.crafted == 0 and popup().__shown, "left-click opens the recipe, no craft, reminder stays")
+check(anim() == "none", "the animation stops once a click opened the recipe")
+M.fire(ns, "TRADE_SKILL_CLOSE")
+check(anim() == ns.s.animation, "closing the window without crafting brings it back")
 -- window closed: first shift-click opens it to the recipe
 M.opened = nil
 try("shift click opens", shiftclick)
@@ -174,9 +179,11 @@ M.fire(ns, "TRADE_SKILL_SHOW")
 try("shift click crafts", shiftclick)
 check(M.crafted[1] == 111, "second click crafts Arcanite")
 check(popup().main.__text:find("Transmuting: ", 1, true), "while it casts the title says so: " .. tostring(popup().main.__text))
+check(anim() == "none", "no animation while it casts")
 check(not popup().sub.__text:find("Transmuting: ", 1, true), "and the line under it does not repeat it")
 M.fire(ns, "UNIT_SPELLCAST_INTERRUPTED", "player", "cast", 111)
 check(not popup().main.__text:find("Transmuting: ", 1, true), "an interrupted cast puts the title back")
+check(anim() == ns.s.animation, "and the animation")
 -- the cast lands: window we opened closes, cooldown moves on
 M.spellCooldowns = { [111] = { GetTime(), 130000 }, [777] = { GetTime(), 130000 } }
 M.fire(ns, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 111)
@@ -724,6 +731,7 @@ M.advance(72 * 3600 + 10); M.runTimers(); ns.Update()
 M.spells[19566] = "Refined Deeprock Salt"
 M.fire(ns, "UNIT_SPELLCAST_START", "player", "cast", 19566)
 check(popup().main.__text == "Crafting: Refined Deeprock Salt", "Salt Shaker cast in the title: " .. tostring(popup().main.__text))
+check(anim() == "none", "no animation while a cast started elsewhere runs")
 M.fire(ns, "UNIT_SPELLCAST_FAILED", "player", "cast", 19566)
 check(popup().main.__text ~= "Crafting: Refined Deeprock Salt", "failed cast puts the title back")
 -- not owned: nothing tracked at login
