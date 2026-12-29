@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.8.4
 
 ### Changed
 - The reminder's animation (shine sweep, pulse, glow or bounce) stops once you click to transmute or craft, and stays off while it casts. It comes back if you cancel or close the profession window.
