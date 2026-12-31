@@ -976,7 +976,8 @@ S = Kit.NewSettings({
         { key = "alerts", icon = MEDIA .. "page-bell",
             label = L["Notifications"], subtitle = L["The notification panel, sound, chat messages and when the reminder shows."],
             build = build_alerts },
-        { key = "look", label = L["Look"], subtitle = L["How the reminder looks. The preview stays up while you edit."],
+        { key = "look", icon = MEDIA .. "page-look",
+            label = L["Look"], subtitle = L["How the reminder looks. The preview stays up while you edit."],
             build = build_look, pinned = { height = 104, build = build_dock },
             -- Keep the preview on screen while this page is open.
             shown = function()
@@ -996,7 +997,8 @@ S = Kit.NewSettings({
         { key = "characters", icon = "Interface\\Icons\\INV_Misc_GroupLooking",
             label = L["Characters"], subtitle = L["Alts, reagents across characters, and saved characters."],
             build = build_characters },
-        { key = "more", label = L["Clicks and more"], subtitle = L["Clicks, the minimap button and commands."], build = build_more },
+        { key = "more", icon = MEDIA .. "page-clicks",
+            label = L["Clicks and more"], subtitle = L["Clicks, the minimap button and commands."], build = build_more },
     },
     footer = { { L["Test"], 90, function() ns.Preview() end } },
     -- "Reset page" and its undo: everything that draws from the settings follows.
