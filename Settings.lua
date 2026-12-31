@@ -16,6 +16,7 @@ local Kit = LibStub("ForeverKit-1")
 
 local MEDIA = "Interface\\AddOns\\TransmuteReminder\\media\\"
 local ROW_H = 30
+local LIST_SIDE = 6      -- keeps list rows clear of the edge of the box around their section
 local WORTH_ROW_H = 38   -- a cooldown's row with what it is worth under its name
 
 -- Colors, from the logo: deep purple, gold, amber. Anything not named here
@@ -134,8 +135,8 @@ local function row_list(page, opts)
                 end
                 r:SetHeight(h)
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", 0, -y)
-                r:SetPoint("TOPRIGHT", 0, -y)
+                r:SetPoint("TOPLEFT", LIST_SIDE, -y)
+                r:SetPoint("TOPRIGHT", -LIST_SIDE, -y)
                 y = y + h + 2
             end
             return y
@@ -387,6 +388,53 @@ ns.profession_row, ns.fill_profession_row = profession_row, fill_profession_row
 
 local function build_timers(page)
     local s = ns.s
+    page:Section(L["Your cooldowns"], L["click an icon or name to customize"])
+    local timers = row_list(page, {
+        list = all_timers,
+        make = timer_row,
+        fill = fill_timer_row,
+        height = timer_row_height,
+        empty = function() return L["Nothing yet. %s on each crafter."]:format(ns.OpenHint()) end,
+    })
+
+    -- Scan button, named after the window that is open, with a hint beside it.
+    local scan = Kit.FlatButton(page.content, L["Scan profession window"], 200, function()
+        ns.scan(true)
+        refresh()
+    end)
+    local hint = Kit.Text(page.content, 10, C.dim)
+    hint:SetWordWrap(true)
+    hint:SetText(L["Turn off a cooldown to stop its reminders."])
+    page:Add({
+        refresh = function()
+            local open = ns.tradeOpen and ns.open_profession and ns.open_profession()
+            scan.label:SetText(open and L["Scan %s window"]:format(open) or L["Scan profession window"])
+        end,
+        place = function(y, width)
+            scan:ClearAllPoints()
+            scan:SetPoint("TOPLEFT", 8, -(y + 8))
+            hint:SetWidth(math.max(80, width - 240))
+            hint:ClearAllPoints()
+            hint:SetPoint("LEFT", scan, "RIGHT", 14, 0)
+            return y + 8 + 26 + 6
+        end,
+    })
+
+    page:Section(L["This character's professions"], L["open each window once"])
+    local profs = row_list(page, {
+        list = ns.ProfessionStatus,
+        make = profession_row,
+        fill = fill_profession_row,
+        empty = function() return L["No professions with cooldowns on this character."] end,
+    })
+
+    page:Section(L["Prices and materials"], L["hover a cooldown for details"])
+    toggle(page, "showWorth", L["What a cooldown is worth"],
+        L["Needs an auction addon: Auctionator, Auctioneer, TradeSkillMaster, auxForever or AHDB. Its price after the 5% auction cut, minus the materials."],
+        nil, ns.HasPrices)
+    toggle(page, "showMaterials", L["Who has the materials"],
+        L["Your characters' bags and banks. With Syndicator, their mail too."])
+
     page:Section(L["What to track"])
     toggle(page, "dedicatedStudy", L["Track Dedicated Study"],
         L["The 23 hour legacy perk. Its timer shows up the next time you use it."])
@@ -406,53 +454,6 @@ local function build_timers(page)
             local n = tonumber(t)
             if n and n > 0 then s.hours = n end
         end, 60, 5)
-
-    page:Section(L["Your cooldowns"], L["click an icon or name to customize"])
-    local timers = row_list(page, {
-        list = all_timers,
-        make = timer_row,
-        fill = fill_timer_row,
-        height = timer_row_height,
-        empty = function() return L["Nothing yet. %s on each crafter."]:format(ns.OpenHint()) end,
-    })
-
-    -- Scan button, named after the window that is open, with a hint beside it.
-    local scan = Kit.FlatButton(page.content, L["Scan profession window"], 200, function()
-        ns.scan(true)
-        refresh()
-    end)
-    local hint = Kit.Text(page.content, 10, C.dim)
-    hint:SetWordWrap(true)
-    hint:SetText(L["Untick a cooldown to stop its reminders."])
-    page:Add({
-        refresh = function()
-            local open = ns.tradeOpen and ns.open_profession and ns.open_profession()
-            scan.label:SetText(open and L["Scan %s window"]:format(open) or L["Scan profession window"])
-        end,
-        place = function(y, width)
-            scan:ClearAllPoints()
-            scan:SetPoint("TOPLEFT", 0, -(y + 12))
-            hint:SetWidth(math.max(80, width - 224))
-            hint:ClearAllPoints()
-            hint:SetPoint("LEFT", scan, "RIGHT", 14, 0)
-            return y + 12 + 26 + 6
-        end,
-    })
-
-    page:Section(L["Prices and materials"], L["hover a cooldown for details"])
-    toggle(page, "showWorth", L["What a cooldown is worth"],
-        L["Needs an auction addon: Auctionator, Auctioneer, TradeSkillMaster, auxForever or AHDB. Its price after the 5% auction cut, minus the materials."],
-        nil, ns.HasPrices)
-    toggle(page, "showMaterials", L["Who has the materials"],
-        L["Your characters' bags and banks. With Syndicator, their mail too."])
-
-    page:Section(L["This character's professions"], L["open each window once"])
-    local profs = row_list(page, {
-        list = ns.ProfessionStatus,
-        make = profession_row,
-        fill = fill_profession_row,
-        empty = function() return L["No professions with cooldowns on this character."] end,
-    })
 
     page:Section(L["Your own cooldowns"], L["spell or item IDs"])
     local function add(kind)
@@ -568,9 +569,6 @@ end
 
 local function build_dock(frame)
     Kit.Tex(frame, C.row):SetAllPoints()
-    local label = Kit.Text(frame, 10, C.gold)
-    label:SetPoint("TOPLEFT", 8, -6)
-    label:SetText(L["Preview"]:upper())
     dock.hint = Kit.Text(frame, 11, C.dim)
     dock.hint:SetPoint("CENTER")
     dock.hint:SetText(L["Showing where the reminder really appears."])
@@ -590,6 +588,72 @@ local function show_in_place()
         dock.inPlace = true
         apply_dock()
     end
+end
+
+-- The icon choices as pictures: click one to use it. set(key) saves the pick.
+local ICON_TILE, ICON_GAP = 34, 4
+local function icon_tiles(page, get, set)
+    local tiles = {}
+    local item = page:Add({
+        tiles = tiles,
+        refresh = function()
+            for _, t in ipairs(tiles) do t.Paint() end
+        end,
+        place = function(y, width)
+            local columns = math.max(1, math.floor((width - 16 + ICON_GAP) / (ICON_TILE + ICON_GAP)))
+            for i, t in ipairs(tiles) do
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", 8 + (i - 1) % columns * (ICON_TILE + ICON_GAP),
+                    -(y + 6 + math.floor((i - 1) / columns) * (ICON_TILE + ICON_GAP)))
+            end
+            return y + 6 + math.ceil(#tiles / columns) * (ICON_TILE + ICON_GAP) + 2
+        end,
+    })
+    for i, c in ipairs(ns.ICON_CHOICES) do
+        local t = CreateFrame("Button", nil, page.content)
+        t:SetSize(ICON_TILE, ICON_TILE)
+        local back = Kit.Tex(t, C.box) -- inside the outline, which would hide behind it
+        back:SetPoint("TOPLEFT", 3, -3)
+        back:SetPoint("BOTTOMRIGHT", -3, 3)
+        t.icon = t:CreateTexture(nil, "ARTWORK")
+        t.icon:SetPoint("TOPLEFT", 4, -4)
+        t.icon:SetPoint("BOTTOMRIGHT", -4, 4)
+        set_icon(t.icon, c.preview or c.texture)
+        local ring = Kit.Outline(t, C.border)
+        -- The picked one also wears the light of the game's checked buttons.
+        local light = t:CreateTexture(nil, "OVERLAY")
+        light:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+        light:SetBlendMode("ADD")
+        light:SetAllPoints()
+        local over = false
+        t.Paint = function()
+            local on = get() == c.key
+            light:SetShown(on)
+            ring((on or over) and C.gold or C.border)
+            t.icon:SetAlpha((on or over) and 1 or 0.7)
+        end
+        t:SetScript("OnEnter", function()
+            over = true
+            t.Paint()
+            GameTooltip:SetOwner(t, "ANCHOR_TOP")
+            GameTooltip:AddLine(c.name)
+            GameTooltip:Show()
+        end)
+        t:SetScript("OnLeave", function()
+            over = false
+            t.Paint()
+            GameTooltip:Hide()
+        end)
+        t:SetScript("OnClick", function()
+            set(c.key)
+            item.refresh()
+        end)
+        t.key = c.key
+        tiles[i] = t
+        page:Index(c.name, L["Icon"], item)
+    end
+    page.probes[#page.probes + 1] = get -- so "Reset page" sees a changed icon
+    return item
 end
 
 local function build_look(page)
@@ -664,7 +728,10 @@ local function build_look(page)
         function(v) s.scale = v; ns.Popup_ApplyScale(); changed() end, fmt(L["%.1fx"]))
 
     page:Section(L["Icon"])
-    pick(L["Icon"], ns.ICON_CHOICES, "icon")
+    icon_tiles(page, function() return s.icon end, function(k)
+        s.icon = k
+        changed()
+    end)
     slide(L["Icon size"], nil, 16, 64, 2, "iconSize", "%d")
     pick(L["Position"], ns.ICON_POS_CHOICES, "iconPos")
     look_toggle("iconZoom", L["Zoom in"], L["Crops the border on the game's own icons."])
@@ -903,11 +970,14 @@ S = Kit.NewSettings({
         x = 10, margin = 12, fadeFrom = 0.7 },
     colors = C,
     pages = {
-        { key = "timers", label = L["Timers"], subtitle = L["Every cooldown on every character."], build = build_timers,
+        { key = "timers", icon = MEDIA .. "cd_hourglass",
+            label = L["Timers"], subtitle = L["Every cooldown on every character."], build = build_timers,
             tick = function(page) if page.Tick then page.Tick() end end },
-        { key = "alerts", label = L["Notifications"], subtitle = L["The notification panel, sound, chat messages and when the reminder shows."],
+        { key = "alerts", icon = "Interface\\Icons\\INV_Misc_Bell_01",
+            label = L["Notifications"], subtitle = L["The notification panel, sound, chat messages and when the reminder shows."],
             build = build_alerts },
-        { key = "look", label = L["Look"], subtitle = L["How the reminder looks. The preview stays up while you edit."],
+        { key = "look", icon = MEDIA .. "cd_vial",
+            label = L["Look"], subtitle = L["How the reminder looks. The preview stays up while you edit."],
             build = build_look, pinned = { height = 104, build = build_dock },
             -- Keep the preview on screen while this page is open.
             shown = function()
@@ -924,9 +994,11 @@ S = Kit.NewSettings({
                 ns.previewMode = nil
                 ns.Update()
             end },
-        { key = "characters", label = L["Characters"], subtitle = L["Alts, reagents across characters, and saved characters."],
+        { key = "characters", icon = "Interface\\Icons\\INV_Misc_GroupLooking",
+            label = L["Characters"], subtitle = L["Alts, reagents across characters, and saved characters."],
             build = build_characters },
-        { key = "more", label = L["Clicks and more"], subtitle = L["Clicks, the minimap button and commands."], build = build_more },
+        { key = "more", icon = "Interface\\Icons\\INV_Gizmo_02",
+            label = L["Clicks and more"], subtitle = L["Clicks, the minimap button and commands."], build = build_more },
     },
     footer = { { L["Test"], 90, function() ns.Preview() end } },
     -- "Reset page" and its undo: everything that draws from the settings follows.
@@ -952,6 +1024,7 @@ S = Kit.NewSettings({
     onError = function(text) ns.print(text) end,
     version = Kit.Version("TransmuteReminder"),
     suite = "TransmuteReminder",
+    boxes = true,
     lookPage = "look", -- the menu's own look sits with the reminder's
 })
 ns.SettingsWindow = S
